@@ -8,6 +8,10 @@ export type BrowserCaseMetadata = {
 };
 
 export const browserCatalog = {
+  "Icon-only points keep an exact pointer target through feedback": {},
+  "Icon-only points rank visible artwork through transparent corners": {},
+  "Icon-only points retain transformed artwork and retire hidden targets": {},
+  "Icon-only points follow airborne altitude and retire the margin on model switch": {},
   "Snapshot review rejects invalid retained geometry atomically and keys by the cloned ID": {},
   "Snapshot review validates initial and updated model settings on the retained candidate": {},
   "Snapshot review isolates shared and ordinary buffers across public reads and callbacks": {"crossOriginIsolated":true},

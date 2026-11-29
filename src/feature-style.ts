@@ -75,6 +75,8 @@ export function featureStyle(style: FeatureStyle): FeatureStyle {
   }
   for (const key of ['color', 'fillColor'] as const) color(style[key], key);
   for (const key of ['radius', 'lineWidth'] as const) number(style[key], key);
+  number(style.pickRadius, 'Pick radius');
+  if (style.circleVisible !== undefined && typeof style.circleVisible !== 'boolean') throw new Error('Circle visibility must be a boolean.');
   number(style.fillOpacity, 'Fill opacity', 0, 1); number(style.iconSize, 'Icon size', 0, Infinity, true);
   if (style.iconRotation !== undefined && (typeof style.iconRotation !== 'number' || !Number.isFinite(style.iconRotation))) throw new Error('Icon rotation must be finite.');
   if (style.iconRotationAlignment !== undefined && style.iconRotationAlignment !== 'map' && style.iconRotationAlignment !== 'viewport') throw new Error('Unsupported icon rotation alignment.');
@@ -89,6 +91,7 @@ export function styleProperties(style: FeatureStyle) {
   const labels = style.labelStyle;
   const properties: Record<string, string | number | boolean | readonly number[] | readonly string[]> = {
     _rl_color: style.color ?? nativeDefaults.color, _rl_fill: style.fillColor ?? style.color ?? nativeDefaults.color, _rl_radius: style.radius ?? nativeDefaults.radius,
+    _rl_circle_visible: style.circleVisible ?? true, ...(style.pickRadius === undefined ? {} : { _rl_pick_radius: style.pickRadius }),
     _rl_width: style.lineWidth ?? nativeDefaults.lineWidth, _rl_opacity: style.fillOpacity ?? nativeDefaults.fillOpacity,
     _rl_dashed: Boolean(style.dashArray || style.dashed), _rl_dash: JSON.stringify(style.dashArray ?? nativeDefaults.dashArray),
     _rl_icon_size: style.iconSize ?? nativeDefaults.iconSize, _rl_icon_rotation: style.iconRotation ?? nativeDefaults.iconRotation, _rl_icon_anchor: style.iconAnchor ?? nativeDefaults.iconAnchor,

@@ -16,7 +16,7 @@ test('styles snapshot nested presentation data and reject invalid fields before 
   assert.deepEqual(snapshot.dashArray, [4, 1, 1, 1]); assert.equal(snapshot.selected?.color, '#ff0000');
   for (const style of [{ labelStyle: { size: 0 } }, { labelStyle: { haloWidth: -1 } }, { labelStyle: { font: [] } },
     { labelStyle: { offset: [NaN, 0] as [number, number] } }, { labelStyle: { color: 'not-a-color' } }, { iconSize: 0 },
-    { iconRotation: Infinity }, { dashArray: [] }, { dashArray: [0, 0] }, { dashArray: [-1, 2] },
+    { pickRadius: -1 }, { pickRadius: Infinity }, { iconRotation: Infinity }, { dashArray: [] }, { dashArray: [0, 0] }, { dashArray: [-1, 2] },
     { selected: { fillOpacity: 2 } }, { hover: { radius: -1 } }, { selected: { modelBrightness: -1 } },
     { hover: { modelBrightness: Infinity } }, { selected: { modelBrightness: 1.01 } }] satisfies FeatureStyle[]) assert.throws(() => featureStyle(style));
 });

@@ -46,13 +46,19 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
             draw.setCamera({ center: [-179.8, 0] });
             let liveUpdates = 0;
             let observedEmptyFrame = false, heldQuery = false;
+            let readyAt: number | undefined;
+            const observeReadiness = () => {
+              if (readyAt === undefined && (!blockingQuery || observedEmptyFrame) && liveUpdates >= 2 &&
+                !draw.map.isMoving() && draw.map.isSourceLoaded('rl:terrain') === true &&
+                Math.abs((draw.map.queryTerrainElevation(anchor) ?? NaN) - 100) < 1) readyAt = performance.now();
+              return readyAt !== undefined;
+            };
             const prerender = modelLayer?.prerender;
             if (blockingQuery) {
               if (!modelLayer || !prerender) throw new Error('The model custom layer must be installed');
               check(draw.getFeatures().every(feature => !feature.entity?.model), 'The drawing fixture must have no model references');
               modelLayer.prerender = function (gl, input) {
                 if (liveUpdates === 0) return prerender.call(this, gl, input);
-                observedEmptyFrame = true;
                 const getError = gl.getError;
                 gl.getError = function () {
                   const error = getError.call(this);
@@ -65,7 +71,12 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
                   }
                   return error;
                 };
-                try { return prerender.call(this, gl, input); }
+                try {
+                  const result = prerender.call(this, gl, input);
+                  observedEmptyFrame = true;
+                  observeReadiness();
+                  return result;
+                }
                 finally { gl.getError = getError; }
               };
             }
@@ -74,18 +85,19 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
               const next = liveUpdates + 1;
               draw.upsert([point('western-readiness-live', 170 + (next % 100) * .0001)]);
               liveUpdates = next;
+              if (blockingQuery) observeReadiness();
             }, 16);
             try {
               // Global loaded() includes unrelated feature publication. Require
               // the DEM and camera used by this target while live data continues.
-              await until(() => (!blockingQuery || observedEmptyFrame) && liveUpdates >= 2 && !draw.map.isMoving() && draw.map.isSourceLoaded('rl:terrain') === true &&
-                Math.abs((draw.map.queryTerrainElevation(anchor) ?? NaN) - 100) < 1, 'western globe terrain loaded');
+              await until(observeReadiness, 'western globe terrain loaded');
               if (blockingQuery) {
-                check(performance.now() - started <= 8000, 'Western terrain readiness exceeded eight seconds');
+                // Date readiness at the completed update or prerender. The next animation callback can run later.
+                check(readyAt !== undefined && readyAt - started <= 8000, 'Western terrain readiness exceeded eight seconds');
                 check(observedEmptyFrame, 'Model prerender must run after a live upsert returns with no registered models');
               }
             } catch (cause) {
-              throw new Error(`Western terrain readiness: ${JSON.stringify({ liveUpdates, loaded: draw.map.loaded(),
+              throw new Error(`Western terrain readiness: ${JSON.stringify({ liveUpdates, observedEmptyFrame, heldQuery, readyMs: readyAt === undefined ? null : readyAt - started, loaded: draw.map.loaded(),
                 terrainLoaded: draw.map.isSourceLoaded('rl:terrain'), elevation: draw.map.queryTerrainElevation(anchor),
                 moving: draw.map.isMoving() })}`, { cause });
             } finally {

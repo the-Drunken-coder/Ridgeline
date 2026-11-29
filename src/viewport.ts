@@ -1,4 +1,5 @@
 import { dashExpression, featureStyle, fontExpression, labelOffsetExpression, nativeDefaults, nativeExpressions, nativeVisibility, needsLabelOffsetLiteral, resolveNativeAppearance, styleProperties } from './feature-style';
+import { iconPaintTest } from './icon-picking';
 import { NativeDisplayBook } from './native-presentation';
 import type { NativeRecord } from './native-presentation';
 import { rectangleBounds, screenRectangle } from './screen-rectangle';
@@ -22,6 +23,7 @@ import type { FeatureQuery, FeatureStyle, IconDefinition, Interaction, MapConfig
 
 const TERRAIN = 'rl:terrain';
 const SHADE = 'rl:hillshade';
+const pickLayer = 'rl:pick-radius';
 const layerIds = ['rl:fill', 'rl:line', 'rl:dashed', 'rl:arrowheads', 'rl:points', 'rl:icons', 'rl:map-icons', 'rl:labels'];
 
 export const DEFAULT_BASEMAP = 'https://tiles.openfreemap.org/styles/liberty';
@@ -229,7 +231,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     const marker = entityRuntime.marker(feature);
     return JSON.stringify([marker.position ?? feature.geometry.coordinates, marker.visible, marker.ground, marker.offset,
       style.icon && icons.has(style.icon) ? style.icon : '', style.color ?? nativeDefaults.color, style.radius ?? nativeDefaults.radius,
-      style.iconSize ?? nativeDefaults.iconSize, style.iconRotation ?? nativeDefaults.iconRotation,
+      style.circleVisible ?? true, style.pickRadius, style.iconSize ?? nativeDefaults.iconSize, style.iconRotation ?? nativeDefaults.iconRotation,
       style.iconRotationAlignment ?? nativeDefaults.iconRotationAlignment, style.iconAnchor ?? nativeDefaults.iconAnchor]);
   }
   function rendered(feature: MapFeature<P>): { source: MapFeature; record: NativeRecord<P> } {
@@ -357,7 +359,10 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
           'line-color': nativeExpressions.lineColor,
           'line-width': nativeExpressions.lineWidth,
           'line-dasharray': dashExpression(native.styles()) } },
-        { id: 'rl:points', type: 'circle', source: SOURCE, filter: ['all', ['==', '$type', 'Point'], ['!=', '_rl_airborne', true], ['!=', '_rl_hidden', true]], paint: {
+        { id: pickLayer, type: 'circle', source: SOURCE,
+          filter: ['all', ['==', '$type', 'Point'], ['has', '_rl_pick_radius'], ['!=', '_rl_airborne', true], ['!=', '_rl_hidden', true]],
+          paint: { 'circle-radius': ['get', '_rl_pick_radius'], 'circle-pitch-alignment': 'viewport', 'circle-pitch-scale': 'viewport', 'circle-opacity': 0 } },
+        { id: 'rl:points', type: 'circle', source: SOURCE, filter: ['all', ['!=', '_rl_circle_visible', false], ['==', '$type', 'Point'], ['!=', '_rl_airborne', true], ['!=', '_rl_hidden', true]], paint: {
           'circle-opacity': ['case', ['any', ['boolean', ['feature-state', 'editing'], false], ['boolean', ['feature-state', 'model'], false]], 0, 1],
           'circle-stroke-opacity': ['case', ['any', ['boolean', ['feature-state', 'editing'], false], ['boolean', ['feature-state', 'model'], false]], 0, 1],
           'circle-radius': nativeExpressions.circleRadius,
@@ -409,8 +414,9 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     if (typeof id !== 'string' || id === editingId || hit.properties?._rl_hidden === true) return undefined;
     if (hit.layer.id === 'rl:labels' && !entityRuntime.acceptsLabelHit(id, hit.properties?._rl_label_stamp)) return undefined;
     const representation = entityRuntime.getState(id)?.representation;
-    if ((hit.layer.id === 'rl:points' || hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') && (representation === 'model' || representation === 'withheld')) return undefined;
+    if ((hit.layer.id === pickLayer || hit.layer.id === 'rl:points' || hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') && (representation === 'model' || representation === 'withheld')) return undefined;
     const visible = nativeVisibility(native.get(id)?.style, selected.has(id), previewId === id);
+    if (hit.layer.id === pickLayer && hit.properties._rl_circle_visible === false && (!hit.properties._rl_icon || !visible.icon)) return undefined;
     if ((hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') && !visible.icon
       || hit.layer.id === 'rl:fill' && !visible.fill) return undefined;
     return id;
@@ -420,7 +426,17 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     const attachments: Interaction<P>['attachments'] = [];
     if (prepared) {
       const { x, y } = event.point;
-      const hits = map.queryRenderedFeatures([[x - tolerance, y - tolerance], [x + tolerance, y + tolerance]], { layers: layerIds.filter(id => map.getLayer(id)) });
+      const layers = layerIds.filter(id => map.getLayer(id));
+      const nearby = map.queryRenderedFeatures([[x - tolerance, y - tolerance], [x + tolerance, y + tolerance]],
+        { layers: map.getLayer(pickLayer) ? [...layers, pickLayer] : layers });
+      const hasMargin = nearby.some(hit => hit.layer.id === pickLayer);
+      const hits = hasMargin ? nearby.filter(hit => hit.layer.id !== pickLayer) : nearby;
+      const margins = hasMargin ? map.queryRenderedFeatures([x, y], { layers: [pickLayer] }).filter(hit => displayedNativeId(hit) !== undefined) : [];
+      const airborneMargins = entityRuntime.airborneTargets().filter(target => {
+        const id = target.entityId, style = native.get(id)?.style;
+        if (id === editingId || style?.pickRadius === undefined || Math.hypot(x - target.x, y - target.y) > style.pickRadius) return false;
+        return target.kind === 'circle' || nativeVisibility(style, selected.has(id), previewId === id).icon;
+      }).sort((a, b) => a.depth - b.depth);
       const seen = new Set<string>();
       const seenAttachments = new Set<string>();
       const addEntityHits = (hits: ReturnType<EntityRuntime<P>['pickAbove']>) => { for (const hit of hits) {
@@ -439,10 +455,35 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         if (feature) { seen.add(id); features.push(feature); }
       } };
       const overlay = (id: string) => id === 'rl:labels' || id === 'rl:icons' || id === 'rl:map-icons' || id === 'rl:points';
-      addNativeHits(hits.filter(hit => overlay(hit.layer.id)));
-      addEntityHits(entityRuntime.pickAbove(x, y, tolerance));
-      addNativeHits(hits.filter(hit => !overlay(hit.layer.id)));
-      addEntityHits(entityRuntime.pickGround(x, y, tolerance));
+      const addInDisplayOrder = (nativeHits: typeof hits, padding: number) => {
+        addNativeHits(nativeHits.filter(hit => overlay(hit.layer.id)));
+        addEntityHits(entityRuntime.pickAbove(x, y, padding));
+        addNativeHits(nativeHits.filter(hit => !overlay(hit.layer.id)));
+        addEntityHits(entityRuntime.pickGround(x, y, padding));
+      };
+      const styledIcon = (hit: typeof hits[number]) => (hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons')
+        && (hit.properties._rl_circle_visible === false || hit.properties._rl_pick_radius !== undefined);
+      if (margins.length || airborneMargins.length || hits.some(styledIcon)) {
+        const textureHit = iconPaintTest(map, event.point, event.lngLat.lng);
+        const painted = (hit: typeof hits[number], padding = 0) => {
+          const id = hit.properties._rl_feature_id;
+          // The native icon shader discards symbols below this opacity.
+          return resolveNativeAppearance(native.get(id)?.style, selected.has(id), previewId === id).iconOpacity >= .1
+            && textureHit(hit, padding);
+        };
+        const direct = map.queryRenderedFeatures([x, y], { layers });
+        addInDisplayOrder(direct.filter(hit => hit.layer.id !== 'rl:icons' && hit.layer.id !== 'rl:map-icons' || painted(hit)), 0);
+        const marginIds = [...new Set([...margins.map(hit => String(hit.properties._rl_feature_id)), ...airborneMargins.map(hit => hit.entityId)])]
+          .filter(id => !seen.has(id));
+        if (marginIds.length > 1) {
+          // Ask the renderer for the actual symbol order, including tile and viewport-Y sorting.
+          addNativeHits(map.queryRenderedFeatures({ layers: ['rl:map-icons', 'rl:icons', 'rl:points'],
+            filter: ['in', ['get', '_rl_feature_id'], ['literal', marginIds]] }));
+        }
+        addNativeHits(margins);
+        addEntityHits(airborneMargins);
+        addInDisplayOrder(hits.filter(hit => !styledIcon(hit) || painted(hit, tolerance)), tolerance);
+      } else addInDisplayOrder(hits, tolerance);
     }
     return { features, attachments, point: { x: event.point.x, y: event.point.y }, lngLat: { lng: event.lngLat.lng, lat: event.lngLat.lat }, originalEvent: event.originalEvent };
   }

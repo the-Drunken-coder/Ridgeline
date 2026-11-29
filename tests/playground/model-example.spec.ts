@@ -1,4 +1,4 @@
-import { expect, test } from 'playwright/test';
+import { errors, expect, test } from 'playwright/test';
 import type { Locator, Page } from 'playwright/test';
 import { pixelToCss, waitForVisible } from '../browser/browser-observation';
 
@@ -122,8 +122,16 @@ test.describe('Model screenshot observation', () => {
       { timeout: renderTimeout, description: 'removed models leave no filled body in the screenshot' });
     let absentObservations = 0;
     await expect(waitForVisible(async remaining => {
-      const result = await observeBody(page, canvas, remaining); absentObservations++; return result;
-    }, result => result.neighbors > 30,
+      try {
+        const result = await observeBody(page, canvas, remaining);
+        absentObservations++;
+        return result.neighbors > 30;
+      } catch (error) {
+        // The last screenshot can exhaust its remaining budget before the polling timer fires.
+        if (error instanceof errors.TimeoutError) return false;
+        throw error;
+      }
+    }, visible => visible,
       { timeout: 3000, description: 'absent model body' })).rejects.toThrow(/absent model body/);
     expect(absentObservations).toBeGreaterThan(0);
   });

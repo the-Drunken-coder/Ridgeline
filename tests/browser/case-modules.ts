@@ -1,3 +1,4 @@
+import { iconPickingCases } from './icon-picking.browser';
 import { snapshotReviewCases } from './snapshots-review.browser';
 import { renderingReviewCases } from './rendering-review.browser';
 import { drawingReviewCases } from './drawing-review.browser';
@@ -35,6 +36,7 @@ import { cameraCoverageCases } from './camera-coverage';
 import { gpuVoteCaseCases } from './gpu-vote-case';
 
 export const caseModules = [
+  iconPickingCases,
   snapshotReviewCases,
   renderingReviewCases,
   drawingReviewCases,

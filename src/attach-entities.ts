@@ -52,6 +52,7 @@ function createAttachedRuntime<P extends Properties>(hooks: EntityInstallHooks<P
     marker: feature => entities.marker(feature),
     labelProperties: (id, style) => modelLabels.properties(id, style),
     acceptsLabelHit: (id, stamp) => modelLabels.acceptsHit(id, stamp),
+    airborneTargets: () => entities.airborneTargets(),
     pickAbove: (x, y, tolerance) => entities.pickAbove(x, y, tolerance),
     pickGround: (x, y, tolerance) => entities.pickGround(x, y, tolerance),
     query: rectangle => entities.query(rectangle),

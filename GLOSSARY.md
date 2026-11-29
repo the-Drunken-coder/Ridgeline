@@ -41,6 +41,9 @@ The set of feature identities chosen by the consumer and displayed as selected i
 **Rectangle selection**:
 A selection request for features whose displayed representations intersect a user-drawn screen rectangle. The consumer decides how that request changes selection.
 
+**Pick radius**:
+The radius in CSS pixels of a circular pointer target centered on a point **feature**’s projected position. It applies to hover, click and right-click independently of the visible marker’s size.
+
 **Radial picker**:
 A circular arrangement of feature choices used to disambiguate overlapping or closely packed features at a clicked location.
 _Avoid_: Cluster, action menu

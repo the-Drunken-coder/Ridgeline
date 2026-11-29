@@ -81,6 +81,10 @@ export type FeatureHighlight = {
 };
 export type FeatureStyle = {
   modelAppearance?: ModelAppearance;
+  /** Whether to paint the point circle and stroke. Defaults to true. */
+  circleVisible?: boolean;
+  /** Independent circular pointer target, measured in CSS pixels from the projected point. */
+  pickRadius?: number;
   color?: string;
   radius?: number;
   lineWidth?: number;
