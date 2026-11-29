@@ -83,7 +83,7 @@ export class EntityScene<P extends Properties> {
   private prepared = new Map<string, PreparedEntity<P>>();
   private choices = new Map<string, ModelChoice>();
   private published = new Map<string, EntityState['representation']>();
-  private iconTargets = new Map<string, AirborneTarget>();
+  private iconTargets: AirborneTarget[] = [];
   private revision = 0;
   private lost = false;
   private modelHits: { feature: MapFeature<P>; polygons: NonNullable<ReturnType<typeof modelScreenBox>>['polygons'] }[] = [];
@@ -164,8 +164,8 @@ export class EntityScene<P extends Properties> {
     // Install the whole accepted batch before aborting old work. An abort callback
     // may replace any member; its newer feature must survive the remaining cleanup.
     this.modelHits = this.modelHits.filter(({ feature }) => !retired.has(feature.id));
+    if (retired.size) this.iconTargets = this.iconTargets.filter(target => !retired.has(target.entityId));
     for (const id of retired) {
-      this.iconTargets.delete(id);
       this.features.delete(id);
       this.geometryDirty = this.prepared.delete(id) || this.geometryDirty;
       this.modelDiagnostics.delete(id); this.choices.delete(id); this.published.delete(id);
@@ -277,7 +277,7 @@ export class EntityScene<P extends Properties> {
     if (ids.length) { this.schedule('model-status'); (this.options.representationChanged ?? this.options.changed)(ids); }
     if (!this.destroyed && !this.lost) this.options.map.triggerRepaint();
   }
-  airborneTargets(): ReadonlyMap<string, AirborneTarget> { return this.iconTargets; }
+  airborneTargets(): readonly AirborneTarget[] { return this.iconTargets; }
   pickAbove(x: number, y: number, tolerance: number) {
     if (this.lost || this.destroyed) return [];
     const pickStart = this.options.measurement?.begin();
@@ -292,7 +292,7 @@ export class EntityScene<P extends Properties> {
   contextLost() {
     if (this.lost || this.destroyed) return;
     this.lost = true; this.revision++; this.feedbackLayer.clear();
-    this.iconTargets.clear();
+    this.iconTargets = [];
     this.modelHits = []; this.terrainDepth = undefined;
     const ids = [...this.published.keys()];
     this.published = new Map(ids.map(id => [id, 'withheld']));
@@ -314,7 +314,7 @@ export class EntityScene<P extends Properties> {
       ...this.coverage.query(rectangle), ...this.groundLayer.query(rectangle)];
   }
   attach() {
-    this.iconTargets.clear();
+    this.iconTargets = [];
     this.modelHits = []; this.terrainDepth = undefined;
     this.groundLayer.attach();
     this.coverage.attach();
@@ -326,7 +326,7 @@ export class EntityScene<P extends Properties> {
   destroy() {
     this.coverage.destroy();
     this.destroyed = true;
-    this.iconTargets.clear();
+    this.iconTargets = [];
     this.modelHits = []; this.terrainDepth = undefined;
     cancelAnimationFrame(this.frame);
     this.elevation.destroy();
@@ -494,7 +494,8 @@ export class EntityScene<P extends Properties> {
     const choices = new Map<string, ModelChoice>(), representations = new Map<string, EntityState['representation']>();
     const grouped = new Map<RegisteredModel<ModelGpu>, ModelDraw>();
     const hits: typeof this.modelHits = [];
-    const iconTargets = new Map<string, AirborneTarget>();
+    const iconTargets: AirborneTarget[] = [];
+    let visibleWraps: number[] | undefined;
     const presentation: ModelPresentation[] = [];
     const center = this.options.map.getCenter(), frameOrigin = MercatorCoordinate.fromLngLat([wrapLongitude(center.lng), center.lat]);
     const origin: [number, number] = [frameOrigin.x, frameOrigin.y];
@@ -574,12 +575,22 @@ export class EntityScene<P extends Properties> {
         }
       }
       if (representation === 'icon' && state.placement === 'airborne' && style.pickRadius) {
-        // Native symbols use the displayed terrain surface plus their ground-relative offset.
-        const symbolHeight = style.icon && configuration.terrain
-          ? height + (this.options.map.queryTerrainElevation(prepared.position) ?? 0) - (state.ground ?? 0) * verticalScale(configuration)
-          : height;
-        const center = projection.project([prepared.position[0], prepared.position[1], symbolHeight]);
-        if (center) iconTargets.set(id, { ...center, nativeReady });
+        const [lng, lat] = prepared.position;
+        const coordinate = MercatorCoordinate.fromLngLat([wrapLongitude(lng), lat]);
+        const markerOrigin: [number, number] = [coordinate.x, coordinate.y];
+        const addTarget = (kind: AirborneTarget['kind'], elevation: number, wrap: number) => {
+          const center = projection.project([lng, lat, elevation], markerOrigin, wrap);
+          if (center) iconTargets.push({ entityId: id, ...center, kind });
+        };
+        // Custom circles draw on the nearest copy. Native symbols repeat with their tiles.
+        if (style.circleVisible !== false) addTarget('circle', height, projection.worldCopy(markerOrigin));
+        if (nativeReady && style.icon && this.options.map.hasImage(`rl:icon:${style.icon}`)) {
+          visibleWraps ??= this.options.map.coveringTiles({ tileSize: 512, maxzoom: 0 }).map(tile => tile.wrap);
+          const symbolHeight = configuration.terrain
+            ? height + (this.options.map.queryTerrainElevation(prepared.position) ?? 0) - (state.ground ?? 0) * verticalScale(configuration)
+            : height;
+          for (const wrap of visibleWraps) addTarget('icon', symbolHeight, wrap);
+        }
       }
       representations.set(id, representation);
     }
@@ -590,12 +601,12 @@ export class EntityScene<P extends Properties> {
       if (!terrain) return undefined;
       const location = drawnTransform.screenPointToLocation(new Point(point.x, point.y), terrain);
       const height = this.options.map.queryTerrainElevation(location);
-      return height === null ? undefined : projection.project([location.lng, location.lat, height])?.depth;
+      return height === null ? undefined : projection.project([location.lng, location.lat, height], undefined, 0)?.depth;
     };
-    if (terrain) for (const [id, target] of iconTargets) {
+    const visibleTargets = terrain ? iconTargets.filter(target => {
       const depth = terrainDepth(target);
-      if (depth !== undefined && target.depth > depth + 1e-6) iconTargets.delete(id);
-    }
+      return depth === undefined || target.depth <= depth + 1e-6;
+    }) : iconTargets;
     return { draws: [...grouped.values()], current,
       commit: () => {
         if (!current()) return false;
@@ -608,7 +619,7 @@ export class EntityScene<P extends Properties> {
       },
       publish: modelsDrawn => {
         if (!current()) return;
-        this.iconTargets = iconTargets;
+        this.iconTargets = visibleTargets;
         this.modelHits = modelsDrawn ? hits : [];
         if (measured) this.options.measurement!.event('frame', { frame, sceneRevision: revision, updateRevision,
           drawnModels: modelsDrawn ? [...grouped.values()].reduce((sum, draw) => sum + draw.instances.length, 0) : 0,

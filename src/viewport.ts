@@ -432,12 +432,11 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       const hasMargin = nearby.some(hit => hit.layer.id === pickLayer);
       const hits = hasMargin ? nearby.filter(hit => hit.layer.id !== pickLayer) : nearby;
       const margins = hasMargin ? map.queryRenderedFeatures([x, y], { layers: [pickLayer] }).filter(hit => displayedNativeId(hit) !== undefined) : [];
-      const airborneMargins = [...entityRuntime.airborneTargets()].filter(([id, target]) => {
-        const style = native.get(id)?.style;
+      const airborneMargins = entityRuntime.airborneTargets().filter(target => {
+        const id = target.entityId, style = native.get(id)?.style;
         if (id === editingId || style?.pickRadius === undefined || Math.hypot(x - target.x, y - target.y) > style.pickRadius) return false;
-        return style.circleVisible !== false || (target.nativeReady && style.icon && icons.has(style.icon)
-          && nativeVisibility(style, selected.has(id), previewId === id).icon);
-      }).sort(([, a], [, b]) => a.depth - b.depth);
+        return target.kind === 'circle' || nativeVisibility(style, selected.has(id), previewId === id).icon;
+      }).sort((a, b) => a.depth - b.depth);
       const seen = new Set<string>();
       const seenAttachments = new Set<string>();
       const addEntityHits = (hits: ReturnType<EntityRuntime<P>['pickAbove']>) => { for (const hit of hits) {
@@ -465,12 +464,18 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       const styledIcon = (hit: typeof hits[number]) => (hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons')
         && (hit.properties._rl_circle_visible === false || hit.properties._rl_pick_radius !== undefined);
       if (margins.length || airborneMargins.length || hits.some(styledIcon)) {
-        const painted = iconPaintTest(map, event.point, event.lngLat.lng);
+        const textureHit = iconPaintTest(map, event.point, event.lngLat.lng);
+        const painted = (hit: typeof hits[number], padding = 0) => {
+          const id = hit.properties._rl_feature_id;
+          // The native icon shader discards symbols below this opacity.
+          return resolveNativeAppearance(native.get(id)?.style, selected.has(id), previewId === id).iconOpacity >= .1
+            && textureHit(hit, padding);
+        };
         const direct = map.queryRenderedFeatures([x, y], { layers });
         addInDisplayOrder(direct.filter(hit => hit.layer.id !== 'rl:icons' && hit.layer.id !== 'rl:map-icons' || painted(hit)), 0);
         addInDisplayOrder(hits.filter(hit => !styledIcon(hit) || painted(hit, tolerance)), tolerance);
       } else addInDisplayOrder(hits, tolerance);
-      const marginIds = [...new Set([...margins.map(hit => String(hit.properties._rl_feature_id)), ...airborneMargins.map(([id]) => id)])]
+      const marginIds = [...new Set([...margins.map(hit => String(hit.properties._rl_feature_id)), ...airborneMargins.map(hit => hit.entityId)])]
         .filter(id => !seen.has(id));
       if (marginIds.length > 1) {
         // Ask the renderer for the actual symbol order, including tile and viewport-Y sorting.
@@ -478,7 +483,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
           filter: ['in', ['get', '_rl_feature_id'], ['literal', marginIds]] }));
       }
       addNativeHits(margins);
-      addEntityHits(airborneMargins.map(([entityId]) => ({ entityId })));
+      addEntityHits(airborneMargins);
     }
     return { features, attachments, point: { x: event.point.x, y: event.point.y }, lngLat: { lng: event.lngLat.lng, lat: event.lngLat.lat }, originalEvent: event.originalEvent };
   }

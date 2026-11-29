@@ -30,7 +30,10 @@ export function iconPaintTest(map: GLMap, pointer: Point, longitude: number) {
     const depth = origin.signedDistanceFromCamera;
     const mapAligned = properties._rl_icon_alignment === 'map';
     const distanceRatio = mapAligned ? depth / transform.cameraToCenterDistance : transform.cameraToCenterDistance / depth;
-    const scale = properties._rl_icon_size / image.pixelRatio * Math.min(4, .5 + .5 * distanceRatio);
+    // MapLibre packs data-driven symbol sizes in 1/128 increments, up to 255.
+    const size = Math.min(255, Math.round(properties._rl_icon_size * 128) / 128);
+    if (!size) return false;
+    const scale = size / image.pixelRatio * Math.min(4, .5 + .5 * distanceRatio);
     const cx = (origin.point.x + 1) * transform.width / 2, cy = (1 - origin.point.y) * transform.height / 2;
     const unit = mapAligned ? tileExtent / transform.worldSize * transform.getPitchedTextCorrection(x, y, tile) : 0;
     const basis = (p: typeof origin) => {

@@ -138,16 +138,16 @@ export class EntityProjection {
     }
   }
 
-  clip(p: GeoPoint, origin?: ProjectionOrigin): number[] | null {
+  clip(p: GeoPoint, origin?: ProjectionOrigin, wrap?: number): number[] | null {
     const m = MercatorCoordinate.fromLngLat([p[0], p[1]]);
     const reference = origin ?? [m.x, m.y];
-    return this.clipVertex(entityVertex(p, reference), reference);
+    return this.clipVertex(entityVertex(p, reference), reference, wrap);
   }
 
   /** CPU projection of the exact meter/relative-Mercator coordinates consumed by projectPosition. */
-  clipVertex(vertex: EntityVertex, origin: ProjectionOrigin): number[] | null {
+  clipVertex(vertex: EntityVertex, origin: ProjectionOrigin, wrap = this.worldCopy(origin)): number[] | null {
     const canonicalX = origin[0] + vertex[0], y = origin[1] + vertex[1];
-    const x = canonicalX + this.worldCopy(origin), z = vertex[2] * vertex[3];
+    const x = canonicalX + wrap, z = vertex[2] * vertex[3];
     const d = this.data;
     if (!this.globe) return multiply(d.mainMatrix, [x, y, z, 1]);
     const point = entityVertexPosition(vertex, origin);
@@ -168,8 +168,8 @@ export class EntityProjection {
     return box.maxX >= 0 && box.maxY >= 0 && box.minX <= this.width && box.minY <= this.height;
   }
 
-  project(p: GeoPoint, origin?: ProjectionOrigin): ScreenPoint | null {
-    const clip = this.clip(p, origin);
+  project(p: GeoPoint, origin?: ProjectionOrigin, wrap?: number): ScreenPoint | null {
+    const clip = this.clip(p, origin, wrap);
     return !clip || clip[3]! <= 0 || Math.abs(clip[2]! / clip[3]!) > 1 ? null : this.screen(clip);
   }
 

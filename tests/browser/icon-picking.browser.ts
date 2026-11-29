@@ -81,7 +81,7 @@ export const iconPickingCases = {
     let pickRadius = 36, scaled = false;
     const viewport = own(createViewport({ container, basemap: style('#ffffff'), camera: { center: location, zoom: 14 },
       style: feature => feature.id === 'arrow'
-        ? { icon: 'arrow', circleVisible: false, pickRadius, iconSize: scaled ? 8 : 1, iconRotation: scaled ? 90 : 0, label: '' }
+        ? { icon: 'arrow', circleVisible: false, pickRadius, iconSize: scaled ? 8 : 1, iconRotation: scaled ? 90 : 0, selected: { iconOpacity: .05 }, label: '' }
         : { icon: 'red', circleVisible: false, pickRadius, iconSize: scaled ? 40 : 1, label: '' } }));
     await viewport.ready;
     viewport.registerIcon('arrow', { image: arrow() });
@@ -133,14 +133,22 @@ export const iconPickingCases = {
       await pointer('move', clear);
       await pointer('click', clear);
       check(hovered === 'dot' && ids.join() === 'dot', 'Transparent region contributed a hit outside both targets: ' + ids);
+      viewport.setSelection(['arrow']);
+      await idle(viewport);
+      const discarded = { x: center.x - 15, y: edge.y };
+      const pixel = await pixelAt(viewport, viewport.map.unproject([discarded.x, discarded.y]).toArray(), 8000, 'shader-discarded icon');
+      check(pixel.red > 245 && pixel.blue < 10, 'Expected only red under the discarded icon');
+      await pointer('move', discarded);
+      await pointer('click', discarded);
+      check(hovered === 'dot' && ids[0] === 'dot', 'Discarded icon won over visible artwork');
     } finally { ui.destroy(); }
   },
-  "Icon-only points retain transformed artwork and retire hidden targets": async ({ container, own }) => {
-    let missing = false, hidden = false;
+  "Icon-only points retain transformed artwork and retire hidden targets": async ({ container, own, until }) => {
+    let missing = false, hidden = false, oversized = false;
     const basemap = style('#ffffff');
     basemap.glyphs = new URL('../fixtures/noto-sans/0-255.pbf', import.meta.url).href + '?fontstack={fontstack}&range={range}';
     const viewport = own(createViewport({ container, basemap, camera: { center: [0, 0], zoom: 14 },
-      style: () => ({ icon: missing ? 'absent' : 'arrow', iconSize: 4, iconRotation: 90, iconAnchor: 'bottom',
+      style: () => ({ icon: missing ? 'absent' : 'arrow', iconSize: oversized ? 512 : 4, iconRotation: oversized ? 0 : 90, iconAnchor: oversized ? 'left' : 'bottom',
         circleVisible: false, pickRadius: 15, label: 'LABEL', labelStyle: { color: '#ff0000', offset: [0, 6] },
         selected: { iconOpacity: hidden ? 0 : 1, labelColor: '#ff0000' } }) }));
     await viewport.ready;
@@ -156,12 +164,31 @@ export const iconPickingCases = {
     check(clicked === 'subject', 'Transformed artwork outside the radius lost its hit');
     for (const mode of ['zero opacity', 'missing']) {
       hidden = mode === 'zero opacity'; missing = mode === 'missing';
-      viewport.setSelection(['subject']); viewport.refreshStyles(); await idle(viewport);
+      viewport.setSelection(['subject']); viewport.refreshStyles();
+      await until(() => viewport.map.querySourceFeatures('rl:features').some(feature =>
+        feature.properties._rl_feature_id === 'subject' && feature.properties._rl_icon === (missing ? '' : 'rl:icon:arrow')
+        && feature.properties._rl_selected_iconOpacity === (hidden ? 0 : 1)), mode + ' style publication');
+      await idle(viewport);
       await pointer('click', origin);
       check(clicked === '', mode + ' retained a hidden pointer target');
       await pointer('click', await colorCenter(viewport, 'red'));
       check(clicked === 'subject', mode + ' removed the independently visible label hit');
     }
+    missing = hidden = false;
+    oversized = true;
+    const large = new ImageData(2, 2);
+    large.data.set([0, 0, 255, 255], 4);
+    large.data.set([0, 0, 255, 255], 12);
+    viewport.registerIcon('arrow', { image: large });
+    viewport.refreshStyles();
+    await until(() => viewport.map.querySourceFeatures('rl:features').some(feature =>
+      feature.properties._rl_feature_id === 'subject' && feature.properties._rl_icon_size === 512), 'oversized icon publication');
+    await idle(viewport);
+    const enlarged = { x: origin.x + 200, y: origin.y };
+    const color = await pixelAt(viewport, viewport.map.unproject([enlarged.x, enlarged.y]).toArray(), 8000, 'packed icon scale');
+    check(color.blue > color.red + 30, 'Expected visible blue at the rendered symbol scale');
+    await pointer('click', enlarged);
+    check(clicked === 'subject', 'Missed enlarged icon artwork');
   },
   "Icon-only points follow airborne altitude and retire the margin on model switch": async ({ container, own, until }) => {
     const viewport = own(createEntityViewport({ container, basemap: style('#ffffff'), camera: { center: [0, 0], zoom: 17, pitch: 50 },
@@ -179,6 +206,19 @@ export const iconPickingCases = {
     const margin = { x: air.x + 39, y: air.y };
     await pointer('click', margin); check(clicked === 'air', 'Airborne margin missed at displayed altitude');
     await pointer('click', ground); check(clicked === '', 'Airborne margin remained at ground position');
+    viewport.map.jumpTo({ center: [178, 0], zoom: 0, pitch: 0 });
+    await idle(viewport);
+    for (const longitude of [0, 360]) {
+      const copy = viewport.map.project([longitude, 0]);
+      await pointer('click', copy);
+      check(clicked === 'air', 'Expected a visible airborne icon on world copy at ' + longitude);
+      await pointer('click', { x: copy.x + 30, y: copy.y });
+      check(clicked === 'air', 'Missing airborne margin on world copy at ' + longitude);
+      await pointer('click', { x: copy.x - 45, y: copy.y });
+      check(clicked === '', 'Airborne margin exceeded its radius on world copy at ' + longitude);
+    }
+    viewport.map.jumpTo({ center: [0, 0], zoom: 17, pitch: 50 });
+    await idle(viewport);
     await viewport.registerModel('body', { bytes: solidGlb() });
     await until(() => viewport.getEntityState('air')?.representation === 'model', 'Model replaces airborne icon');
     await idle(viewport);
