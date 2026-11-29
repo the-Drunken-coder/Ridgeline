@@ -48,7 +48,7 @@ export function computeEntity(input: EntityComputationInput, height: HeightAt, u
   if (placement === 'airborne' && altitude !== undefined) {
     const origin: GeoPoint = [lng, lat, altitude],
       radius = style.radius ?? 6;
-    geometry.airborne.push(
+    if (style.circleVisible !== false) geometry.airborne.push(
       { entityId: feature.id, vertices: [origin], mode: 'points', color: [1, 1, 1, 1], size: radius * 2 + 5, marker: 'stroke' },
       { entityId: feature.id, vertices: [origin], mode: 'points', color: entityColor, size: radius * 2, marker: 'fill' },
     );

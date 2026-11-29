@@ -74,6 +74,8 @@ const viewport = createViewport<{ name: string }>({
 | `dashed`, `dashArray` | Solid by default. `dashed: true` uses `[3, 2]`; explicit `dashArray` overrides it. Values alternate dash/gap lengths in line-width units. |
 | `icon` | Registered icon ID, otherwise a dot. Registration and fetching remain consumer-owned. |
 | `iconSize` | 1, multiplying the registered image's pixel-ratio-adjusted size. Must be positive and finite. |
+| `circleVisible` | Defaults to true. Set false to hide the point circle and its stroke, including during hover and selection. |
+| `pickRadius` | Optional finite, nonnegative radius in CSS pixels around the projected point. Click, hover and right-click use the same circle. |
 | `iconRotation`, `iconRotationAlignment` | 0 clockwise degrees, relative to `'viewport'`; use `'map'` for map-relative rotation. |
 | `iconAnchor` | `'center'`. |
 | `label` | Optional text. |

@@ -1,3 +1,4 @@
+import type { AirborneTarget } from './entity-runtime';
 import type { ModelMeasurement } from './model-measurement';
 import { MercatorCoordinate, Point } from 'maplibre-gl';
 import { ModelFeedbackLayer } from './model-feedback-layer';
@@ -82,6 +83,7 @@ export class EntityScene<P extends Properties> {
   private prepared = new Map<string, PreparedEntity<P>>();
   private choices = new Map<string, ModelChoice>();
   private published = new Map<string, EntityState['representation']>();
+  private iconTargets = new Map<string, AirborneTarget>();
   private revision = 0;
   private lost = false;
   private modelHits: { feature: MapFeature<P>; polygons: NonNullable<ReturnType<typeof modelScreenBox>>['polygons'] }[] = [];
@@ -163,6 +165,7 @@ export class EntityScene<P extends Properties> {
     // may replace any member; its newer feature must survive the remaining cleanup.
     this.modelHits = this.modelHits.filter(({ feature }) => !retired.has(feature.id));
     for (const id of retired) {
+      this.iconTargets.delete(id);
       this.features.delete(id);
       this.geometryDirty = this.prepared.delete(id) || this.geometryDirty;
       this.modelDiagnostics.delete(id); this.choices.delete(id); this.published.delete(id);
@@ -274,6 +277,7 @@ export class EntityScene<P extends Properties> {
     if (ids.length) { this.schedule('model-status'); (this.options.representationChanged ?? this.options.changed)(ids); }
     if (!this.destroyed && !this.lost) this.options.map.triggerRepaint();
   }
+  airborneTargets(): ReadonlyMap<string, AirborneTarget> { return this.iconTargets; }
   pickAbove(x: number, y: number, tolerance: number) {
     if (this.lost || this.destroyed) return [];
     const pickStart = this.options.measurement?.begin();
@@ -288,6 +292,7 @@ export class EntityScene<P extends Properties> {
   contextLost() {
     if (this.lost || this.destroyed) return;
     this.lost = true; this.revision++; this.feedbackLayer.clear();
+    this.iconTargets.clear();
     this.modelHits = []; this.terrainDepth = undefined;
     const ids = [...this.published.keys()];
     this.published = new Map(ids.map(id => [id, 'withheld']));
@@ -309,6 +314,7 @@ export class EntityScene<P extends Properties> {
       ...this.coverage.query(rectangle), ...this.groundLayer.query(rectangle)];
   }
   attach() {
+    this.iconTargets.clear();
     this.modelHits = []; this.terrainDepth = undefined;
     this.groundLayer.attach();
     this.coverage.attach();
@@ -320,6 +326,7 @@ export class EntityScene<P extends Properties> {
   destroy() {
     this.coverage.destroy();
     this.destroyed = true;
+    this.iconTargets.clear();
     this.modelHits = []; this.terrainDepth = undefined;
     cancelAnimationFrame(this.frame);
     this.elevation.destroy();
@@ -487,6 +494,7 @@ export class EntityScene<P extends Properties> {
     const choices = new Map<string, ModelChoice>(), representations = new Map<string, EntityState['representation']>();
     const grouped = new Map<RegisteredModel<ModelGpu>, ModelDraw>();
     const hits: typeof this.modelHits = [];
+    const iconTargets = new Map<string, AirborneTarget>();
     const presentation: ModelPresentation[] = [];
     const center = this.options.map.getCenter(), frameOrigin = MercatorCoordinate.fromLngLat([wrapLongitude(center.lng), center.lat]);
     const origin: [number, number] = [frameOrigin.x, frameOrigin.y];
@@ -510,8 +518,8 @@ export class EntityScene<P extends Properties> {
       if (choice) choices.set(id, choice);
       if (!choice?.model) this.elevation.release(modelAreaKey(id));
       if (!current()) return;
-      let representation: EntityState['representation'] = state.placement === 'withheld' ? 'withheld' :
-        this.options.nativeAvailable?.(feature, style) !== false || state.placement === 'airborne' ? 'icon' : 'withheld';
+      const nativeReady = state.placement !== 'withheld' && this.options.nativeAvailable?.(feature, style) !== false;
+      let representation: EntityState['representation'] = nativeReady || state.placement === 'airborne' ? 'icon' : 'withheld';
       if (choice?.model && eligible && asset && entity.heading !== undefined) {
         const input = { bounds: asset.model.bounds, location: [feature.geometry.coordinates[0]!, feature.geometry.coordinates[1]!] as [number, number],
           placement: state.placement, altitude: state.altitude, heading: entity.heading, pitch: entity.pitch, roll: entity.roll,
@@ -565,6 +573,14 @@ export class EntityScene<P extends Properties> {
           }
         }
       }
+      if (representation === 'icon' && state.placement === 'airborne' && style.pickRadius) {
+        // Native symbols use the displayed terrain surface plus their ground-relative offset.
+        const symbolHeight = style.icon && configuration.terrain
+          ? height + (this.options.map.queryTerrainElevation(prepared.position) ?? 0) - (state.ground ?? 0) * verticalScale(configuration)
+          : height;
+        const center = projection.project([prepared.position[0], prepared.position[1], symbolHeight]);
+        if (center) iconTargets.set(id, { ...center, nativeReady });
+      }
       representations.set(id, representation);
     }
     if (!current()) return;
@@ -576,6 +592,10 @@ export class EntityScene<P extends Properties> {
       const height = this.options.map.queryTerrainElevation(location);
       return height === null ? undefined : projection.project([location.lng, location.lat, height])?.depth;
     };
+    if (terrain) for (const [id, target] of iconTargets) {
+      const depth = terrainDepth(target);
+      if (depth !== undefined && target.depth > depth + 1e-6) iconTargets.delete(id);
+    }
     return { draws: [...grouped.values()], current,
       commit: () => {
         if (!current()) return false;
@@ -588,6 +608,7 @@ export class EntityScene<P extends Properties> {
       },
       publish: modelsDrawn => {
         if (!current()) return;
+        this.iconTargets = iconTargets;
         this.modelHits = modelsDrawn ? hits : [];
         if (measured) this.options.measurement!.event('frame', { frame, sceneRevision: revision, updateRevision,
           drawnModels: modelsDrawn ? [...grouped.values()].reduce((sum, draw) => sum + draw.instances.length, 0) : 0,

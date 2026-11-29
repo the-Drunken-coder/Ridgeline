@@ -135,3 +135,19 @@ The 2026-10-11 closeout records handoff runtime digest d1d09ba1353f0b2ac5d31b10f
 Those historical query-only priority passes remain evidence for their original assertions. They do not satisfy the additional visible-glyph acceptance histories. The approved follow-up changes runtime inputs; it preserves the historical verification pins and records current evidence separately.
 
 Physical devices, pen input, installed browsers, target GPU performance, manual screen readers and long-session memory remain verification limits. They are separate from settled presentation behavior. The broader full regression suite and single-command validation were not claimed as newly completed by the follow-up. All delivery changes remain unpublished and uncommitted.
+
+## Icon-only points and independent pick radius
+
+The user approved the following design on 2026-11-29 for [issue #131](https://github.com/the-Drunken-coder/Ridgeline/issues/131).
+
+- Public feature styling lets consumers independently hide the point circle (fill and stroke) and set a pick radius. Existing styles retain their defaults. A hidden circle stays hidden through hover and selection, and the configured radius stays fixed.
+- The pick radius defines an exact circular target in CSS pixels for hover, click and right-click. Center it on the feature’s projected map position. Icon anchor, size and rotation leave the target in place. Gesture tolerances do not enlarge this circle. Visible artwork beyond it retains its usual picking behavior.
+- Painted artwork directly under the pointer takes precedence over a neighboring feature’s invisible margin. A transparent corner lets artwork beneath it take precedence. Hover reports the winning feature. An overlap click offers each candidate once, winner first. When only invisible margins overlap, use the existing topmost-first order. The consumer owns selection.
+- Rectangle selection ignores the extra margin. With the circle hidden, a missing or zero-opacity icon contributes no extra target. Independently visible labels retain their usual picking behavior.
+- An airborne icon’s target follows the feature’s projected position at its displayed altitude. Switching to the 3D model restores existing model picking.
+
+### Acceptance checks for issue #131
+
+Use a packaged consumer with a small irregular icon. Check the rendered pixels for an absent circle in base, hovered and selected states. Exercise hover, click and right-click just inside and outside the configured radius in empty space, including a diagonal boundary. Verify artwork beyond the radius remains pickable when the icon is anchored, resized or rotated.
+
+Place a second icon beneath a transparent corner of the first. Check hover identity and picker order there and where only the margins overlap. Verify each feature appears once. Exercise a margin-only rectangle, missing and zero-opacity icons with a visible label, and an airborne icon switching to a model. Include an existing point style with default behavior.

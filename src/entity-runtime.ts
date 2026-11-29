@@ -32,6 +32,8 @@ export type EntityMarker = {
   position?: number[];
 };
 
+export type AirborneTarget = { x: number; y: number; depth: number; nativeReady: boolean };
+
 export type EntityPick = { entityId: string; attachmentId?: string };
 
 export type EntityRuntime<P extends Properties = Properties> = {
@@ -39,6 +41,7 @@ export type EntityRuntime<P extends Properties = Properties> = {
   marker(feature: MapFeature<P>): EntityMarker;
   labelProperties(id: string, style?: LabelStyle): { offset: readonly [number, number]; stamp: string };
   acceptsLabelHit(id: string, stamp: unknown): boolean;
+  airborneTargets(): ReadonlyMap<string, AirborneTarget>;
   pickAbove(x: number, y: number, tolerance: number): EntityPick[];
   pickGround(x: number, y: number, tolerance: number): EntityPick[];
   query(rectangle: ScreenRectangle): EntityPick[];
@@ -67,8 +70,10 @@ function requireEntities(): never {
 }
 
 export function createDetachedEntityRuntime<P extends Properties = Properties>(): EntityRuntime<P> {
+  const airborneTargets = new Map<string, AirborneTarget>();
   return {
     attached: false,
+    airborneTargets: () => airborneTargets,
     marker: () => DEFAULT_ENTITY_MARKER,
     labelProperties: (_id, style) => ({ offset: defaultLabelOffset(style), stamp: '' }),
     acceptsLabelHit: (_id, stamp) => (typeof stamp === 'string' ? stamp : '') === '',
