@@ -1,3 +1,4 @@
+import { Point } from 'maplibre-gl';
 import { createFeatureContent } from './feature-content';
 import { mountGeographicContextMenu } from './geographic-context-menu';
 import { attachBoxSelection } from './box-selection';
@@ -98,10 +99,10 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     tooltip = null; tooltipContent = null; tooltipFeatureId = null; tooltipPoint = null;
     viewport.preview(null); element?.remove(); content?.destroy();
   }
-  function close(restoreFocus = false) {
+  function close(restoreFocus = false, focus = focusBeforeOpen) {
     const version = ++operation;
     const restoreRemovedFocus = Boolean(active?.contains(document.activeElement));
-    const element = active, previousChoices = [...choices.values()], disposers = activeDisposers, focus = focusBeforeOpen;
+    const element = active, previousChoices = [...choices.values()], disposers = activeDisposers;
     active = null; candidates = []; choices.clear(); activeDisposers = []; focusBeforeOpen = null;
     geographicMenu?.destroy(); geographicMenu = undefined;
     // Detach all old ownership before disposal can synchronously open replacement UI.
@@ -226,7 +227,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     if (active && !geographicMenu) { close(); return; }
     const revision = sceneRevision;
     let version = operation;
-    if (geographicMenu) version = close();
+    if (geographicMenu) version = close(true, canvas);
     else hideTooltip();
     if (disposed || operation !== version || revision !== sceneRevision || viewport.getInteractionOwner()) return;
     clickedAttachments = event.attachments;
@@ -304,8 +305,11 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     if (!current()) return;
     focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const coordinate = { ...event.lngLat };
+    const point = new Point(event.point.x, event.point.y);
     const custom = options.contextMenu(event, () => { if (!disposed && operation === version) close(true); });
-    if (!current()) {
+    const geographic = custom && !(custom instanceof HTMLElement) && custom.anchor === 'geographic';
+    // Unprojecting sky on a globe yields a horizon coordinate even though the click missed the surface.
+    if (!current() || (geographic && !viewport.map._camera.transform.isPointOnMapSurface(point))) {
       if (custom && !(custom instanceof HTMLElement) && custom.dispose) release([custom.dispose]);
       return;
     }
@@ -316,12 +320,14 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     else { element.append(custom.element); if (custom.dispose) activeDisposers.push(custom.dispose); }
     root.append(element);
     if (!current()) return;
-    if (!(custom instanceof HTMLElement) && custom.anchor === 'geographic') {
+    if (geographic) {
       geographicMenu = mountGeographicContextMenu(viewport.map, root, element, coordinate);
       if (!geographicMenu.update()) { close(true); return; }
       // Projection and terrain can change the displayed coordinate between camera events.
       const render = viewport.map.on('render', refreshGeographicMenu);
-      activeDisposers.push(() => render.unsubscribe());
+      const size = new ResizeObserver(refreshGeographicMenu);
+      size.observe(element, { box: 'border-box' });
+      activeDisposers.push(() => render.unsubscribe(), () => size.disconnect());
     } else position(element, event.point);
     element.querySelector('button')?.focus({ preventScroll: true });
   }));

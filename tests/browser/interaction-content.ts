@@ -64,7 +64,12 @@ export const interactionContentCases = {
       check(document.activeElement === focusedAction, 'Dragging the anchor moved focus away from its action');
       check(!!container.querySelector('.rl-context') && !markerAt(120, 120) && selections === 0, 'Dragging from the marker dismissed the menu or selected');
       await pointer('click', { x: 50, y: 50 });
+      check(document.activeElement === canvas, 'Dismissing with a map click lost canvas focus');
       check(!container.querySelector('.rl-context-anchor, .rl-context') && selections === 1, 'Map click did not both dismiss and select');
+      const beforeKeyPan = map.getCenter().lng;
+      await browserKey('ArrowRight');
+      await until(() => map.getCenter().lng !== beforeKeyPan, 'keyboard panning resumes after dismissal');
+      map.stop();
       await open(120, 120);
       map.jumpTo({ center: [60, 0] });
       await until(() => !container.querySelector('.rl-context-anchor, .rl-context'), 'offscreen menu closes');
@@ -83,11 +88,11 @@ export const interactionContentCases = {
       camera: { center: [0, 0], zoom: 0 }, logger: () => {} }));
     await viewport.ready;
     const content = document.createElement('div');
-    content.style.width = '1000px';
+    let disposed = 0;
     const action = document.createElement('button');
-    action.style.width = '80px'; action.style.marginTop = '800px'; action.style.marginLeft = '900px'; action.textContent = 'Last action';
+    action.style.width = '80px'; action.textContent = 'Last action';
     content.append(action);
-    const interactions = attachInteractions(viewport, { contextMenu: () => ({ element: content, anchor: 'geographic' }) });
+    const interactions = attachInteractions(viewport, { contextMenu: () => ({ element: content, anchor: 'geographic', dispose: () => { disposed++; } }) });
     try {
       const canvas = viewport.map.getCanvas(), rect = canvas.getBoundingClientRect();
       const { x, y } = viewport.map.project([125, 0]);
@@ -95,6 +100,12 @@ export const interactionContentCases = {
       await window.browserDrag(rect.left + x, rect.top + y, rect.left + x, rect.top + y, 'right');
       const menu = container.querySelector<HTMLElement>('.rl-context');
       if (!menu) throw new Error('Large globe menu did not open');
+      const idle = viewport.map.once('idle');
+      viewport.map.triggerRepaint();
+      await idle;
+      content.style.width = '1000px';
+      action.style.marginTop = '800px'; action.style.marginLeft = '900px';
+      await until(() => menu.getBoundingClientRect().bottom <= rect.bottom, 'growing menu returns inside viewport');
       const bounds = menu.getBoundingClientRect();
       check(bounds.left >= rect.left && bounds.right <= rect.right && bounds.top >= rect.top && bounds.bottom <= rect.bottom,
         'Oversized menu escaped the viewport');
@@ -104,6 +115,9 @@ export const interactionContentCases = {
         'Last action could not be scrolled into view');
       viewport.configure({ projection: 'globe' });
       await until(() => !menu.isConnected && !container.querySelector('.rl-context-anchor'), 'globe occludes the geographic anchor');
+      const skyX = rect.left + rect.width / 2, skyY = rect.top + 5;
+      await window.browserDrag(skyX, skyY, skyX, skyY, 'right');
+      check(disposed === 2 && !container.querySelector('.rl-context, .rl-context-anchor'), 'Sky click opened a location action or leaked content');
     } finally { interactions.destroy(); viewport.destroy(); }
   },
   "Reliability content keeps a menu closed when its factory closes synchronously": async caseContext => {
