@@ -473,17 +473,17 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         };
         const direct = map.queryRenderedFeatures([x, y], { layers });
         addInDisplayOrder(direct.filter(hit => hit.layer.id !== 'rl:icons' && hit.layer.id !== 'rl:map-icons' || painted(hit)), 0);
+        const marginIds = [...new Set([...margins.map(hit => String(hit.properties._rl_feature_id)), ...airborneMargins.map(hit => hit.entityId)])]
+          .filter(id => !seen.has(id));
+        if (marginIds.length > 1) {
+          // Ask the renderer for the actual symbol order, including tile and viewport-Y sorting.
+          addNativeHits(map.queryRenderedFeatures({ layers: ['rl:map-icons', 'rl:icons', 'rl:points'],
+            filter: ['in', ['get', '_rl_feature_id'], ['literal', marginIds]] }));
+        }
+        addNativeHits(margins);
+        addEntityHits(airborneMargins);
         addInDisplayOrder(hits.filter(hit => !styledIcon(hit) || painted(hit, tolerance)), tolerance);
       } else addInDisplayOrder(hits, tolerance);
-      const marginIds = [...new Set([...margins.map(hit => String(hit.properties._rl_feature_id)), ...airborneMargins.map(hit => hit.entityId)])]
-        .filter(id => !seen.has(id));
-      if (marginIds.length > 1) {
-        // Ask the renderer for the actual symbol order, including tile and viewport-Y sorting.
-        addNativeHits(map.queryRenderedFeatures({ layers: ['rl:map-icons', 'rl:icons', 'rl:points'],
-          filter: ['in', ['get', '_rl_feature_id'], ['literal', marginIds]] }));
-      }
-      addNativeHits(margins);
-      addEntityHits(airborneMargins);
     }
     return { features, attachments, point: { x: event.point.x, y: event.point.y }, lngLat: { lng: event.lngLat.lng, lat: event.lngLat.lat }, originalEvent: event.originalEvent };
   }

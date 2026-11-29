@@ -110,6 +110,7 @@ export const iconPickingCases = {
       check(color.red > 200 && color.blue < 50, 'Dot was not visible through the transparent corner');
       await verify(under, 'dot', 'arrow');
       await verify(center, 'arrow', 'dot');
+      await verify({ x: under.x + 4, y: under.y }, 'arrow', 'dot');
       await verify({ x: center.x + 25, y: center.y }, 'arrow', 'dot');
       pickRadius = 1;
       viewport.refreshStyles();
