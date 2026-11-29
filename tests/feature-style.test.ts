@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createExpression } from '@maplibre/maplibre-gl-style-spec';
-import { dashExpression, featureStyle, fontExpression, highlightExpression, nativeExpressions, nativeVisibility, resolveHighlight, resolveNativeAppearance, styleProperties } from '../src/feature-style';
+import { dashExpression, featureStyle, fontExpression, highlightExpression, labelOffsetExpression, nativeExpressions, nativeVisibility, needsLabelOffsetLiteral, resolveHighlight, resolveNativeAppearance, styleProperties } from '../src/feature-style';
 import { clipToRectangle, screenRectangle } from '../src/screen-rectangle';
 import { modelPresentationGeometry } from '../src/model-presentation';
 import type { FeatureStyle } from '../src/types';
@@ -42,6 +42,20 @@ test('sparse dash, font and offset arrays are rejected before they can enter nat
   const offset: [number, number] = [0, 1]; Reflect.deleteProperty(offset, '0');
   for (const style of [{ dashArray: dash }, { labelStyle: { font } }, { labelStyle: { offset } }] satisfies FeatureStyle[])
     assert.throws(() => featureStyle(style));
+});
+
+test('tile-backed label layout preserves signed fractions and extreme finite offsets', () => {
+  const samples: [number, number][] = [[0, 0], [1.5, -1.25], [-0.12345678901234567, 2.25],
+    [Number.MIN_VALUE, -Number.MAX_VALUE]];
+  const parsed = createExpression(labelOffsetExpression(samples.filter(needsLabelOffsetLiteral)),
+    'layers[0].layout.text-offset', { type: 'array', value: 'number', length: 2, 'property-type': 'data-driven', transition: false });
+  assert.equal(parsed.result, 'success');
+  if (parsed.result !== 'success') return;
+  for (const offset of samples) {
+    const properties = needsLabelOffsetLiteral(offset) ? { _rl_label_offset_key: JSON.stringify(offset) }
+      : { _rl_label_offset_x: offset[0], _rl_label_offset_y: offset[1] };
+    assert.deepEqual(parsed.value.evaluate({ zoom: 1 }, { type: 1, properties }), offset);
+  }
 });
 
 test('literal dash branches support distinct per-feature patterns and legacy dashed fallback', () => {

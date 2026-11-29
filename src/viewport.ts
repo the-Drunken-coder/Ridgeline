@@ -1,4 +1,4 @@
-import { dashExpression, featureStyle, fontExpression, nativeDefaults, nativeExpressions, nativeVisibility, resolveNativeAppearance, styleProperties } from './feature-style';
+import { dashExpression, featureStyle, fontExpression, labelOffsetExpression, nativeDefaults, nativeExpressions, nativeVisibility, needsLabelOffsetLiteral, resolveNativeAppearance, styleProperties } from './feature-style';
 import { NativeDisplayBook } from './native-presentation';
 import type { NativeRecord } from './native-presentation';
 import { rectangleBounds, screenRectangle } from './screen-rectangle';
@@ -38,6 +38,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   let styleArraysQueued = false;
   let dashSignature = '';
   let fontSignature = '';
+  let offsetSignature = '';
   const report = createReporter(options.logger);
   const icons = new Map<string, IconDefinition>();
   let selected = new Set<string>();
@@ -220,6 +221,8 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       if (map.getLayer('rl:dashed') && signature !== dashSignature) { map.setPaintProperty('rl:dashed', 'line-dasharray', expression); dashSignature = signature; }
       const fonts = fontExpression(styles), fontKey = JSON.stringify(fonts);
       if (!destroyed && prepared && map.getLayer('rl:labels') && fontKey !== fontSignature) { map.setLayoutProperty('rl:labels', 'text-font', fonts); fontSignature = fontKey; }
+      const offsets = labelOffsetExpression(native.labelOffsets()), offsetKey = JSON.stringify(offsets);
+      if (!destroyed && prepared && map.getLayer('rl:labels') && offsetKey !== offsetSignature) { map.setLayoutProperty('rl:labels', 'text-offset', offsets); offsetSignature = offsetKey; }
     });
   }
   function markerKey(feature: MapFeature<P>, style: FeatureStyle) {
@@ -236,14 +239,18 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     // or selection changes do not invalidate its successfully prepared style.
     if (destroyed || generation !== sceneGeneration) throw new Error('Feature presentation was superseded during styling.');
     const marker = entityRuntime.marker(feature), key = feature.entity ? markerKey(feature, style) : undefined;
-    const record: NativeRecord<P> = { feature, style, markerKey: key };
+    const { offset, stamp } = entityRuntime.labelProperties(feature.id, style.labelStyle);
+    const labelOffset = style.label && needsLabelOffsetLiteral(offset) ? offset : undefined;
+    const record: NativeRecord<P> = { feature, style, markerKey: key, labelOffset };
     native.stage(record); refreshStyleArrays();
     return { record, source: {
       type: 'Feature', id: feature.id,
       geometry: feature.drawing ? shapeGeometry(feature.drawing.shape, true)
         : marker.position ? { type: 'Point', coordinates: marker.position } : feature.geometry,
       properties: {
-        ...entityRuntime.labelProperties(feature.id, style.labelStyle),
+        ...(labelOffset ? { _rl_label_offset_key: JSON.stringify(labelOffset) }
+          : { _rl_label_offset_x: offset[0], _rl_label_offset_y: offset[1] }),
+        _rl_label_stamp: stamp,
         ...styleProperties(style),
         _rl_id: sourceFeatureId(feature.id), _rl_feature_id: feature.id, ...(key ? { _rl_marker: key } : {}),
         _rl_icon: style.icon && icons.has(style.icon) ? `rl:icon:${style.icon}` : '',
@@ -365,12 +372,12 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
           'icon-opacity': ['case', ['any', ['boolean', ['feature-state', 'editing'], false], ['boolean', ['feature-state', 'model'], false]], 0, nativeExpressions.iconOpacity] } })),
         { id: 'rl:labels', type: 'symbol', source: SOURCE, filter: ['!=', '_rl_hidden', true], layout: {
           'symbol-sort-key': labelPriority(), 'text-field': ['get', '_rl_label'], 'text-font': fontExpression(native.styles()), 'text-size': ['get', '_rl_label_size'],
-          'text-offset': ['get', '_rl_label_offset'], 'text-anchor': ['get', '_rl_label_anchor'], 'symbol-height-offset': ['get', '_rl_height'] }, paint: {
+          'text-offset': labelOffsetExpression(native.labelOffsets()), 'text-anchor': ['get', '_rl_label_anchor'], 'symbol-height-offset': ['get', '_rl_height'] }, paint: {
           'text-opacity': ['case', ['boolean', ['feature-state', 'editing'], false], 0, ['==', ['coalesce', ['get', '_rl_label_stamp'], ''], ['coalesce', ['feature-state', 'labelStamp'], '']], 1, 0],
           'text-color': nativeExpressions.labelColor, 'text-halo-color': ['get', '_rl_label_halo_color'], 'text-halo-width': ['get', '_rl_label_halo_width'] } },
       ];
       for (const layer of layers) { if (!current()) return; if (!map.getLayer(layer.id)) map.addLayer(layer); }
-      dashSignature = ''; fontSignature = ''; refreshStyleArrays();
+      dashSignature = ''; fontSignature = ''; offsetSignature = ''; refreshStyleArrays();
       syncArrows();
       if (!current()) return;
       applyElevation();

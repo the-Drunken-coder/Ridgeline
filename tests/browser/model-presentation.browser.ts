@@ -4,6 +4,7 @@ import { createEntityViewport } from './entity-viewport';
 import { GeoJSONSource } from 'maplibre-gl';
 import { materialGlb } from './model-material-fixtures';
 import { groundModelGlb } from './model-placement-fixtures';
+import { waitForVisible } from './browser-observation';
 
 import type { BrowserCaseContext as Context, BrowserCaseModule } from './context';
 const check = (value: unknown, message: string) => { if (!value) throw new Error(message); };
@@ -148,28 +149,31 @@ export const modelPresentationCases = {
       check(region(await pixels(viewport), blue).count === 0, 'Stale label reappeared while publication remained delayed');
       source.updateData = update;
       for (const release of pending) await release(); await idle(viewport);
-      const clear = (image: Pixels) => {
+      const clear = async () => {
+        const image = await waitForVisible(() => pixels(viewport), frame => region(frame, blue).count > 50,
+          { timeout: 8000, description: 'current model label placement' });
         const body = region(image, red), label = region(image, blue);
         check(body.count > 50 && label.count > 50 && label.top >= body.bottom + 8,
           `Native collision label did not clear actual model pixels: ${JSON.stringify({ body, label })}`);
       };
-      clear(await pixels(viewport));
+      await clear();
       const second = feature(90, null); second.id = 'second'; viewport.upsert([second]); await idle(viewport);
       check(new Set(viewport.map.queryRenderedFeatures({ layers: ['rl:labels'] }).map(hit => hit.id)).size === 1,
         'Model label offset disabled native collision suppression');
       viewport.remove(['second']);
       for (const altitude of [null, 25]) {
-        viewport.map.jumpTo({ pitch: 55, bearing: 27 }); viewport.upsert([feature(90, altitude)]); await idle(viewport); clear(await pixels(viewport));
+        viewport.map.jumpTo({ pitch: 55, bearing: 27 }); viewport.upsert([feature(90, altitude)]); await idle(viewport);
+        await clear();
       }
       viewport.configure({ basemap: { ...basemap, layers: [{ ...basemap.layers[0]!, id: 'replacement-background' }] } });
       await context.until(() => viewport.map.getSource('rl:features') !== source && Boolean(viewport.map.getLayer('rl:labels')), 'new label source generation');
-      viewport.map.setPaintProperty('rl:labels', 'text-color', '#0000ff'); await idle(viewport); clear(await pixels(viewport));
+      viewport.map.setPaintProperty('rl:labels', 'text-color', '#0000ff'); await idle(viewport); await clear();
       viewport.remove(['instance']); viewport.upsert([feature(90, 25)]); await idle(viewport);
-      clear(await pixels(viewport));
+      await clear();
       label = ''; viewport.upsert([feature(90, 25)]); await idle(viewport);
       check(region(await pixels(viewport), blue).count === 0, 'Cleared model label retained glyphs');
       check(viewport.map.querySourceFeatures('rl:features').every(hit => hit.properties?._rl_label_stamp === ''), 'Clearing text retained its enlarged layout stamp');
-      label = 'LABEL'; viewport.upsert([feature(90, 25)]); await idle(viewport); clear(await pixels(viewport));
+      label = 'LABEL'; viewport.upsert([feature(90, 25)]); await idle(viewport); await clear();
       if (!window.drawingPointer) throw new Error('Actual pointer bridge unavailable');
       let clicked: string[] = []; const unclick = viewport.on('click', event => { clicked = event.features.map(feature => feature.id); });
       const visibleLabel = region(await pixels(viewport), blue);

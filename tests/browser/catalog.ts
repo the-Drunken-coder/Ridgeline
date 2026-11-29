@@ -3,6 +3,7 @@ export type BrowserCaseMetadata = {
   crossOriginIsolated?: true;
   viewport?: { width: number; height: number };
   touch?: true;
+  rejectLabelOffsetWarnings?: true;
   pixelObservation?: { deviceScaleFactor: number; describe: string; timeout: number };
 };
 
@@ -82,6 +83,7 @@ export const browserCatalog = {
   "Drawing upgrades numeric validation updates while keyboard focus stays in the field": {},
   "Drawing upgrades snapping uses retained displayed geometry after rejected updates": {},
   "Drawing upgrades permission interruption preserves a reentrant replacement editor": {},
+  "Feature presentation renders both point label offsets without style warnings": {"rejectLabelOffsetWarnings":true},
   "Feature presentation unrelated callback updates preserve current publication": {"support":true},
   "Feature presentation refresh inside a native click preserves later observers and selection intent": {"support":true},
   "Optional selection refuses completed-empty requests while renderer unavailable": {"support":true},

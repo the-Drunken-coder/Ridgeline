@@ -41,6 +41,10 @@ function registerCase(name: string, metadata: BrowserCaseMetadata) {
     if (metadata.viewport) await page.setViewportSize(metadata.viewport);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    const labelOffsetWarnings: string[] = [];
+    if (metadata.rejectLabelOffsetWarnings) page.on('console', message => {
+      if (message.type() === 'warning' && message.text().includes('layout.text-offset')) labelOffsetWarnings.push(message.text());
+    });
     if (metadata.touch) {
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -94,6 +98,7 @@ function registerCase(name: string, metadata: BrowserCaseMetadata) {
       await page.goto('/?case=' + encodeURIComponent(name));
       await page.waitForFunction(() => ['passed', 'failed'].includes(document.querySelector<HTMLElement>('#status')?.dataset.state ?? ''));
       const status = await page.locator('#status').evaluate(element => ({ state: (element as HTMLElement).dataset.state, text: element.textContent }));
+      if (metadata.rejectLabelOffsetWarnings) expect.soft(labelOffsetWarnings, 'Label offset style warnings').toEqual([]);
       expect(status.state, status.text).toBe('passed');
       expect(errors, 'Uncaught browser errors').toEqual([]);
       if (['chromium', 'firefox', 'webkit'].includes(testInfo.project.name)) {

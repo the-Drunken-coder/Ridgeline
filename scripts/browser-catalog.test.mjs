@@ -60,10 +60,10 @@ test('Node discovery guard rejects actual ESM and CommonJS browser implementatio
 
 test('Browser metadata retains the original isolation viewport touch and DPR environments', () => {
   const expected = JSON.parse(readFileSync(new URL('../tests/fixtures/browser-environments.json', import.meta.url), 'utf8'));
-  const actual = Object.fromEntries(Object.entries(browserCatalog).flatMap(([title, { support, ...environment }]) =>
+  const actual = Object.fromEntries(Object.entries(browserCatalog).flatMap(([title, { support, rejectLabelOffsetWarnings, ...environment }]) =>
     Object.keys(environment).length ? [[title, environment]] : []));
   assert.deepEqual(actual, expected);
-  assert.equal(browserCases.length, 261);
+  assert.equal(browserCases.length, 262);
   assert.equal(supportCases.length, 45);
   assert.equal(Object.values(starterCases).length, 3);
 });
