@@ -13,3 +13,4 @@ knowledge_base:
       - docs/conventions/interactions.md
       - docs/conventions/testing.md
       - docs/agents/entity-review.md
+      - docs/agents/review.md

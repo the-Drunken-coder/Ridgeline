@@ -2,6 +2,8 @@
 
 These are Ridgeline's implementation and review standards. Apply them to the work being changed; keep unrelated cleanup out of the patch. Compiler and build settings remain authoritative in their configuration files.
 
+For code review and incoming PR feedback, follow the [review procedure](docs/agents/review.md).
+
 ## Applicable topic standards
 
 Read the common standards below and every topic whose behavior the change affects. Select by behavior, including relevant callers and owners outside the diff. These linked files are authoritative standards; the [retrospective](.scratch/pr-review-retrospective/README.md) records their supporting evidence.

@@ -1,6 +1,6 @@
-# Use P-Stack in this repository.
+# Use Matt Pocock’s skills in this repository.
 [plugins."mattpocock-skills-community@mattpocock-skills-community"]
-enabled = false
+enabled = true
 
 [plugins."t3-pstack@t3-pstack"]
-enabled = true
+enabled = false

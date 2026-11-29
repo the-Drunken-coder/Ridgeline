@@ -1,6 +1,14 @@
 # Ridgeline
 
-P-Stack owns implementation planning and engineering execution. Use the installed `t3-pstack` skills and their bundled workflows. Let PStack choose its working artifacts for the task while preserving existing canonical documents, locations, links, and history. Do not create duplicate P-Stack versions. Report unavailable skills before running the affected workflow.
+## Agent skills
+
+Use Matt Pocock's skills for feature discovery, planning, implementation, and review. P-Stack is disabled for this repository.
+
+- For an existing feature request, use `matt-triage`. Use `matt-grill-with-docs` to settle open behavior questions and `matt-to-spec` to capture the agreed requirements.
+- For approved work, use `matt-to-tickets` when it needs splitting and `matt-implement` when implementation is authorized. Follow the [GitHub tracker conventions](docs/agents/issue-tracker.md) and [triage labels](docs/agents/triage-labels.md).
+- For terminology and architectural decisions, follow the [domain guide](docs/agents/domain.md). For code review, use `matt-code-review` with the [review procedure](docs/agents/review.md).
+
+## Project requirements
 
 Project-specific requirements, accepted decisions, and authority boundaries override generic workflow preferences.
 
