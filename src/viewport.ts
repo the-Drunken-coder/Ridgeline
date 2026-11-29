@@ -462,14 +462,14 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         addNativeHits(nativeHits.filter(hit => !overlay(hit.layer.id)));
         addEntityHits(entityRuntime.pickGround(x, y, padding));
       };
-      const styledIconHit = hits.some(hit => (hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons')
-        && (hit.properties._rl_circle_visible === false || hit.properties._rl_pick_radius !== undefined));
-      if (margins.length || airborneMargins.length || styledIconHit) {
+      const styledIcon = (hit: typeof hits[number]) => (hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons')
+        && (hit.properties._rl_circle_visible === false || hit.properties._rl_pick_radius !== undefined);
+      if (margins.length || airborneMargins.length || hits.some(styledIcon)) {
         const painted = iconPaintTest(map, event.point, event.lngLat.lng);
         const direct = map.queryRenderedFeatures([x, y], { layers });
         addInDisplayOrder(direct.filter(hit => hit.layer.id !== 'rl:icons' && hit.layer.id !== 'rl:map-icons' || painted(hit)), 0);
-      }
-      addInDisplayOrder(hits, tolerance);
+        addInDisplayOrder(hits.filter(hit => !styledIcon(hit) || painted(hit, tolerance)), tolerance);
+      } else addInDisplayOrder(hits, tolerance);
       const marginIds = [...new Set([...margins.map(hit => String(hit.properties._rl_feature_id)), ...airborneMargins.map(([id]) => id)])]
         .filter(id => !seen.has(id));
       if (marginIds.length > 1) {

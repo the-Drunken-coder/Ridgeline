@@ -78,11 +78,11 @@ export const iconPickingCases = {
   "Icon-only points rank visible artwork through transparent corners": async ({ container, own }) => {
     // Keep both symbols in one tile so viewport-Y ordering controls their overlap.
     const location: [number, number] = [0.01, 0.01];
-    let pickRadius = 36;
+    let pickRadius = 36, scaled = false;
     const viewport = own(createViewport({ container, basemap: style('#ffffff'), camera: { center: location, zoom: 14 },
       style: feature => feature.id === 'arrow'
-        ? { icon: 'arrow', circleVisible: false, pickRadius, label: '' }
-        : { icon: 'red', circleVisible: false, pickRadius, label: '' } }));
+        ? { icon: 'arrow', circleVisible: false, pickRadius, iconSize: scaled ? 8 : 1, iconRotation: scaled ? 90 : 0, label: '' }
+        : { icon: 'red', circleVisible: false, pickRadius, iconSize: scaled ? 40 : 1, label: '' } }));
     await viewport.ready;
     viewport.registerIcon('arrow', { image: arrow() });
     const center = viewport.map.project(location);
@@ -115,6 +115,24 @@ export const iconPickingCases = {
       viewport.refreshStyles();
       await idle(viewport);
       await verify({ x: under.x + 1.5, y: under.y }, 'dot', 'arrow');
+
+      const halfBlue = new ImageData(16, 16);
+      for (let i = halfBlue.data.length / 2; i < halfBlue.data.length; i += 4) halfBlue.data.set([0, 0, 255, 255], i);
+      scaled = true;
+      viewport.registerIcon('arrow', { image: halfBlue });
+      viewport.refreshStyles();
+      await idle(viewport);
+      const edge = { x: center.x + 1, y: center.y + 10 };
+      const blend = await pixelAt(viewport, viewport.map.unproject([edge.x, edge.y]).toArray(), 8000, 'filtered icon edge');
+      check(blend.red > 20 && blend.blue > 20, 'Expected visible blue blended over red');
+      await verify(edge, 'arrow', 'dot');
+      await verify({ x: center.x + 10, y: edge.y }, 'dot', 'arrow');
+      let ids: string[] = [];
+      viewport.on('click', e => { ids = e.features.map(feature => feature.id); });
+      const clear = { x: center.x + 50, y: edge.y };
+      await pointer('move', clear);
+      await pointer('click', clear);
+      check(hovered === 'dot' && ids.join() === 'dot', 'Transparent region contributed a hit outside both targets: ' + ids);
     } finally { ui.destroy(); }
   },
   "Icon-only points retain transformed artwork and retire hidden targets": async ({ container, own }) => {
