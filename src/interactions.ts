@@ -1,4 +1,5 @@
 import { createFeatureContent } from './feature-content';
+import { mountGeographicContextMenu } from './geographic-context-menu';
 import { attachBoxSelection } from './box-selection';
 import { getViewportAttachmentInternals } from './viewport-attachments';
 import type { FeatureContentRenderer, OverlayContent } from './feature-content';
@@ -16,7 +17,7 @@ export type InteractionOptions<P extends Properties> = {
   boxSelection?: boolean;
   /** Own the markup while Ridgeline owns placement and lifetime. */
   renderFeature?: FeatureContentRenderer<P>;
-  contextMenu?: (interaction: Interaction<P>, close: () => void) => HTMLElement | OverlayContent | null;
+  contextMenu?: (interaction: Interaction<P>, close: () => void) => HTMLElement | (OverlayContent & { anchor?: 'geographic' }) | null;
 };
 
 /** Optional DOM UI. Attaching it does not take ownership of application selection. */
@@ -29,6 +30,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
   let disposed = false;
   let operation = 0;
   let active: HTMLElement | null = null;
+  let geographicMenu: ReturnType<typeof mountGeographicContextMenu> | undefined;
   let tooltip: HTMLElement | null = null;
   let tooltipFeatureId: string | null = null;
   let tooltipPoint: { x: number; y: number } | null = null;
@@ -101,6 +103,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     const restoreRemovedFocus = Boolean(active?.contains(document.activeElement));
     const element = active, previousChoices = [...choices.values()], disposers = activeDisposers, focus = focusBeforeOpen;
     active = null; candidates = []; choices.clear(); activeDisposers = []; focusBeforeOpen = null;
+    geographicMenu?.destroy(); geographicMenu = undefined;
     // Detach all old ownership before disposal can synchronously open replacement UI.
     element?.remove(); hideTooltip();
     for (const choice of previousChoices) choice.content.destroy();
@@ -108,6 +111,9 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     if (restoreFocus && restoreRemovedFocus && !disposed && operation === version && focus?.isConnected &&
       (document.activeElement === document.body || !document.activeElement?.isConnected)) focus.focus({ preventScroll: true });
     return version;
+  }
+  function refreshGeographicMenu() {
+    if (geographicMenu && !geographicMenu.update()) close(true);
   }
   function position(element: HTMLElement, point: { x: number; y: number }, centered = false) {
     const width = element.offsetWidth, height = element.offsetHeight;
@@ -217,9 +223,11 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
   }
   const onClick = (event: Interaction<P>) => {
     if (disposed) return;
-    if (active) { close(); return; }
-    const version = operation, revision = sceneRevision;
-    hideTooltip();
+    if (active && !geographicMenu) { close(); return; }
+    const revision = sceneRevision;
+    let version = operation;
+    if (geographicMenu) version = close();
+    else hideTooltip();
     if (disposed || operation !== version || revision !== sceneRevision || viewport.getInteractionOwner()) return;
     clickedAttachments = event.attachments;
     additiveClick = options.additiveSelection === true && event.originalEvent.shiftKey;
@@ -244,6 +252,8 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     return { x: event.clientX - bounds.left - canvas.clientLeft, y: event.clientY - bounds.top - canvas.clientTop };
   };
   canvas.addEventListener('mousedown', event => {
+    // Keep the focused menu action during a pan while MapLibre handles the gesture.
+    if (event.button === 0 && geographicMenu && active?.contains(document.activeElement)) event.preventDefault();
     suppressShiftClick = false;
     if (options.additiveSelection && event.shiftKey && !event.altKey && event.button === 0 && !viewport.getInteractionOwner())
       shiftPress = { start: mousePoint(event), revision: shiftRevision, dragged: false };
@@ -293,7 +303,8 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     const current = () => !disposed && operation === version && sceneRevision === revision;
     if (!current()) return;
     focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const custom = options.contextMenu(event, () => { if (current()) close(true); });
+    const coordinate = { ...event.lngLat };
+    const custom = options.contextMenu(event, () => { if (!disposed && operation === version) close(true); });
     if (!current()) {
       if (custom && !(custom instanceof HTMLElement) && custom.dispose) release([custom.dispose]);
       return;
@@ -305,7 +316,13 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     else { element.append(custom.element); if (custom.dispose) activeDisposers.push(custom.dispose); }
     root.append(element);
     if (!current()) return;
-    position(element, event.point);
+    if (!(custom instanceof HTMLElement) && custom.anchor === 'geographic') {
+      geographicMenu = mountGeographicContextMenu(viewport.map, root, element, coordinate);
+      if (!geographicMenu.update()) { close(true); return; }
+      // Projection and terrain can change the displayed coordinate between camera events.
+      const render = viewport.map.on('render', refreshGeographicMenu);
+      activeDisposers.push(() => render.unsubscribe());
+    } else position(element, event.point);
     element.querySelector('button')?.focus({ preventScroll: true });
   }));
   subscriptions.push(viewport.on('datachange', event => {
@@ -344,11 +361,14 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
   document.addEventListener('pointerdown', event => {
     if (event.target instanceof Node && !viewport.container.contains(event.target)) close();
   }, { signal: abort.signal });
-  const closeOnMove = () => { sceneRevision++; cancelShift(); close(); };
   const internals = getViewportAttachmentInternals(viewport);
   if (internals) subscriptions.push(internals.onViewInvalidation(reason => {
-    if (reason.kind === 'resize' || reason.kind === 'camera' && reason.phase === 'start') closeOnMove();
+    if (reason.kind === 'resize' || reason.kind === 'camera' && reason.phase === 'start') {
+      sceneRevision++; cancelShift();
+      if (!geographicMenu) close();
+    }
     else if (reason.kind !== 'camera' || reason.phase !== 'end') cancelShift();
+    if (reason.kind === 'camera' || reason.kind === 'resize') refreshGeographicMenu();
   }));
   subscriptions.push(viewport.on('entitychange', () => { sceneRevision++; }));
   const boxSelection = options.boxSelection ? attachBoxSelection(viewport, () => close(true)) : undefined;

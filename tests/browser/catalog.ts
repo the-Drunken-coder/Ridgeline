@@ -130,6 +130,8 @@ export const browserCatalog = {
   "Reliability publication keeps updates made during icon registration": {},
   "Reliability publication keeps removals and scene changes made by later icon callbacks": {},
   "Reliability publication runs a requested reset after a held update settles": {},
+  "Geographic context menu follows its original location and preserves actions": {},
+  "Geographic context menu scrolls large content and closes behind the globe": {},
   "Reliability content keeps a menu closed when its factory closes synchronously": {},
   "Reliability content keeps a menu opened by tooltip disposal during a native picker click": {},
   "Reliability content keeps replacement focus when a menu disposer opens another menu": {},

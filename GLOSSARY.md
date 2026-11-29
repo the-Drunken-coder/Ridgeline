@@ -45,6 +45,9 @@ A selection request for features whose displayed representations intersect a use
 A circular arrangement of feature choices used to disambiguate overlapping or closely packed features at a clicked location.
 _Avoid_: Cluster, action menu
 
+**Geographic anchor**:
+The fixed map location a context menu refers to. It is the coordinate where the user opened the menu and stays the same as the camera or nearby features move.
+
 **Basemap**:
 The background geographic content and its visual styling beneath consumer features.
 
