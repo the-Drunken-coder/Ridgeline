@@ -2,6 +2,7 @@ import type { Map as GLMap } from 'maplibre-gl';
 import type { ElevationSampler, FeatureStyle, LabelStyle, EntityState, MapConfiguration, MapFeature, ModelDefinition, Properties } from './types';
 import type { RidgelineError } from './errors';
 import type { ScreenRectangle } from './screen-rectangle';
+import { defaultLabelOffset } from './feature-style';
 
 export type EntityInstallHooks<P extends Properties = Properties> = {
   map: GLMap;
@@ -36,7 +37,7 @@ export type EntityPick = { entityId: string; attachmentId?: string };
 export type EntityRuntime<P extends Properties = Properties> = {
   readonly attached: boolean;
   marker(feature: MapFeature<P>): EntityMarker;
-  labelProperties(id: string, style?: LabelStyle): { _rl_label_offset: number[]; _rl_label_stamp: string };
+  labelProperties(id: string, style?: LabelStyle): { offset: readonly [number, number]; stamp: string };
   acceptsLabelHit(id: string, stamp: unknown): boolean;
   pickAbove(x: number, y: number, tolerance: number): EntityPick[];
   pickGround(x: number, y: number, tolerance: number): EntityPick[];
@@ -59,11 +60,6 @@ export type EntityRuntime<P extends Properties = Properties> = {
   collectCustomLayers(map: { getLayer(id: string): unknown }): unknown[];
 };
 
-export function defaultLabelProperties(style?: LabelStyle) {
-  const offset = style?.offset ?? (style?.anchor && style.anchor !== 'top' ? [0, 0] : [0, 1.8]);
-  return { _rl_label_offset: [...offset], _rl_label_stamp: '' };
-}
-
 export const DEFAULT_ENTITY_MARKER: EntityMarker = { visible: true, ground: true, offset: 0 };
 
 function requireEntities(): never {
@@ -74,7 +70,7 @@ export function createDetachedEntityRuntime<P extends Properties = Properties>()
   return {
     attached: false,
     marker: () => DEFAULT_ENTITY_MARKER,
-    labelProperties: (_id, style) => defaultLabelProperties(style),
+    labelProperties: (_id, style) => ({ offset: defaultLabelOffset(style), stamp: '' }),
     acceptsLabelHit: (_id, stamp) => (typeof stamp === 'string' ? stamp : '') === '',
     pickAbove: () => [],
     pickGround: () => [],

@@ -12,6 +12,10 @@ export const nativeDefaults = {
 };
 
 const anchors: readonly SymbolAnchor[] = ['center', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+export function defaultLabelOffset(style?: LabelStyle): readonly [number, number] {
+  return style?.offset ?? (style?.anchor && style.anchor !== 'top' ? [0, 0] : [0, 1.8]);
+}
 function number(value: number | undefined, name: string, minimum = 0, maximum = Infinity, strict = false) {
   if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || (strict ? value <= minimum : value < minimum) || value > maximum))
     throw new Error(`${name} must be a finite ${strict ? 'positive' : 'valid nonnegative'} number.`);
@@ -173,12 +177,37 @@ export function dashExpression(styles: Iterable<FeatureStyle>): ExpressionSpecif
 export function fontExpression(styles: Iterable<FeatureStyle>): ExpressionSpecification {
   return arrayExpression('_rl_label_font_key', [...styles].flatMap(style => style.labelStyle?.font ? [style.labelStyle.font] : []), nativeDefaults.labelFont);
 }
+
+const offsetScale = 2 ** 256;
+
+export function needsLabelOffsetLiteral(offset: readonly [number, number]) {
+  return offset.some(component => component !== 0 && (Math.abs(component) < 1 / offsetScale || Math.abs(component) > offsetScale));
+}
+
+export function labelOffsetExpression(offsets: Iterable<readonly [number, number]>): ExpressionSpecification {
+  // MapLibre can interpolate numeric arrays but cannot construct one from scalar
+  // properties. Blend two doubled axis vectors at their midpoint. Power-of-two
+  // scaling preserves precision in range, and literal branches cover extremes.
+  const axis = (key: string, positive: [number, number], negative: [number, number]): ExpressionSpecification => {
+    const interpolate = (input: ExpressionSpecification, vector: [number, number]): ExpressionSpecification =>
+      ['interpolate', ['linear'], input, 0, ['literal', [0, 0]], offsetScale, ['literal', vector]];
+    return ['let', 'component', ['number', ['get', key], 0],
+      ['case', ['<', ['var', 'component'], 0],
+        interpolate(['-', 0, ['var', 'component']], negative),
+        interpolate(['var', 'component'], positive)]];
+  };
+  return ['case', ['has', '_rl_label_offset_key'],
+    arrayExpression('_rl_label_offset_key', offsets, [0, 0]),
+    ['interpolate', ['linear'], 0.5,
+      0, axis('_rl_label_offset_x', [2 * offsetScale, 0], [-2 * offsetScale, 0]),
+      1, axis('_rl_label_offset_y', [0, 2 * offsetScale], [0, -2 * offsetScale])]];
+}
 function arrayExpression(property: string, arrays: Iterable<readonly number[] | readonly string[]>, fallback: readonly number[] | readonly string[]): ExpressionSpecification {
   const patterns = new Map<string, readonly number[] | readonly string[]>();
   for (const array of arrays) patterns.set(JSON.stringify(array), array);
   const entries = [...patterns], first = entries.shift();
   if (!first) return ['literal', [...fallback]];
-  // MapLibre collects dash/font assets from literal branches; property-derived arrays cannot declare them.
+  // MapLibre collects dash and font assets from literal branches.
   const branches = entries.flatMap(([key, pattern]): (string | ExpressionSpecification)[] => [key, ['literal', [...pattern]]]);
   return ['match', ['get', property], first[0], ['literal', [...first[1]]], ...branches, ['literal', [...fallback]]];
 }

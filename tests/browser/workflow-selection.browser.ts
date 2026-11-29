@@ -3,7 +3,7 @@ import type { FeatureStyle, MapFeature, ScreenBounds, Viewport } from '@ridgelin
 import { createEntityViewport } from './entity-viewport';
 import { addProtocol, removeProtocol, GeoJSONSource } from 'maplibre-gl';
 import { groundModelGlb } from './model-placement-fixtures';
-import { waitForVisible } from './browser-observation';
+import { captureMapPixels, pixelToCss, waitForVisible } from './browser-observation';
 
 import type { BrowserCaseContext as Context, BrowserCaseModule } from './context';
 function check(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -68,6 +68,52 @@ async function rectangle(viewport: Viewport, from: { x: number; y: number }, to:
 }
 
 export const selectionWorkflowCases = {
+  "Feature presentation renders both point label offsets without style warnings": async (context) => {
+    const glyphs = new URL('../fixtures/noto-sans/0-255.pbf', import.meta.url).href + '?fontstack={fontstack}&range={range}';
+    let offset: [number, number] = [0, 0];
+    const viewport = context.own(createViewport({
+      container: context.container, basemap: { ...basemap, glyphs }, camera: { center: [0, 0], zoom: 15 },
+      style: () => ({ label: 'Offset', labelStyle: { anchor: 'center', size: 24, color: '#ff0000', haloWidth: 0, offset } }),
+    }));
+    const glyphCenter = () => waitForVisible(async timeout => {
+      const image = await captureMapPixels(viewport, timeout);
+      let x = 0, y = 0, count = 0;
+      for (let i = 0; i < image.bytes.length; i += 4) {
+        if (image.bytes[i]! <= 180 || image.bytes[i + 1]! >= 70 || image.bytes[i + 2]! >= 70) continue;
+        const index = i / 4;
+        const pixel = pixelToCss(image, { x: index % image.width, y: Math.floor(index / image.width) });
+        x += pixel.x;
+        y += pixel.y;
+        count++;
+      }
+      return { x: x / count, y: y / count, count };
+    }, glyph => glyph.count > 20, { timeout: 8000, description: 'red point label' });
+    try {
+      await viewport.ready;
+      viewport.upsert([point('offset', 0)]);
+      await idle(viewport);
+      const before = await glyphCenter();
+      const layout = viewport.map.getLayoutProperty('rl:labels', 'text-offset');
+      offset = [1.5, -1.25];
+      viewport.refreshStyles();
+      await idle(viewport);
+      const after = await glyphCenter();
+      const dx = after.x - before.x, dy = after.y - before.y;
+      check(Math.abs(dx - 36) <= 2 && Math.abs(dy + 30) <= 2,
+        `Expected glyph displacement (36, -30) CSS pixels, got (${dx}, ${dy})`);
+      const hits = viewport.queryFeatures([
+        { x: after.x - 10, y: after.y - 10 },
+        { x: after.x + 10, y: after.y + 10 },
+      ]);
+      check(hits.features.some(feature => feature.id === 'offset'), 'The displaced label could not be queried');
+      const label = viewport.map.queryRenderedFeatures({ layers: ['rl:labels'] })[0];
+      const queriedOffset = label?.layer.type === 'symbol' ? label.layer.layout?.['text-offset'] : undefined;
+      check(Array.isArray(queriedOffset) && queriedOffset[0] === 1.5 && queriedOffset[1] === -1.25,
+        `Expected numeric tile-backed offset (1.5, -1.25), got ${JSON.stringify(queriedOffset)}`);
+      check(JSON.stringify(viewport.map.getLayoutProperty('rl:labels', 'text-offset')) === JSON.stringify(layout),
+        'Updating the label offset changed the shared label layout');
+    } finally { viewport.destroy(); }
+  },
   "Feature presentation unrelated callback updates preserve current publication": async (context) => {
     for (const action of ['control', 'upsert', 'remove'] as const) {
       let blue = false, mutate = false, triggered = false;
@@ -904,7 +950,11 @@ export const selectionWorkflowCases = {
       await context.until(() => viewport.getEntityState('model')?.representation === 'model', 'model rectangle subject'); await idle(viewport);
       const all = viewport.queryFeatures([{ x: 0, y: 0 }, { x: context.container.clientWidth, y: context.container.clientHeight }]);
       check(all.features.some(feature => feature.id === 'model') && all.attachments.some(hit => hit.entityId === 'model' && hit.attachmentId === 'sphere'), 'Rectangle missed model or physical attachment representations');
-      check(viewport.map.querySourceFeatures('rl:features').filter(feature => feature.properties?._rl_feature_id === 'model').every(feature => feature.properties._rl_label_offset[0] < -1), 'Configured model label did not clear the body on the left');
+      const publishedModel = viewport.map.querySourceFeatures('rl:features').filter(feature => feature.properties?._rl_feature_id === 'model');
+      check(publishedModel.length > 0 && publishedModel.every(feature => {
+        const offsetX: unknown = feature.properties?._rl_label_offset_x;
+        return typeof offsetX === 'number' && offsetX < -1;
+      }), 'Configured model label did not clear the body on the left');
       check(!diagnostics.some(code => code === 'STYLE_FAILED' || code === 'ASSET_FAILED'), `Renderer diagnostics during presentation: ${diagnostics}`);
     } finally { viewport.destroy(); }
   },

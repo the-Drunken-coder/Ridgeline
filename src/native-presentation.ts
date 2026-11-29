@@ -4,6 +4,7 @@ export type NativeRecord<P extends Properties> = {
   readonly feature: MapFeature<P>;
   readonly style: FeatureStyle;
   readonly markerKey?: string;
+  readonly labelOffset?: readonly [number, number];
 };
 
 /** Installed display and staged literals have different retirement rules. */
@@ -13,10 +14,12 @@ export class NativeDisplayBook<P extends Properties> {
 
   stage(record: NativeRecord<P>) {
     const { dashArray, labelStyle } = record.style, font = labelStyle?.font;
-    if (!dashArray && !font) return;
+    const { labelOffset } = record;
+    if (!dashArray && !font && !labelOffset) return;
     const literals = this.staged.get(record.feature.id) ?? new Map<string, FeatureStyle>();
     if (dashArray) literals.set(JSON.stringify(['dash', dashArray]), { dashArray });
     if (font) literals.set(JSON.stringify(['font', font]), { labelStyle: { font } });
+    if (labelOffset) literals.set(JSON.stringify(['offset', labelOffset]), { labelStyle: { offset: labelOffset } });
     this.staged.set(record.feature.id, literals);
   }
 
@@ -43,6 +46,13 @@ export class NativeDisplayBook<P extends Properties> {
     for (const literals of this.staged.values()) yield* literals.values();
   }
 
+  *labelOffsets() {
+    for (const { labelOffset } of this.installed.values()) if (labelOffset) yield labelOffset;
+    for (const literals of this.staged.values()) {
+      for (const { labelStyle } of literals.values()) if (labelStyle?.offset) yield labelStyle.offset;
+    }
+  }
+
   arrows() {
     return [...this.installed.values()].flatMap(({ feature }) => feature.drawing?.shape.kind === 'arrow' ? [feature] : []);
   }
@@ -50,6 +60,6 @@ export class NativeDisplayBook<P extends Properties> {
   withdrawMarker(id: string) {
     const record = this.installed.get(id);
     // Accepted removal withdraws readiness before the retained display is replaced.
-    if (record?.markerKey) this.installed.set(id, { feature: record.feature, style: record.style });
+    if (record?.markerKey) this.installed.set(id, { ...record, markerKey: undefined });
   }
 }

@@ -61,16 +61,23 @@ test('staging retains independent literal values without multiplying font and da
 test('marker withdrawal retains displayed data and style until source confirmation or reintroduction', () => {
   const book = new NativeDisplayBook<Properties>();
   const feature: MapFeature = { type: 'Feature', id: 'entity', properties: { name: 'Retained' }, geometry: { type: 'Point', coordinates: [0, 0] } };
-  const record = { feature, style: featureStyle({ color: '#ff0000' }), markerKey: 'installed' };
+  const record: NativeRecord<Properties> = {
+    feature, style: featureStyle({ color: '#ff0000' }), markerKey: 'installed',
+    labelOffset: [Number.MIN_VALUE, 1.25],
+  };
   book.replace([record]);
-  const staged = { ...record, style: featureStyle({ color: '#0000ff' }), markerKey: 'staged' };
+  const staged: NativeRecord<Properties> = {
+    ...record, style: featureStyle({ color: '#0000ff' }), markerKey: 'staged',
+    labelOffset: [1.5, Number.MIN_VALUE],
+  };
   book.stage(staged);
   book.withdrawMarker(feature.id);
   book.withdrawMarker(feature.id);
   assert.equal(book.get(feature.id)?.markerKey, undefined);
   assert.equal(book.get(feature.id)?.feature, feature);
   assert.equal(book.get(feature.id)?.style, record.style);
-  assert.deepEqual([...book.styles()], [record.style]);
+  assert.deepEqual([...book.labelOffsets()], [record.labelOffset, staged.labelOffset]);
+  assert.deepEqual([...book.styles()], [record.style, { labelStyle: { offset: staged.labelOffset } }]);
   book.commit(feature.id, staged);
   assert.equal(book.get(feature.id), staged);
   assert.equal(book.get(feature.id)?.markerKey, 'staged');

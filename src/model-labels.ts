@@ -1,4 +1,5 @@
 import type { Map as GLMap } from 'maplibre-gl';
+import { defaultLabelOffset } from './feature-style';
 import { FEATURE_SOURCE, sourceFeatureId } from './maplibre-feature-publication';
 import { modelPresentationGeometry } from './model-presentation';
 import type { ModelPresentation } from './model-presentation';
@@ -13,11 +14,10 @@ export class ModelLabels {
   constructor(private map: GLMap, private changed: (ids: string[]) => void) {}
   properties(id: string, style?: LabelStyle) {
     const adjusted = this.offsets.get(id);
-    const offset = adjusted ?? style?.offset ?? (style?.anchor && style.anchor !== 'top' ? [0, 0] : [0, 1.8]);
-    return { _rl_label_offset: [...offset], _rl_label_stamp: adjusted ? JSON.stringify(adjusted) : '' };
+    return { offset: adjusted ?? defaultLabelOffset(style), stamp: adjusted ? JSON.stringify(adjusted) : '' };
   }
   acceptsHit(id: string, stamp: unknown) {
-    return !this.destroyed && (typeof stamp === 'string' ? stamp : '') === this.properties(id)._rl_label_stamp;
+    return !this.destroyed && (typeof stamp === 'string' ? stamp : '') === this.properties(id).stamp;
   }
   commit(records: readonly ModelPresentation[], current: () => boolean) {
     if (this.destroyed || !current()) return false;
@@ -25,7 +25,7 @@ export class ModelLabels {
     for (const record of records) {
       if (!record.hasLabel) continue;
       const offset = modelPresentationGeometry(record).labelOffset;
-      const requested = record.labelStyle?.offset ?? (record.labelStyle?.anchor && record.labelStyle.anchor !== 'top' ? [0, 0] : [0, 1.8]);
+      const requested = defaultLabelOffset(record.labelStyle);
       const previous = next.get(record.id);
       if ((offset[0] !== requested[0] || offset[1] !== requested[1]) && (!previous || Math.hypot(...offset) > Math.hypot(...previous))) next.set(record.id, offset);
     }
@@ -41,7 +41,7 @@ export class ModelLabels {
     let wrote = false;
     for (const id of target) {
       if (this.destroyed || !current() || map.style !== style || style.tileManagers[FEATURE_SOURCE] !== manager) { this.invalidate(); return false; }
-      const stamp = this.properties(id)._rl_label_stamp;
+      const stamp = this.properties(id).stamp;
       if (!replaced && this.written.get(id) === stamp) continue;
       // Keep attempted destinations across cancellation so a later fallback can clear them.
       this.written.set(id, stamp);
@@ -55,7 +55,7 @@ export class ModelLabels {
       this.invalidate(); return false;
     }
     this.destination = manager;
-    this.written = new Map([...next.keys()].map(id => [id, this.properties(id)._rl_label_stamp]));
+    this.written = new Map([...next.keys()].map(id => [id, this.properties(id).stamp]));
     return true;
   }
   invalidate() { this.destination = undefined; }

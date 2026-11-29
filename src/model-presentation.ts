@@ -1,5 +1,6 @@
 import type { ScreenPoint } from './entity-projection';
 import type { LabelStyle } from './types';
+import { defaultLabelOffset, nativeDefaults } from './feature-style';
 
 export type ModelFeedback = 'hover' | 'selected';
 export type ModelPresentation = {
@@ -27,8 +28,8 @@ export function modelPresentationGeometry(frame: ModelPresentation) {
   const halfY = Math.max(Math.abs(box.minY - anchor.y), Math.abs(box.maxY - anchor.y));
   const radius = Math.hypot(halfX, halfY) + 6;
   // Reserve the strongest ring even when idle, avoiding a label relayout on hover or selection.
-  const style = frame.labelStyle, size = style?.size ?? 12, placement = style?.anchor ?? 'top';
-  const labelOffset: [number, number] = style?.offset ? [...style.offset] : placement === 'top' ? [0, 1.8] : [0, 0];
+  const style = frame.labelStyle, size = style?.size ?? nativeDefaults.labelSize, placement = style?.anchor ?? nativeDefaults.labelAnchor;
+  const labelOffset: [number, number] = [...defaultLabelOffset(style)];
   const dx = placement.includes('left') ? 1 : placement.includes('right') ? -1 : 0;
   const dy = placement.includes('top') ? 1 : placement.includes('bottom') ? -1 : 0;
   const length = Math.hypot(dx, dy);
