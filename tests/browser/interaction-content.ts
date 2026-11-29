@@ -10,14 +10,22 @@ export const interactionContentCases = {
     const map = viewport.map, canvas = map.getCanvas();
     const openings: { lng: number; lat: number }[] = [];
     const actions: { lng: number; lat: number }[] = [];
-    let disposed = 0, selections = 0, geographic = true;
+    let disposed = 0, selections = 0, geographic = true, updateOnConnect = false;
+    customElements.define('rl-test-menu-content', class extends HTMLElement {
+      connectedCallback() {
+        this.querySelector('button')?.focus();
+        viewport.upsert([point('added-during-menu-mount')]);
+      }
+    });
     viewport.on('selectionrequest', () => { selections++; });
     const interactions = attachInteractions(viewport, { contextMenu: (event, close) => {
       openings.push({ ...event.lngLat });
       const element = document.createElement('button');
       element.textContent = 'Use location';
       element.onclick = () => { actions.push(event.lngLat); close(); };
-      return { element, anchor: geographic ? 'geographic' : undefined, dispose: () => { disposed++; } };
+      const content = updateOnConnect ? document.createElement('rl-test-menu-content') : element;
+      if (updateOnConnect) content.append(element);
+      return { element: content, anchor: geographic ? 'geographic' : undefined, dispose: () => { disposed++; } };
     } });
     const open = async (x: number, y: number) => {
       const rect = canvas.getBoundingClientRect();
@@ -81,6 +89,19 @@ export const interactionContentCases = {
       check(!!container.querySelector('.rl-context') && !container.querySelector('.rl-context-anchor'), 'Ordinary menu unexpectedly anchored');
       map.setZoom(11);
       check(disposed === 4 && !container.querySelector('.rl-context'), 'Camera movement kept ordinary menu open');
+
+      geographic = true;
+      updateOnConnect = true;
+      canvas.focus();
+      await open(120, 120);
+      check(viewport.getFeature('added-during-menu-mount'), 'Connecting menu content did not update the viewport');
+      check(disposed === 5 && !container.querySelector('.rl-context, .rl-context-anchor'),
+        'Menu invalidated during mounting stayed open or leaked its content');
+      check(document.activeElement === canvas, 'Invalidated mount did not restore canvas focus');
+      updateOnConnect = false;
+      await open(120, 120);
+      check(markerAt(120, 120) && container.querySelector('.rl-context')?.contains(document.activeElement),
+        'Invalidated mount prevented a subsequent menu from opening and taking focus');
     } finally { interactions.destroy(); viewport.destroy(); container.style.width = ''; }
   },
   "Geographic context menu scrolls large content and closes behind the globe": async ({ own, container, until }) => {

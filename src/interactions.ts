@@ -319,7 +319,10 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     if (custom instanceof HTMLElement) element.append(custom);
     else { element.append(custom.element); if (custom.dispose) activeDisposers.push(custom.dispose); }
     root.append(element);
-    if (!current()) return;
+    if (!current()) {
+      if (operation === version) close(true);
+      return;
+    }
     if (geographic) {
       geographicMenu = mountGeographicContextMenu(viewport.map, root, element, coordinate);
       if (!geographicMenu.update()) { close(true); return; }
