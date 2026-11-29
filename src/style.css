@@ -19,6 +19,24 @@
 .rl-tooltip, .rl-context { position: absolute; background: var(--rl-surface); border: 1px solid var(--rl-border); padding: 8px 11px; max-width: min(280px, 95%); box-shadow: 0 2px 6px #0002; }
 .rl-tooltip { pointer-events: none; z-index: 3; }
 .rl-context { pointer-events: auto; z-index: 4; min-width: 170px; }
+.rl-context-geographic {
+  width: max-content;
+  min-width: min(170px, 100%);
+  max-width: min(280px, 100%);
+  max-height: 100%;
+  overflow: auto;
+}
+.rl-context-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--rl-surface);
+  border-radius: 50%;
+  background: var(--rl-context-anchor-color, var(--rl-text));
+  box-shadow: 0 0 0 1px var(--rl-text);
+  pointer-events: none;
+}
 .rl-context button { display: block; width: 100%; padding: 8px; text-align: left; border: 0; background: var(--rl-surface); }
 .rl-context button:hover { background: var(--rl-active); }
 .rl-picker { position: absolute; pointer-events: none; z-index: 2; }
