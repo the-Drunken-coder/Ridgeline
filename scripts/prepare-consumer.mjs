@@ -7,10 +7,6 @@ await cp('tests/fixtures/noto-sans', `${directory}/fixtures/noto-sans`, { recurs
 await cp('tests/browser', `${directory}/browser`, { recursive: true });
 await copyFile('tests/browser/index.html', `${directory}/index.html`);
 await cp('examples/starter', `${directory}/starter`, { recursive: true, filter: source => !source.includes('node_modules') && !source.includes('/dist') && !source.endsWith('pnpm-lock.yaml') });
-// The replay entry seeds the same starter before it creates its storage adapter.
-await copyFile('tests/fixtures/starter-replay.mjs', `${directory}/starter/replay.mjs`);
-const starterHtml = await readFile(`${directory}/starter/index.html`, 'utf8');
-await writeFile(`${directory}/starter/replay.html`, starterHtml.replace('./main.ts', './replay.mjs'));
 // Recreate the documented relative archive path while keeping the starter's own
 // package, TypeScript, and Vite configuration unchanged in a fresh installation.
 await cp('examples/starter', `${directory}/standalone/examples/starter`, { recursive: true, filter: source => !source.includes('node_modules') && !source.includes('/dist') && !source.endsWith('pnpm-lock.yaml') });
@@ -28,6 +24,6 @@ await writeFile(`${directory}/package.json`, JSON.stringify({
 await writeFile(`${directory}/tsconfig.json`, JSON.stringify({ compilerOptions: {
   target: 'ES2022', lib: ['ES2022','DOM','DOM.Iterable'], module: 'ESNext', moduleResolution: 'Bundler', strict: true, skipLibCheck: true, types: ['vite/client'],
 }, include: ['browser/**/*.ts', 'starter/*.ts'] }, null, 2));
-await writeFile(`${directory}/vite.config.ts`, `import { defineConfig } from 'vite';\nexport default defineConfig({ build: { rollupOptions: { input: ['index.html', 'starter/index.html', 'starter/replay.html'] } } });\n`);
+await writeFile(`${directory}/vite.config.ts`, `import { defineConfig } from 'vite';\nexport default defineConfig({ build: { rollupOptions: { input: ['index.html', 'starter/index.html'] } } });\n`);
 await writeFile(`${directory}/pnpm-workspace.yaml`, 'allowBuilds:\n  esbuild: true\n');
 console.log(`Prepared ${directory}. Install dependencies, build, then open its dev server to run the checks.`);

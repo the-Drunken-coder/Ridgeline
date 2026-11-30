@@ -288,18 +288,3 @@ export const starterCases = {
   "restore": "Adoption starter retains a rejected draft and restores saved shape metadata after reload",
   "protect": "Adoption starter protects failed restoration through saves and Reset until explicit clearing"
 };
-
-export const starterReplayFamilies = [
-  { name: 'Line', kind: 'line', mode: 'draw' },
-  { name: 'Polygon', kind: 'polygon', mode: 'draw' },
-  { name: 'Polygon with holes', kind: 'polygon', mode: 'draw', holes: true },
-  { name: 'Circle', kind: 'circle', mode: 'draw' },
-  { name: 'Rectangle', kind: 'rectangle', mode: 'draw' },
-  { name: 'Arrow', kind: 'arrow', mode: 'draw' },
-  { name: 'Imported Point', kind: 'point', mode: 'import' },
-  { name: 'Imported LineString', kind: 'line', mode: 'import' },
-  { name: 'Imported Polygon', kind: 'polygon', mode: 'import' },
-  { name: 'Imported Polygon with holes', kind: 'polygon', mode: 'import', holes: true },
-  { name: 'Styled Point', kind: 'point', mode: 'styled' },
-] as const;
-export const starterReplayTitles = starterReplayFamilies.map(family => `Starter seeded round trip: ${family.name}`);

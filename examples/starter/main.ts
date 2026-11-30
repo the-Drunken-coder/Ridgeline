@@ -34,21 +34,20 @@ const offSelection = viewport.on('selectionchange', ({ ids }) => {
   selection.textContent = ids.map(id => { const feature = viewport.getFeature(id); return feature ? viewport.getName(feature) : id; }).join(', ') || 'No feature selected';
 });
 const offRequest = viewport.on('selectionrequest', ({ ids }) => { viewport.setSelection(ids); });
-export function reset(features: readonly MapFeature[] = []) {
+function reset() {
   const previous = active; active = undefined; previous?.destroy();
   viewport.clear(); viewport.setSelection([]);
   viewport.setCamera({ center: [6.88, 45.925], zoom: 12, pitch: 0, bearing: 0 }, { duration: 0 });
   document.body.dataset.mode = mode.value;
   help.hidden = mode.value !== 'selection';
   if (mode.value === 'drawing') {
-    if (features.length) viewport.upsert(features);
     active = mountDrawing(viewport, { tools: element('#drawing-tools', HTMLDivElement), inspector: element('#drawing-inspector', HTMLDivElement) }, { status: element('#storage-status', HTMLParagraphElement), reject: element('#reject-save', HTMLInputElement), clear: element('#clear-saved', HTMLButtonElement) });
   } else viewport.upsert([sample('west', [6.87, 45.925], 'West point'), sample('east', [6.89, 45.925], 'East point')]);
   viewport.map.resize();
 }
 const abort = new AbortController();
-mode.addEventListener('change', () => reset(), { signal: abort.signal });
-element('#reset', HTMLButtonElement).addEventListener('click', () => reset(), { signal: abort.signal });
+mode.addEventListener('change', reset, { signal: abort.signal });
+element('#reset', HTMLButtonElement).addEventListener('click', reset, { signal: abort.signal });
 element('#clear-selection', HTMLButtonElement).addEventListener('click', () => viewport.setSelection([]), { signal: abort.signal });
 void viewport.ready.then(() => { status.textContent = 'Ready'; reset(); }, () => {
   // createViewport's onError already owns the visible readiness failure.
