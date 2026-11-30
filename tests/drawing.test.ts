@@ -615,6 +615,49 @@ test("Circle and rotated rectangle retain meter-based definitions across storage
   );
 });
 
+test("Rectangle bearing handles agree after JSON storage at signed-zero coordinates", async () => {
+  const cases: { center: DrawingPosition; target: DrawingPosition; bearing: number }[] = [
+    { center: [-0, 0], target: [-0, -.01], bearing: 180 },
+    { center: [0, -0], target: [0, -0], bearing: 0 },
+  ];
+  for (const { center, target, bearing } of cases) {
+    const original = feature({ kind: "rectangle", center, width: 100, height: 100, bearing: 35 });
+    const stored: MapFeature[] = JSON.parse(JSON.stringify([original]));
+    async function edit(features: MapFeature[]) {
+      const { editor, host, requests } = fixture();
+      host.upsert(features);
+      editor.edit(original.id);
+      editor.moveVertex(3, target);
+      assert.equal(await editor.finish(), true);
+      const after = requests[0]?.after;
+      assert.ok(after?.drawing?.shape.kind === "rectangle");
+      return { bearing: after.drawing.shape.bearing, geometry: after.geometry };
+    }
+
+    const live = await edit([original]);
+    const restored = await edit(stored);
+    assert.deepEqual(restored, live);
+    assert.equal(live.bearing, bearing);
+  }
+});
+
+test("A rectangle resize below the minimum edge length stays blocked after JSON storage", async () => {
+  const original = feature({ kind: "rectangle", center: [-0, 0], width: 100, height: 100, bearing: 1 });
+  const restored: MapFeature[] = JSON.parse(JSON.stringify([original]));
+  for (const features of [[original], restored]) {
+    const { editor, host, requests } = fixture();
+    host.upsert(features);
+    const before = host.getFeature(original.id);
+    editor.edit(original.id);
+    editor.moveVertex(1, [-0, -2.5764998442408e-7]);
+    assert.equal(editor.getState().validation, "Adjacent vertices must be distinct.");
+    assert.equal(await editor.finish(), false);
+    assert.deepEqual(requests, []);
+    assert.deepEqual(host.getFeature(original.id), before);
+    editor.destroy();
+  }
+});
+
 test("Small circle areas use the stable spherical result", () => {
   for (const radius of [0.06, 0.07]) {
     const shape: DrawingShape = { kind: "circle", center: [0, 0], radius };

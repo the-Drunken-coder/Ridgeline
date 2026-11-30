@@ -23,13 +23,11 @@ export function distance(a: DrawingPosition, b: DrawingPosition) {
 }
 export function bearing(a: DrawingPosition, b: DrawingPosition) {
   const delta = (b[0] - a[0]) * rad;
-  return (
-    Math.atan2(
-      Math.sin(delta) * Math.cos(b[1] * rad),
-      Math.cos(a[1] * rad) * Math.sin(b[1] * rad) -
-        Math.sin(a[1] * rad) * Math.cos(b[1] * rad) * Math.cos(delta),
-    ) / rad
-  );
+  const east = Math.sin(delta) * Math.cos(b[1] * rad);
+  const north = Math.cos(a[1] * rad) * Math.sin(b[1] * rad) -
+    Math.sin(a[1] * rad) * Math.cos(b[1] * rad) * Math.cos(delta);
+  // JSON normalizes -0 to +0. Do the same before atan2 chooses a quadrant.
+  return Math.atan2(east + 0, north + 0) / rad;
 }
 export function destination(
   origin: DrawingPosition,
