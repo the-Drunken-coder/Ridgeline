@@ -22,7 +22,7 @@ Complete this investigation before reporting either review axis clean. Cite the 
 
 ## Check proportionality
 
-Regression evidence is the smallest test in an existing suite that fails without the fix. Flag investigation tooling in the diff, such as audit harnesses, seeded sweeps, replay fixtures, and test hooks added to examples, unless the spec asks for it as a deliverable. Its home is ignored `.artifacts/` output or curated `.scratch/` evidence, as described in the [tracker adapter](issue-tracker.md#conventions). Report this finding first, since reviewing the tooling itself is wasted effort if it leaves the diff.
+Keep the focused regression coverage the [testing standards](../conventions/testing.md) call for, including fixtures and setup those maintained tests need. Flag one-off investigation tooling in the diff, such as audit harnesses, seeded sweeps, and replay scripts used only to find the bug, unless the spec asks for it as a deliverable. Its output belongs in ignored `.artifacts/`, as described in [evidence promotion](../evidence-promotion.md). Report this finding first, since reviewing the tooling itself is wasted effort if it leaves the diff.
 
 ## Handle PR feedback
 
