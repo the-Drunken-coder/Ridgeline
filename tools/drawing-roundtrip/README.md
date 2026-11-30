@@ -127,11 +127,12 @@ indices, and Playwright records each index in its test annotations.
 
 The replay entry adds the seeded feature to the live viewport before the starter
 mounts its storage adapter. The starter saves that feature through Finish. A
-second document reloads the starter, restores those exact bytes, and opens the
-rendered drawing. Both documents apply the same label edit and compare their
-entire stored arrays exactly. Only the starter writes the storage key.
-Comparing regenerated browser geometry to the Node reference uses seven decimal digits, within the public 1e-7° upsert
-limit, to allow for cross-runtime trigonometric rounding. [Browser replays](../../tests/packaged/starter-drawing-roundtrip.spec.ts)
+second browser context receives a snapshot of that storage, reloads the starter,
+and opens the restored drawing. The two contexts apply the same label edit and
+compare their independently stored arrays exactly. Only the starter writes
+the storage key. Comparing regenerated browser geometry to the Node reference
+uses seven decimal digits, within the public 1e-7° upsert limit, to allow for
+cross-runtime trigonometric rounding. [Browser replays](../../tests/packaged/starter-drawing-roundtrip.spec.ts)
 
 ## Rerun after the fix
 

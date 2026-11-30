@@ -252,19 +252,17 @@ const removeUnfinishedHole = edit('Remove unfinished hole', (editor, { at }) => 
   const baseline = shapeGeometry(draft(editor).shape);
   editor.startHole();
   editor.addPoint(at(.28, -.6));
-  const ring = draft(editor).placingRing;
-  assert.ok(ring && draft(editor).placing);
-  editor.removeHole(ring);
-  assert.equal(draft(editor).placingRing, undefined);
-  assert.equal(draft(editor).placing, false);
-  assert.deepEqual(shapeGeometry(draft(editor).shape), baseline);
+  const unfinished = draft(editor);
+  assert.ok(unfinished.placingRing && unfinished.placing);
+  editor.removeHole(unfinished.placingRing);
+  const deleted = draft(editor);
+  assert.equal(deleted.placingRing, undefined);
+  assert.equal(deleted.placing, false);
+  assert.deepEqual(shapeGeometry(deleted.shape), baseline);
   editor.undo();
-  assert.equal(draft(editor).placingRing, ring);
-  assert.equal(draft(editor).placing, true);
+  assert.deepEqual(draft(editor), unfinished);
   editor.redo();
-  assert.equal(draft(editor).placingRing, undefined);
-  assert.equal(draft(editor).placing, false);
-  assert.deepEqual(shapeGeometry(draft(editor).shape), baseline);
+  assert.deepEqual(draft(editor), deleted);
 });
 
 const matrix = families.flatMap(family => {

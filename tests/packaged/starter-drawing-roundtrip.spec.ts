@@ -36,7 +36,7 @@ const headings = { point: 'Point', line: 'Line', polygon: 'Polygon', circle: 'Ci
 
 for (const [index, family] of starterReplayFamilies.entries()) {
   const title = starterReplayTitles[index]!;
-  test(title, async ({ page, context }, testInfo) => {
+  test(title, async ({ page, context, browser }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     const { starterReplay } = await import('../../tools/drawing-roundtrip/check');
@@ -82,17 +82,25 @@ for (const [index, family] of starterReplayFamilies.entries()) {
     await button(page, 'Finish').click();
     const baseline = await savedBytes(page, 'Saved');
 
-    // Snapshot the starter's actual save in a second live document before
-    // either copy is edited. Both branches then exercise the same UI gesture.
-    const restored = await context.newPage();
-    restored.on('pageerror', error => errors.push(error.message));
-    await restored.goto(starter);
-    await restored.reload();
-    await drawingMode(restored);
-    expect(await savedBytes(restored, 'Restored')).toBe(baseline);
+    // Copy the starter's baseline save into an independent storage partition.
+    const restoredContext = await browser.newContext({
+      storageState: await context.storageState(),
+      viewport: page.viewportSize(),
+    });
+    try {
+      const restored = await restoredContext.newPage();
+      restored.on('pageerror', error => errors.push(error.message));
+      await restored.goto(new URL(starter, page.url()).href);
+      await restored.reload();
+      await drawingMode(restored);
+      expect(await savedBytes(restored, 'Restored')).toBe(baseline);
 
-    const liveResult = await editRendered(page);
-    expect(await editRendered(restored)).toEqual(liveResult);
-    expect(errors).toEqual([]);
+      const liveResult = await editRendered(page);
+      expect(await savedBytes(restored, 'Restored')).toBe(baseline);
+      expect(await editRendered(restored)).toEqual(liveResult);
+      expect(errors).toEqual([]);
+    } finally {
+      await restoredContext.close();
+    }
   });
 }
