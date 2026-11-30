@@ -290,7 +290,16 @@ export const starterCases = {
 };
 
 export const starterReplayFamilies = [
-  'Line', 'Polygon', 'Polygon with holes', 'Circle', 'Rectangle', 'Arrow',
-  'Imported Point', 'Imported LineString', 'Imported Polygon', 'Imported Polygon with holes', 'Styled Point',
+  { name: 'Line', kind: 'line', mode: 'draw' },
+  { name: 'Polygon', kind: 'polygon', mode: 'draw' },
+  { name: 'Polygon with holes', kind: 'polygon', mode: 'draw', holes: true },
+  { name: 'Circle', kind: 'circle', mode: 'draw' },
+  { name: 'Rectangle', kind: 'rectangle', mode: 'draw' },
+  { name: 'Arrow', kind: 'arrow', mode: 'draw' },
+  { name: 'Imported Point', kind: 'point', mode: 'import' },
+  { name: 'Imported LineString', kind: 'line', mode: 'import' },
+  { name: 'Imported Polygon', kind: 'polygon', mode: 'import' },
+  { name: 'Imported Polygon with holes', kind: 'polygon', mode: 'import', holes: true },
+  { name: 'Styled Point', kind: 'point', mode: 'styled' },
 ] as const;
-export const starterReplayTitles = starterReplayFamilies.map(family => `Starter seeded round trip: ${family}`);
+export const starterReplayTitles = starterReplayFamilies.map(family => `Starter seeded round trip: ${family.name}`);

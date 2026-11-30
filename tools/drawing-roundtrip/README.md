@@ -53,22 +53,22 @@ Every entry except `—` was exercised by the new differential check. Each cell 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Line | E / E / · | R / R / E | E | · | E | E | E |
 | Polygon | E / E / · | · / · / · | E | · | E | E | · |
-| Polygon with holes | · / · / · | · / · / · | E | E | · | R | · |
+| Polygon with holes | · / E / · | · / · / · | E | E | · | R | · |
 | Circle | — | — | · | Exact radius below | · | E | · |
 | Rectangle | — | — | · | Exact fields below | · | E | · |
 | Arrow | E / E / · | · / · / · | · | R | · | · | E |
 | Imported Point | · / — / — | — | · | · | E | · | · |
-| Imported LineString | E / E / E | · / · / · | E | · | · | E | · |
+| Imported LineString | E / E / E | · / · / · | E | · | · | E | E |
 | Imported Polygon | · / · / · | · / · / · | E | · | · | · | · |
 | Imported Polygon with holes | · / · / · | · / · / · | · | · | · | · | · |
 | Styled Point | · / — / — | — | · | · | · | · | · |
 
-| Polygon variant | Add / finish hole | Remove hole | Hole move / insert / remove vertex | Hole segment length / bearing / both |
+| Polygon variant | Add / finish hole | Remove saved / unfinished hole | Hole move / insert / remove vertex | Hole segment length / bearing / both |
 | --- | --- | --- | --- | --- |
-| Polygon | E | — | — | — |
-| Polygon with holes | · | R | E / · / · | R / · / · |
-| Imported Polygon | · | — | — | — |
-| Imported Polygon with holes | · | · | · / · / · | · / · / · |
+| Polygon | E | — / · | — | — |
+| Polygon with holes | · | R / · | E / · / · | R / · / · |
+| Imported Polygon | · | — / · | — | — |
+| Imported Polygon with holes | · | · / · | · / · / · | · / · / · |
 | All other families | — | — | — | — |
 
 | Family | Move center | Radius handle / exact radius | Width / height / bearing handles | Exact width / height / bearing | Reverse |
@@ -87,13 +87,14 @@ Baseline evidence sources
 - Arrow and line deletion and ordinary Point appearance. The arrow delete case invokes reverse but does not assert reversed coordinates. [Drawing session tests](../../tests/drawing.test.ts#L1408)
 - Centered fields and handles, accepted arrow geometry changes after reopening, published arrowhead changes and deletion, and accepted line motion. [Packaged shape cases](../../tests/browser/drawing-shapes.ts#L91) · [Packaged editing cases](../../tests/browser/drawing-editing.ts#L9)
 - Line translation and undo by touch. [Packaged touch case](../../tests/browser/workflow-drawing.browser.ts#L721)
+- Exterior insertion on a polygon with holes and deletion of an imported line. [Ring test](../../tests/drawing.test.ts#L250) · [Imported line test](../../tests/browser/drawing-editing.ts#L326)
 - Single-ring polygon translation and undo. [Packaged movement case](../../tests/browser/workflow-drawing.browser.ts#L833)
 - Hole length before and after reopening, validation, and history. [Packaged hole case](../../tests/browser/workflow-drawing.browser.ts#L371)
 - Real starter line length/bearing edits, reload, restored rendering and control values. [Baseline starter tests](../../tests/packaged/starter.spec.ts#L52)
 
 ## Baseline seeded results
 
-The check uses seed `0x54e9a08e` (1424597134) and cycles across 126 applicable cells for 79 or 80 cases per cell. Samples cover the equator and signed zero, both sides of the date line, exact +180°, high latitudes, ordinary midlatitudes, metre-scale and tens-of-kilometres scale shapes, minimum vertex counts, one and two holes, and closing edges. Some segment and boundary edits deliberately invalidate topology. Both branches rejected the same 199 such edits with identical outcomes. All 10,000 starting features were accepted.
+The original audit used seed `0x54e9a08e` (1424597134) and cycled across 126 applicable cells for 79 or 80 cases per cell. Samples cover the equator and signed zero, both sides of the date line, exact +180°, high latitudes, ordinary midlatitudes, metre-scale and tens-of-kilometres scale shapes, minimum vertex counts, one and two holes, and closing edges. Some segment and boundary edits deliberately invalidate topology. Both branches rejected the same 199 such edits with identical outcomes. All 10,000 starting features were accepted.
 
 Comparisons use zero numeric tolerance. The starter uses ordinary `JSON.stringify` and `JSON.parse` for finite JavaScript numbers, so nonzero finite values round-trip exactly. The check first compares strictly, then identifies differences confined to the sign bit of zero. It retains all other differences, including very small coordinate differences. The README's `1e-7`° limit governs whether supplied geometry matches its stored definition at upsert. The starter serializes finite values at full precision.
 
@@ -124,11 +125,12 @@ the starter camera center as the sample origin and a label edit available in
 both the public session and the starter UI. The JSON report lists their case
 indices, and Playwright records each index in its test annotations.
 
-The starter loads the seeded baseline, opens the rendered drawing, and saves
-the label change through its own localStorage callback. The test restores the
-same baseline bytes, reloads the document, repeats the edit, and compares the
-entire stored array exactly. Comparing regenerated browser geometry to the
-Node reference uses seven decimal digits, within the public 1e-7° upsert
+The replay entry adds the seeded feature to the live viewport before the starter
+mounts its storage adapter. The starter saves that feature through Finish. A
+second document reloads the starter, restores those exact bytes, and opens the
+rendered drawing. Both documents apply the same label edit and compare their
+entire stored arrays exactly. Only the starter writes the storage key.
+Comparing regenerated browser geometry to the Node reference uses seven decimal digits, within the public 1e-7° upsert
 limit, to allow for cross-runtime trigonometric rounding. [Browser replays](../../tests/packaged/starter-drawing-roundtrip.spec.ts)
 
 ## Rerun after the fix
@@ -138,7 +140,10 @@ on both inputs to `atan2`. The public API and the starter's JSON storage format
 stay intact. The [rectangle regression](../../tests/drawing.test.ts#L618)
 checks the submitted bearing and geometry for signed-zero longitude and latitude.
 
-The same seed and matrix now report 9,360 exact matches, 640 signed-zero-only
-matches, and zero edit divergences. All seven targeted inputs agree on
+The updated 130-cell matrix uses the same seed and includes four cells for deleting an
+unfinished hole, undoing the deletion, and redoing it. Each cell requires an
+actual accepted edit on both branches. The audit emits its JSON report before
+failing a missing coverage cell. All 10,000 cases had zero edit divergences.
+All seven targeted inputs agree on
 geometry, editable values and acceptance. The width edit at the minimum edge
 length is rejected consistently. The two audit commands now exit 0.

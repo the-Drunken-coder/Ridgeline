@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { starterReplayFamilies } from '../../tests/browser/catalog';
 import { isDeepStrictEqual } from 'node:util';
 import { createDrawingSession } from '../../src/drawing-session';
 import { geographicDestination } from '../../src/coordinates';
@@ -63,19 +65,7 @@ type Family = {
   mode: 'draw' | 'import' | 'styled';
   holes?: true;
 };
-const families: Family[] = [
-  { name: 'Line', kind: 'line', mode: 'draw' },
-  { name: 'Polygon', kind: 'polygon', mode: 'draw' },
-  { name: 'Polygon with holes', kind: 'polygon', mode: 'draw', holes: true },
-  { name: 'Circle', kind: 'circle', mode: 'draw' },
-  { name: 'Rectangle', kind: 'rectangle', mode: 'draw' },
-  { name: 'Arrow', kind: 'arrow', mode: 'draw' },
-  { name: 'Imported Point', kind: 'point', mode: 'import' },
-  { name: 'Imported LineString', kind: 'line', mode: 'import' },
-  { name: 'Imported Polygon', kind: 'polygon', mode: 'import' },
-  { name: 'Imported Polygon with holes', kind: 'polygon', mode: 'import', holes: true },
-  { name: 'Styled Point', kind: 'point', mode: 'styled' },
-];
+const families: readonly Family[] = starterReplayFamilies;
 
 function rng(seed: number) {
   return () => {
@@ -258,6 +248,25 @@ function centeredEdits(kind: 'rectangle' | 'circle') {
   ];
 }
 
+const removeUnfinishedHole = edit('Remove unfinished hole', (editor, { at }) => {
+  const baseline = shapeGeometry(draft(editor).shape);
+  editor.startHole();
+  editor.addPoint(at(.28, -.6));
+  const ring = draft(editor).placingRing;
+  assert.ok(ring && draft(editor).placing);
+  editor.removeHole(ring);
+  assert.equal(draft(editor).placingRing, undefined);
+  assert.equal(draft(editor).placing, false);
+  assert.deepEqual(shapeGeometry(draft(editor).shape), baseline);
+  editor.undo();
+  assert.equal(draft(editor).placingRing, ring);
+  assert.equal(draft(editor).placing, true);
+  editor.redo();
+  assert.equal(draft(editor).placingRing, undefined);
+  assert.equal(draft(editor).placing, false);
+  assert.deepEqual(shapeGeometry(draft(editor).shape), baseline);
+});
+
 const matrix = families.flatMap(family => {
   const extra: Operation[] = [];
   if (family.kind === 'point') extra.push(edit('Move position', (editor, { at }) => editor.moveVertex(0, at(.2, -.1))));
@@ -275,7 +284,7 @@ const matrix = families.flatMap(family => {
   }
   if (family.kind === 'arrow') extra.push(edit('Reverse', editor => editor.reverse()));
   if (family.kind === 'polygon') extra.push(edit('Add / finish hole', (editor, { at }) =>
-    addHole(editor, [at(.28, -.6), at(.53, -.6), at(.4, -.35)])));
+    addHole(editor, [at(.28, -.6), at(.53, -.6), at(.4, -.35)])), removeUnfinishedHole);
   if (family.holes) extra.push(...vertexEdits(true, true), edit('Remove hole', (editor, _sample, round) => editor.removeHole(testedHole(round))));
   return [translate, changeAppearance, history, remove, ...extra].map(operation => ({ family, operation }));
 });
@@ -455,7 +464,8 @@ export async function starterReplay(familyName: string) {
   for (const entry of seededCases()) {
     if (!entry.replay || entry.family.name !== familyName) continue;
     const live = await acceptedDrawing(entry.family, entry.input.shape);
-    const original = live.bytes();
+    const original = live.get();
+    assert.ok(original);
     const [edited] = await compare(live, entry.operation, entry.input, entry.round);
     assert.ok(edited.accepted && edited.request?.after?.drawing && entry.input.label);
     return { index: entry.index, original, kind: entry.family.kind, label: entry.input.label,
@@ -468,7 +478,7 @@ async function main() {
   const count = caseCount;
   const counts = matrix.map(({ family, operation }) => ({
     family: family.name, edit: operation.name, cases: 0, bothAccepted: 0, bothBlocked: 0,
-    exact: 0, signedZeroOnly: 0, differences: 0, exercised: 0,
+    exact: 0, signedZeroOnly: 0, differences: 0, bothChangedAndAccepted: 0,
   }));
   const examples = new Map<string, unknown>();
   const minimal = await minimalCases(seed);
@@ -489,7 +499,14 @@ async function main() {
       const branches = await compare(await acceptedDrawing(family, input.shape), operation, input, round);
       const mismatch = difference(branches);
       row.cases++;
-      if (operation === remove || branches.some(result => result.after.canUndo)) row.exercised++;
+      if (branches.every(result => result.accepted && (
+        operation === remove ? result.request?.kind === 'delete' && result.saved === undefined
+        : operation === removeUnfinishedHole ? result.after.canUndo
+        : !isDeepStrictEqual(
+          normalizeZero([result.before.shape, result.before.style]),
+          normalizeZero([result.after.shape, result.after.style]),
+        ) && !isDeepStrictEqual(normalizeZero(result.request?.before), normalizeZero(result.request?.after))
+      ))) row.bothChangedAndAccepted++;
       if (branches.every(result => result.accepted)) row.bothAccepted++;
       if (branches.every(result => !result.accepted)) row.bothBlocked++;
       if (mismatch === 'exact') row.exact++;
@@ -503,21 +520,23 @@ async function main() {
       throw new Error(`Seed ${seed}, case ${index}, ${family.name} / ${operation.name}`, { cause });
     }
   }
-  for (const row of counts) {
-    assert.ok(row.bothAccepted > 0, `No accepted edit for ${row.family} / ${row.edit}`);
-    assert.ok(row.exercised > 0, `Edit never changed ${row.family} / ${row.edit}`);
-  }
+  const uncovered = counts.filter(row => row.bothChangedAndAccepted === 0)
+    .map(({ family, edit }) => ({ family, edit }));
   const totals = counts.reduce((total, row) => ({
     exact: total.exact + row.exact, signedZeroOnly: total.signedZeroOnly + row.signedZeroOnly,
     differences: total.differences + row.differences,
     bothAccepted: total.bothAccepted + row.bothAccepted, bothBlocked: total.bothBlocked + row.bothBlocked,
   }), { exact: 0, signedZeroOnly: 0, differences: 0, bothAccepted: 0, bothBlocked: 0 });
-  write({ seed, count, totals, counts, blockers, minimal, replays, examples: [...examples.values()] });
+  write({ seed, count, totals, counts, blockers, minimal, replays, uncovered, examples: [...examples.values()] });
   const targetedDifferences = minimal.filter(result => behavioralDifference(result.difference)).length;
+  if (uncovered.length) {
+    console.error(`No accepted change on both branches for: ${uncovered.map(cell => `${cell.family} / ${cell.edit}`).join(', ')}`);
+    process.exitCode = 1;
+  }
   if (totals.differences || targetedDifferences) {
     console.error(`Found ${totals.differences} edit differences in ${count} seeded cases and ${targetedDifferences} targeted reproducers.`);
     process.exitCode = 1;
   }
 }
 
-if (import.meta.main) void main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) void main();

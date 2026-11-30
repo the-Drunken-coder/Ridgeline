@@ -1,6 +1,13 @@
 import { expect, test } from 'playwright/test';
 import type { Page } from 'playwright/test';
+import type { MapFeature } from '../../src';
 import { starterReplayFamilies, starterReplayTitles } from '../browser/catalog';
+
+declare global {
+  interface Window {
+    openStarterReplay?: (feature: MapFeature) => void;
+  }
+}
 
 const key = 'ridgeline-starter-drawings-v1';
 const starter = '/starter/index.html?offline';
@@ -29,20 +36,15 @@ const headings = { point: 'Point', line: 'Line', polygon: 'Polygon', circle: 'Ci
 
 for (const [index, family] of starterReplayFamilies.entries()) {
   const title = starterReplayTitles[index]!;
-  test(title, async ({ page }, testInfo) => {
+  test(title, async ({ page, context }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     const { starterReplay } = await import('../../tools/drawing-roundtrip/check');
-    const replay = await starterReplay(family);
+    const replay = await starterReplay(family.name);
     testInfo.annotations.push({ type: 'seeded audit case', description: String(replay.index) });
     const { original, kind, label, geometry, shape } = replay;
 
-    async function seedStorage() {
-      await page.evaluate(({ key, original }) => localStorage.setItem(key, original), { key, original });
-    }
-
-    async function editRendered() {
-      expect(await savedBytes(page, 'Restored')).toBe(original);
+    async function openRendered(page: Page) {
       const bounds = await canvas(page).boundingBox();
       if (bounds === null) throw new Error('Map canvas is missing');
       // The seeded replay shapes all meet the starter's geographic camera center.
@@ -52,6 +54,10 @@ for (const [index, family] of starterReplayFamilies.entries()) {
       }).toPass({ timeout: 10_000 });
       await button(page, 'Edit drawing').click();
       await expect(page.getByRole('heading', { name: `${headings[kind]} · Draft`, exact: true })).toBeVisible();
+    }
+
+    async function editRendered(page: Page) {
+      await openRendered(page);
       await page.getByLabel('Label', { exact: true }).fill(label);
       await page.keyboard.press('Tab');
       await button(page, 'Finish').click();
@@ -64,14 +70,29 @@ for (const [index, family] of starterReplayFamilies.entries()) {
       return features;
     }
 
-    await page.goto(starter);
-    await seedStorage();
-    await drawingMode(page);
-    const live = await editRendered();
-    await seedStorage();
-    await page.reload();
-    await drawingMode(page);
-    expect(await editRendered()).toEqual(live);
+    await page.goto('/starter/replay.html?offline');
+    await expect(page.locator('#status')).toHaveText('Ready');
+    await page.evaluate(({ key, original }) => {
+      if (localStorage.getItem(key) !== null) throw new Error('Live drawing requires empty storage');
+      if (!window.openStarterReplay) throw new Error('Starter replay fixture is unavailable');
+      window.openStarterReplay(original);
+    }, { key, original });
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+    await openRendered(page);
+    await button(page, 'Finish').click();
+    const baseline = await savedBytes(page, 'Saved');
+
+    // Snapshot the starter's actual save in a second live document before
+    // either copy is edited. Both branches then exercise the same UI gesture.
+    const restored = await context.newPage();
+    restored.on('pageerror', error => errors.push(error.message));
+    await restored.goto(starter);
+    await restored.reload();
+    await drawingMode(restored);
+    expect(await savedBytes(restored, 'Restored')).toBe(baseline);
+
+    const liveResult = await editRendered(page);
+    expect(await editRendered(restored)).toEqual(liveResult);
     expect(errors).toEqual([]);
   });
 }
