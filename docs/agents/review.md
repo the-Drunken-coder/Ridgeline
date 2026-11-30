@@ -20,6 +20,10 @@ Record the attempted sequence, outcome, and evidence. Demonstrate suspected fail
 
 Complete this investigation before reporting either review axis clean. Cite the authoritative rule for a Standards finding and the requirement for a Spec finding. Label heuristic smells as judgment calls. For deterministic violations, use configured checks; report an unwired or ineffective guardrail as a coverage gap rather than inventing a duplicate prose standard.
 
+## Check proportionality
+
+Keep the focused regression coverage the [testing standards](../conventions/testing.md) call for, including fixtures and setup those maintained tests need. Flag one-off investigation tooling in the diff, such as audit harnesses, seeded sweeps, and replay scripts used only to find the bug, unless the spec asks for it as a deliverable. Its output belongs in ignored `.artifacts/`, as described in [evidence promotion](../evidence-promotion.md). Report this finding first, since reviewing the tooling itself is wasted effort if it leaves the diff.
+
 ## Handle PR feedback
 
 When reviewing an existing PR or responding to feedback, read inline review threads and replies, review submission bodies including outside-diff findings, and PR conversation comments. Record a disposition for substantive findings in every channel. State unavailable feedback or execution access explicitly.
