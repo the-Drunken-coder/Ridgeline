@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
-import { browserCatalog, browserCases, starterCases, supportCases } from '../tests/browser/catalog.ts';
+import { browserCatalog, browserCases, starterCases, starterReplayTitles, supportCases } from '../tests/browser/catalog.ts';
 import support from '../playwright.support.config.mjs';
 
 function isBrowserImplementation(url) {
@@ -94,5 +94,5 @@ test('Actual packaged Playwright discovery loads only the import-free browser ca
     return suites.flatMap(suite => [...suite.specs.map(spec => spec.title), ...titles(suite.suites ?? [])]);
   }
   assert.deepEqual(titles(report.suites), browserCases.filter(title => !browserCatalog[title].pixelObservation)
-    .concat(browserCases.filter(title => browserCatalog[title].pixelObservation)));
+    .concat(browserCases.filter(title => browserCatalog[title].pixelObservation), starterReplayTitles));
 });

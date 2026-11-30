@@ -641,6 +641,23 @@ test("Rectangle bearing handles agree after JSON storage at signed-zero coordina
   }
 });
 
+test("A rectangle resize below the minimum edge length stays blocked after JSON storage", async () => {
+  const original = feature({ kind: "rectangle", center: [-0, 0], width: 100, height: 100, bearing: 1 });
+  const restored: MapFeature[] = JSON.parse(JSON.stringify([original]));
+  for (const features of [[original], restored]) {
+    const { editor, host, requests } = fixture();
+    host.upsert(features);
+    const before = host.getFeature(original.id);
+    editor.edit(original.id);
+    editor.moveVertex(1, [-0, -2.5764998442408e-7]);
+    assert.equal(editor.getState().validation, "Adjacent vertices must be distinct.");
+    assert.equal(await editor.finish(), false);
+    assert.deepEqual(requests, []);
+    assert.deepEqual(host.getFeature(original.id), before);
+    editor.destroy();
+  }
+});
+
 test("Small circle areas use the stable spherical result", () => {
   for (const radius of [0.06, 0.07]) {
     const shape: DrawingShape = { kind: "circle", center: [0, 0], radius };

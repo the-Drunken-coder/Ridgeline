@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile
 mkdir -p .artifacts
 node --import tsx tools/drawing-roundtrip/check.ts --minimal
 node --import tsx tools/drawing-roundtrip/check.ts > .artifacts/drawing-roundtrip.json
-pnpm test:browser -- --config playwright.drawing-roundtrip.config.mjs
+pnpm test:browser -- starter-drawing-roundtrip.spec.ts
 ```
 
 The Node checks exit 1 on an observed edit divergence and still emit the report. The full report records every cell's counts, one seeded example per divergent cell and difference category, the small reproducers, and the results of unsupported-operation probes. The browser command builds the archive, installs it into the packaged consumer, and tests the original offline starter page.
@@ -30,7 +30,12 @@ The other minimal inputs use the same baseline recipe and change only the initia
 | Acceptance changes at the 1 mm edge boundary | 1° | `moveVertex(1, [-0, -2.5764998442408e-7])` | Invalid adjacent vertices. Blocked before submit. | Valid. App receives the edited polygon. |
 | Validation feedback changes | 180° | `moveVertex(1, [-0, -0.01])` | Width 0. “Enter positive rectangle dimensions smaller than a hemisphere.” | Width `5.446987963557169e-13` m. “Adjacent vertices must be distinct.” |
 
-The width and height examples with a large bearing produce maximum absolute coordinate component differences of 0.00027467024900420384° and 0.0019974079091298336° respectively. The public numeric shape setter accepts these finite bearings. The smaller-bearing width and height samples also produce exact numeric differences from trigonometric rounding. All five reproducers change behavior through the same mechanism.
+The width and height examples with a large bearing produce maximum absolute coordinate component differences of 0.00027467024900420384° and 0.0019974079091298336° respectively. The public numeric shape setter accepts these finite bearings. The smaller-bearing width and height samples also produce exact numeric differences from trigonometric rounding. The first five cases exercise the due-south quadrant boundary. Two more cases exercise signed-zero latitude at a coincident target.
+
+For the coincident cases, use center and target `[0, -0]` and handle index 3.
+With initial bearing 35°, the baseline applies 0° live and 180° restored.
+With initial bearing 0°, the live edit leaves undo unavailable while the
+restored edit adds undo history and submits bearing 180°.
 
 JSON preserves the rectangle geometry and converts the center's `-0` to `0`. The same due-south target then gives a longitude subtraction of `+0` live and `-0` restored. The raw `atan2` bearing becomes +180° or −180°. The rectangle's bearing handle stores that value directly. Width and height handles subtract the existing bearing before evaluating sine and cosine. The resulting angles are mathematically equivalent modulo 360°, but floating-point evaluation can differ, especially for large input bearings. One ordinary bearing crosses the adjacent-edge validator's cutoff. Replacing just the center's `-0` with `+0`, or just the target's `-0` with `+0`, removes the behavioral difference in every reproducer. [Bearing math](../../src/drawing-geometry.ts) · [Rectangle handles and validation](../../src/drawing-shapes.ts)
 
@@ -47,7 +52,7 @@ Every entry except `—` was exercised by the new differential check. Each cell 
 | Family | Move / insert / remove position or exterior vertex | Segment length / bearing / both | Translate | Replace | Style / label | Undo / redo | Delete |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Line | E / E / · | R / R / E | · | · | E | E | E |
-| Polygon | E / E / · | · / · / · | · | · | E | E | · |
+| Polygon | E / E / · | · / · / · | E | · | E | E | · |
 | Polygon with holes | · / · / · | · / · / · | E | E | · | R | · |
 | Circle | — | — | · | Exact radius below | · | E | · |
 | Rectangle | — | — | · | Exact fields below | · | E | · |
@@ -81,6 +86,7 @@ Baseline evidence sources
 - Hole creation, move, removal after reopen, translation, exact closing edges, line segment length plus bearing, and importing ordinary geometry. [Drawing session tests](../../tests/drawing.test.ts#L93)
 - Arrow and line deletion and ordinary Point appearance. The arrow delete case invokes reverse but does not assert reversed coordinates. [Drawing session tests](../../tests/drawing.test.ts#L1408)
 - Centered fields and handles, accepted arrow geometry changes after reopening, published arrowhead changes and deletion, and accepted line motion. [Packaged shape cases](../../tests/browser/drawing-shapes.ts#L91) · [Packaged editing cases](../../tests/browser/drawing-editing.ts#L9)
+- Single-ring polygon translation and undo. [Packaged movement case](../../tests/browser/workflow-drawing.browser.ts#L833)
 - Hole length before and after reopening, validation, and history. [Packaged hole case](../../tests/browser/workflow-drawing.browser.ts#L371)
 - Real starter line length/bearing edits, reload, restored rendering and control values. [Baseline starter tests](../../tests/packaged/starter.spec.ts#L52)
 
@@ -90,7 +96,7 @@ The check uses seed `0x54e9a08e` (1424597134) and cycles across 126 applicable c
 
 Comparisons use zero numeric tolerance. The starter uses ordinary `JSON.stringify` and `JSON.parse` for finite JavaScript numbers, so nonzero finite values round-trip exactly. The check first compares strictly, then identifies differences confined to the sign bit of zero. It retains all other differences, including very small coordinate differences. The README's `1e-7`° limit governs whether supplied geometry matches its stored definition at upsert. The starter serializes finite values at full precision.
 
-The fast harness calls the exported session API and the same FeatureStore used by the viewport. It implements the starter's array serialization, baseline comparison and restore sequence. It records the reopened draft, including parameters, segments, measurements, style and validation, and compares the real submit callback payload, acceptance, and accepted feature. A blocked edit must preserve the prior feature. The packaged browser tests independently run the starter's actual localStorage code, UI controls, hit testing on rendered geometry, and a full document reload. Browser cases are representative examples of the matrix cells and use screen-compatible inputs.
+The fast harness calls the exported session API and the same FeatureStore used by the viewport. It serializes accepted features in the starter's JSON array format and restores them through feature validation. It records the reopened draft, including parameters, segments, measurements, style and validation, and compares the real submit callback payload, acceptance, and accepted feature. A blocked edit must preserve the prior feature. The packaged browser tests independently run the starter's actual localStorage code, UI controls, hit testing on rendered geometry, and a full document reload. The audit reports the exact seeded case indices replayed in the browser.
 
 | Family | Cells | Cases | Exact | Only signed zero | Edit divergences | Both edits blocked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -111,22 +117,18 @@ Ten cases diverged in each rectangle width, height and bearing handle cell. The 
 
 ## Packaged starter replays
 
-All 11 Chromium replays passed through a full document reload. Each replay selected a feature from the rendered map before editing and compared the resulting full saved feature with the live edit. The browser tests use the original packaged starter and its localStorage submission callback. [Browser replays](../../tests/packaged/starter-drawing-roundtrip.spec.ts)
+The standard packaged Chromium suite runs 11 replays, one per drawing family
+and import variant. Each uses a case from round 7 of the seeded matrix, with
+the starter camera center as the sample origin and a label edit available in
+both the public session and the starter UI. The JSON report lists their case
+indices, and Playwright records each index in its test annotations.
 
-| Family | Replayed edit |
-| --- | --- |
-| Line | Exact segment length |
-| Polygon | Exact boundary length |
-| Polygon with a hole | Exact hole bearing |
-| Circle | Exact radius |
-| Rectangle | Exact width |
-| Arrow | Reverse direction |
-| Imported and styled Point | Move position by keyboard |
-| Imported LineString | Move vertex by keyboard |
-| Imported Polygon | Move boundary vertex by keyboard |
-| Imported Polygon with a hole | Move hole vertex by keyboard |
-
-The focused drawing, shape and browser catalog checks passed 140 tests. Repository type checking and standalone audit type checking passed. The seeded and targeted checks ran on Node 24.22.2.
+The starter loads the seeded baseline, opens the rendered drawing, and saves
+the label change through its own localStorage callback. The test restores the
+same baseline bytes, reloads the document, repeats the edit, and compares the
+entire stored array exactly. Comparing regenerated browser geometry to the
+Node reference uses seven decimal digits, within the public 1e-7° upsert
+limit, to allow for cross-runtime trigonometric rounding. [Browser replays](../../tests/packaged/starter-drawing-roundtrip.spec.ts)
 
 ## Rerun after the fix
 
@@ -136,6 +138,6 @@ stay intact. The [rectangle regression](../../tests/drawing.test.ts#L618)
 checks the submitted bearing and geometry for signed-zero longitude and latitude.
 
 The same seed and matrix now report 9,360 exact matches, 640 signed-zero-only
-matches, and zero edit divergences. All five targeted reproducers agree on
+matches, and zero edit divergences. All seven targeted inputs agree on
 geometry, editable values and acceptance. The width edit at the minimum edge
 length is rejected consistently. The two audit commands now exit 0.

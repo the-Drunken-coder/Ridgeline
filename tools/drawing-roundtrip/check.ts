@@ -12,13 +12,10 @@ type Rectangle = Extract<DrawingShape, { kind: 'rectangle' }>;
 function consumer(input: string | MapFeature[] = []) {
   const store = new FeatureStore();
   const listeners = new Set<Parameters<Parameters<typeof createDrawingSession>[0]['on']>[1]>();
-  const saved = new Map<string, MapFeature>();
   const features: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   assert.ok(Array.isArray(features));
   store.upsert(features);
-  for (const feature of store.all()) saved.set(feature.id, feature);
   let request: DrawingChange | undefined;
-  let stored = typeof input === 'string' ? input : JSON.stringify([...saved.values()]);
   let owned = false;
   const editor = createDrawingSession({
     getFeature: id => store.get(id),
@@ -45,21 +42,11 @@ function consumer(input: string | MapFeature[] = []) {
     createFeature: () => ({ id: 'drawing-0', properties: { name: 'Drawing' } }),
     submit: change => {
       request = change;
-      const id = (change.before ?? change.after)?.id;
-      assert.ok(id);
-      if (JSON.stringify(saved.get(id)) !== JSON.stringify(change.before))
-        return { accepted: false, reason: 'The stored feature changed. Reload before saving.' };
-      const next = new Map(saved);
-      if (change.after) next.set(id, structuredClone(change.after));
-      else next.delete(id);
-      stored = JSON.stringify([...next.values()]);
-      saved.clear();
-      for (const [key, value] of next) saved.set(key, value);
       return { accepted: true };
     },
   });
   return {
-    editor, get: () => store.get('drawing-0'), bytes: () => stored,
+    editor, get: () => store.get('drawing-0'), bytes: () => JSON.stringify(store.all()),
     takeRequest: () => { const value = request; request = undefined; return value; },
   };
 }
@@ -99,12 +86,13 @@ function rng(seed: number) {
   };
 }
 
-function sample(family: Family, random: () => number, round: number, minimum: boolean) {
+function sample(family: Family, random: () => number, round: number, minimum: boolean, starterReplay: boolean) {
   const profile = round % 8;
-  const center: DrawingPosition = [
+  const generatedCenter: DrawingPosition = [
     profile === 0 ? -0 : profile === 1 ? 179.99999 : profile === 2 ? -179.99999 : profile === 3 ? 180 : random() * 340 - 170,
     profile === 0 ? 0 : profile === 2 ? -82 : profile === 3 ? 82 : random() * 110 - 55,
   ];
+  const center: DrawingPosition = starterReplay ? [6.88, 45.925] : generatedCenter;
   const scale = profile === 4 ? 1 : profile === 5 ? 50_000 : 100 + random() * 1900;
   const at = (east: number, north: number) => geographicDestination(center, Math.hypot(east, north) * scale,
     Math.atan2(east, north) * 180 / Math.PI);
@@ -128,7 +116,7 @@ function sample(family: Family, random: () => number, round: number, minimum: bo
     default:
       shape = { kind: family.kind, vertices: [center, at(1, .2), at(1.6, .5)].slice(0, minimum ? 2 : 3) };
   }
-  return { shape, at, scale, profile };
+  return { shape, at, scale, profile, label: starterReplay ? 'Seeded replay' : undefined };
 }
 type Sample = ReturnType<typeof sample>;
 
@@ -179,7 +167,7 @@ type Operation = {
 };
 const edit = (name: string, run: Operation['run']): Operation => ({ name, run });
 const translate = edit('Translate', (editor, { at }) => editor.translate(at(0, 0), at(.1, .15)));
-const changeAppearance = edit('Style / label', editor => editor.setStyle({
+const changeAppearance = edit('Style / label', (editor, sample) => editor.setStyle(sample.label ? { label: sample.label } : {
   label: 'Edited', color: '#1a5722', fillColor: '#bb8820', lineWidth: 7, fillOpacity: .4, dashed: true,
 }));
 const remove = edit('Delete', () => {});
@@ -309,7 +297,6 @@ async function compare(live: Awaited<ReturnType<typeof acceptedDrawing>>, operat
     assert.equal(before.validation, undefined);
     operation.run(editor, sample, round, referenceSegments);
     const after = observation(editor);
-    if (operation !== remove) assert.equal(after.canUndo, true, `${operation.name} must change the draft`);
     const accepted = await (operation === remove ? editor.delete() : editor.finish());
     const request = branch.takeRequest();
     const saved = branch.get();
@@ -362,26 +349,29 @@ const reproducers = [
   { name: 'Height geometry under a large finite bearing', bearing: 1e17, index: 2, latitude: -.01 },
   { name: 'Width acceptance at the minimum edge length', bearing: 1, index: 1, latitude: -2.5764998442408e-7 },
   { name: 'Width validation message at zero', bearing: 180, index: 1, latitude: -.01 },
+  { name: 'Coincident bearing handle becomes an edit', bearing: 0, index: 3, latitude: -0, coincident: true },
+  { name: 'Coincident bearing handle changes ring order', bearing: 35, index: 3, latitude: -0, coincident: true },
 ];
 
 async function minimalCases(seed: number) {
   const results = [];
-  for (const { name, bearing, index, latitude } of reproducers) {
-    const shape: Rectangle = { kind: 'rectangle', center: [-0, 0], width: 100, height: 100, bearing };
-    const operation = rectangleHandle(index, [-0, latitude]);
-    const input = { ...sample(rectangleFamily, rng(seed), 0, false), shape };
+  for (const { name, bearing, index, latitude, coincident } of reproducers) {
+    const shape: Rectangle = { kind: 'rectangle', center: coincident ? [0, -0] : [-0, 0], width: 100, height: 100, bearing };
+    const target: DrawingPosition = [coincident ? 0 : -0, latitude];
+    const operation = rectangleHandle(index, target);
+    const input = { ...sample(rectangleFamily, rng(seed), 0, false, false), shape };
     const branches = await compare(await acceptedDrawing(rectangleFamily, shape), operation, input, 0);
     const control = { ...shape, center: [0, 0] satisfies DrawingPosition };
     const controlBranches = await compare(await acceptedDrawing(rectangleFamily, control), operation, { ...input, shape: control }, 0);
     assert.equal(difference(controlBranches), 'exact', 'Positive-zero control must agree');
     const positiveTarget = await compare(await acceptedDrawing(rectangleFamily, shape),
-      rectangleHandle(index, [0, latitude]), input, 0);
+      rectangleHandle(index, [0, latitude + 0]), input, 0);
     assert.ok(['exact', 'signed zero only'].includes(difference(positiveTarget)),
       'Positive-zero target must remove the edit difference');
     const summary = branches.map(({ after, accepted, request }) => ({
-      shape: after.shape, validation: after.validation, accepted, geometry: request?.after?.geometry,
+      shape: after.shape, validation: after.validation, canUndo: after.canUndo, accepted, geometry: request?.after?.geometry,
     }));
-    results.push({ name, shape, centerLongitude: '-0', index, targetLongitude: '-0', latitude,
+    results.push({ name, shape, index, target,
       difference: difference(branches), live: summary[0], restored: summary[1] });
   }
   return results;
@@ -390,7 +380,7 @@ async function minimalCases(seed: number) {
 async function verifyBlockedEdits(seed: number) {
   const reports: { family: string; blocked: Record<string, string> }[] = [];
   for (const family of families) {
-    const { shape, at } = sample(family, rng(seed), 1, false);
+    const { shape, at } = sample(family, rng(seed), 1, false, false);
     const { editor } = await acceptedDrawing(family, shape);
     const blocked: Record<string, string> = {};
     try {
@@ -446,13 +436,39 @@ async function verifyBlockedEdits(seed: number) {
   return reports;
 }
 
-async function main() {
-  const seed = 0x54e9a08e;
+const seed = 0x54e9a08e;
+const caseCount = 10_000;
+
+function* seededCases() {
   const random = rng(seed);
-  const count = 10_000;
+  for (let index = 0; index < caseCount; index++) {
+    const slot = index % matrix.length;
+    const round = Math.floor(index / matrix.length);
+    const { family, operation } = matrix[slot]!;
+    const minimum = round % 7 === 6 && ['Move vertex', 'Style / label', 'Translate', 'Reverse', 'Delete', 'Undo / redo'].includes(operation.name) && !family.holes;
+    const replay = round === 7 && operation === changeAppearance;
+    yield { index, slot, round, replay, family, operation, input: sample(family, random, round, minimum, replay) };
+  }
+}
+
+export async function starterReplay(familyName: string) {
+  for (const entry of seededCases()) {
+    if (!entry.replay || entry.family.name !== familyName) continue;
+    const live = await acceptedDrawing(entry.family, entry.input.shape);
+    const original = live.bytes();
+    const [edited] = await compare(live, entry.operation, entry.input, entry.round);
+    assert.ok(edited.accepted && edited.request?.after?.drawing && entry.input.label);
+    return { index: entry.index, original, kind: entry.family.kind, label: entry.input.label,
+      geometry: edited.request.after.geometry, shape: edited.request.after.drawing.shape };
+  }
+  throw new Error(`Missing seeded replay for ${familyName}`);
+}
+
+async function main() {
+  const count = caseCount;
   const counts = matrix.map(({ family, operation }) => ({
     family: family.name, edit: operation.name, cases: 0, bothAccepted: 0, bothBlocked: 0,
-    exact: 0, signedZeroOnly: 0, differences: 0,
+    exact: 0, signedZeroOnly: 0, differences: 0, exercised: 0,
   }));
   const examples = new Map<string, unknown>();
   const minimal = await minimalCases(seed);
@@ -465,17 +481,15 @@ async function main() {
     return;
   }
   const blockers = await verifyBlockedEdits(seed);
-  for (let i = 0; i < count; i++) {
-    const slot = i % matrix.length;
-    const round = Math.floor(i / matrix.length);
-    const { family, operation } = matrix[slot]!;
+  const replays = [];
+  for (const { index, slot, round, replay, family, operation, input } of seededCases()) {
     const row = counts[slot]!;
-    const minimum = round % 7 === 6 && ['Move vertex', 'Style / label', 'Translate', 'Reverse', 'Delete', 'Undo / redo'].includes(operation.name) && !family.holes;
+    if (replay) replays.push({ index, family: family.name, edit: operation.name, shape: input.shape });
     try {
-      const input = sample(family, random, round, minimum);
       const branches = await compare(await acceptedDrawing(family, input.shape), operation, input, round);
       const mismatch = difference(branches);
       row.cases++;
+      if (operation === remove || branches.some(result => result.after.canUndo)) row.exercised++;
       if (branches.every(result => result.accepted)) row.bothAccepted++;
       if (branches.every(result => !result.accepted)) row.bothBlocked++;
       if (mismatch === 'exact') row.exact++;
@@ -483,19 +497,22 @@ async function main() {
       else {
         row.differences++;
         const key = `${family.name} / ${operation.name} / ${mismatch}`;
-        if (!examples.has(key)) examples.set(key, { case: i, key, input: input.shape, live: branches[0], restored: branches[1] });
+        if (!examples.has(key)) examples.set(key, { case: index, key, input: input.shape, live: branches[0], restored: branches[1] });
       }
     } catch (cause) {
-      throw new Error(`Seed ${seed}, case ${i}, ${family.name} / ${operation.name}`, { cause });
+      throw new Error(`Seed ${seed}, case ${index}, ${family.name} / ${operation.name}`, { cause });
     }
   }
-  for (const row of counts) assert.ok(row.bothAccepted > 0, `No accepted edit for ${row.family} / ${row.edit}`);
+  for (const row of counts) {
+    assert.ok(row.bothAccepted > 0, `No accepted edit for ${row.family} / ${row.edit}`);
+    assert.ok(row.exercised > 0, `Edit never changed ${row.family} / ${row.edit}`);
+  }
   const totals = counts.reduce((total, row) => ({
     exact: total.exact + row.exact, signedZeroOnly: total.signedZeroOnly + row.signedZeroOnly,
     differences: total.differences + row.differences,
     bothAccepted: total.bothAccepted + row.bothAccepted, bothBlocked: total.bothBlocked + row.bothBlocked,
   }), { exact: 0, signedZeroOnly: 0, differences: 0, bothAccepted: 0, bothBlocked: 0 });
-  write({ seed, count, totals, counts, blockers, minimal, examples: [...examples.values()] });
+  write({ seed, count, totals, counts, blockers, minimal, replays, examples: [...examples.values()] });
   const targetedDifferences = minimal.filter(result => behavioralDifference(result.difference)).length;
   if (totals.differences || targetedDifferences) {
     console.error(`Found ${totals.differences} edit differences in ${count} seeded cases and ${targetedDifferences} targeted reproducers.`);
@@ -503,4 +520,4 @@ async function main() {
   }
 }
 
-void main();
+if (import.meta.main) void main();
