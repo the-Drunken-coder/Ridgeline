@@ -51,7 +51,7 @@ Every entry except `—` was exercised by the new differential check. Each cell 
 
 | Family | Move / insert / remove position or exterior vertex | Segment length / bearing / both | Translate | Replace | Style / label | Undo / redo | Delete |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Line | E / E / · | R / R / E | · | · | E | E | E |
+| Line | E / E / · | R / R / E | E | · | E | E | E |
 | Polygon | E / E / · | · / · / · | E | · | E | E | · |
 | Polygon with holes | · / · / · | · / · / · | E | E | · | R | · |
 | Circle | — | — | · | Exact radius below | · | E | · |
@@ -86,6 +86,7 @@ Baseline evidence sources
 - Hole creation, move, removal after reopen, translation, exact closing edges, line segment length plus bearing, and importing ordinary geometry. [Drawing session tests](../../tests/drawing.test.ts#L93)
 - Arrow and line deletion and ordinary Point appearance. The arrow delete case invokes reverse but does not assert reversed coordinates. [Drawing session tests](../../tests/drawing.test.ts#L1408)
 - Centered fields and handles, accepted arrow geometry changes after reopening, published arrowhead changes and deletion, and accepted line motion. [Packaged shape cases](../../tests/browser/drawing-shapes.ts#L91) · [Packaged editing cases](../../tests/browser/drawing-editing.ts#L9)
+- Line translation and undo by touch. [Packaged touch case](../../tests/browser/workflow-drawing.browser.ts#L721)
 - Single-ring polygon translation and undo. [Packaged movement case](../../tests/browser/workflow-drawing.browser.ts#L833)
 - Hole length before and after reopening, validation, and history. [Packaged hole case](../../tests/browser/workflow-drawing.browser.ts#L371)
 - Real starter line length/bearing edits, reload, restored rendering and control values. [Baseline starter tests](../../tests/packaged/starter.spec.ts#L52)
