@@ -16,7 +16,13 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
     const protocol = `reliable-world-${crypto.randomUUID()}`;
     addProtocol(protocol, async () => ({ data: image.slice(0) }));
     const anchor: [number, number] = [-179.65, 0];
-    const elevation = { tiles: [`${protocol}://dem/{z}/{x}/{y}.png`], encoding: 'terrarium' as const, maxzoom: 0 };
+    const elevation = { tiles: [`${protocol}://dem/{z}/{x}/{y}.png`], encoding: 'terrarium' as const, maxzoom: 0, tileSize: dem.width };
+    const previousWidth = container.style.width, previousHeight = container.style.height;
+    if (blockingQuery) {
+      // The two targets fit in this view at zoom 7. Limit software rendering during the setup gesture.
+      container.style.width = '256px';
+      container.style.height = '144px';
+    }
     try {
         const options = { container, basemap: style(), terrain, elevation, projection,
           camera: { center: [179.8, 0] as [number, number], zoom: 7, pitch: projection === 'globe' ? 50 : 0 }, logger: () => {} };
@@ -42,12 +48,24 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
             // The pinned globe renderer loads DEM samplers on its canonical
             // side. Navigate across the seam before placing on western terrain.
             const canvas = draw.map.getCanvas().getBoundingClientRect();
-            await browserDrag(canvas.x + 340, canvas.y + 250, canvas.x + 250, canvas.y + 250);
             if (blockingQuery) {
+              const mouse = window.browserMouse;
+              if (!mouse) throw new Error('Western terrain setup requires native mouse input');
+              const x = canvas.left + canvas.width / 2 + 20, y = canvas.top + canvas.height * 0.7;
+              const renderedDrag = new Promise<void>(resolve => {
+                draw.map.once('drag', () => draw.map.once('render', () => resolve()));
+              });
+              await mouse('down', x, y);
+              await mouse('move', x - 90, y);
+              await renderedDrag;
+              await mouse('up', x - 90, y);
+
               // A one-pixel readback waits for the setup drag's queued GPU work before the timed camera change.
               const gl = draw.map.getCanvas().getContext('webgl2');
               if (!gl) throw new Error('Western terrain readiness requires WebGL2');
               gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+            } else {
+              await browserDrag(canvas.x + 340, canvas.y + 250, canvas.x + 250, canvas.y + 250);
             }
             const started = performance.now();
             draw.setCamera({ center: [-179.8, 0] });
@@ -172,7 +190,11 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
             check(JSON.stringify(editor.getState().draft?.shape) === before, 'Missing replacement elevation reused old globe coverage');
           }
         } finally { editor.destroy(); draw.destroy(); }
-    } finally { removeProtocol(protocol); }
+    } finally {
+      removeProtocol(protocol);
+      container.style.width = previousWidth;
+      container.style.height = previousHeight;
+    }
   };
 }
 
