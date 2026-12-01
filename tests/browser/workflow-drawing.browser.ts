@@ -660,9 +660,29 @@ export const workflowDrawingCases = {
         editor.start('line');
         await touch('start', [{ id: 0, ...pagePoint([-.005, .004]) }]);
         await until(() => Boolean(editor.getPreview()) && Boolean(container.querySelector('.rl-ground-crosshair:not([hidden])')), 'touch placement preview');
-        await touch('cancel', []);
-        check(editor.getState().draft?.placed === 0 && !editor.getPreview(), 'Cancelled placement contact retained a point or preview');
-        check(!container.querySelector('.rl-ground-crosshair:not([hidden])'), 'Cancelled placement contact retained its reticle');
+        const cancelStart = performance.now();
+        const observe = (phase: string) => ({
+          phase, elapsedMs: Math.round(performance.now() - cancelStart),
+          placed: editor.getState().draft?.placed ?? null, preview: Boolean(editor.getPreview()),
+        });
+        const observations = [observe('before cancel')];
+        const recordCancel = (event: Event) => { observations.push(observe(event.type)); };
+        const listeners = new AbortController();
+        try {
+          for (const type of ['pointercancel', 'touchcancel'])
+            window.addEventListener(type, recordCancel, { capture: true, signal: listeners.signal });
+          await touch('cancel', []);
+          const returned = observe('cancel command returned');
+          observations.push(returned);
+          const reticleVisible = Boolean(container.querySelector('.rl-ground-crosshair:not([hidden])'));
+          if (returned.placed !== 0 || returned.preview || reticleVisible) {
+            // Preserve the failed assertion, then give late native events a chance to appear in CI evidence.
+            await new Promise(resolve => setTimeout(resolve, 200));
+            observations.push(observe('follow-up'));
+            throw new Error('Cancelled placement contact retained a point, preview or reticle: ' +
+              JSON.stringify({ observations, reticleVisibleAtReturn: reticleVisible }));
+          }
+        } finally { listeners.abort(); }
 
         await tap([-.003, 0]);
         await until(() => editor.getState().draft?.placed === 1, 'first touch vertex');
