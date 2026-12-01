@@ -7,7 +7,7 @@ Use Node 24 and pnpm 11. From a fresh Ridgeline checkout:
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm pack --pack-destination .artifacts
+pnpm pack --out .artifacts/ridgeline-map.tgz
 pnpm --dir examples/starter install
 pnpm --dir examples/starter build
 pnpm --dir examples/starter dev
@@ -22,7 +22,7 @@ Open `/?offline` for a blank local basemap without tile-service requests. The st
 
 This storage recipe is for one page, not concurrent editors. It compares the accepted `before` feature against its local saved map. A server or multi-tab application needs its own atomic version check, permissions and persistence policy. Saved drawings remain until you clear the site's browser storage. Reset example remounts and restores them; it does not erase storage. The recipe does not implement accepted-change undo.
 
-To copy the recipe outside the repository, copy this directory, place the built archive at a path you control, and change `ridgeline-map` in `package.json` to that file path. For example, with the archive beside `package.json`, use `file:./ridgeline-map-0.1.0.tgz`. Run `pnpm install`, `pnpm build` and `pnpm dev` inside the copied directory. Keep the included `pnpm-workspace.yaml`, which permits Vite's esbuild installation.
+To copy the recipe outside the repository, copy this directory, place the built archive at a path you control, and change `ridgeline-map` in `package.json` to that file path. For example, with the archive beside `package.json`, use `file:./ridgeline-map.tgz`. Run `pnpm install`, `pnpm build` and `pnpm dev` inside the copied directory. Keep the included `pnpm-workspace.yaml`, which permits Vite's esbuild installation.
 
 Applications drive live movement by sending complete current features through `upsert`; clocks, history and replay stay in application code. See the [live update guide](../../docs/viewport-tools.md#consumer-owned-live-updates). After copying the recipe alone, use the guide in the installed package at `node_modules/ridgeline-map/docs/viewport-tools.md`.
 

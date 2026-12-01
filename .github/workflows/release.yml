@@ -43,11 +43,11 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm pack --pack-destination .artifacts
-      - run: node scripts/check-package.mjs ".artifacts/ridgeline-map-$(node -p "require('./package.json').version").tgz"
+      - run: pnpm pack --out .artifacts/ridgeline-map.tgz
+      - run: node scripts/check-package.mjs .artifacts/ridgeline-map.tgz
       - name: Publish
         run: |
           version="$(node -p "require('./package.json').version")"
           tag=latest
           case "$version" in *-*) tag=next ;; esac
-          npm publish ".artifacts/ridgeline-map-${version}.tgz" --tag "$tag"
+          npm publish .artifacts/ridgeline-map.tgz --tag "$tag"

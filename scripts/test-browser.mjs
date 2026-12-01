@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { claimBrowserRun } from './browser-resources.mjs';
-import { validateConsumer } from './validate-consumer.mjs';
+import { packageArchive, validateConsumer } from './validate-consumer.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 let owner;
@@ -9,7 +9,7 @@ const run = (args, cwd = root, timeout = 180_000) => owner.run('pnpm', args, cwd
 try {
   owner = claimBrowserRun(root, 'packaged');
   run(['build']);
-  run(['pack', '--pack-destination', '.artifacts']);
+  run(['pack', '--out', packageArchive]);
   owner.replaceConsumer();
   run(['exec', 'node', 'scripts/prepare-consumer.mjs']);
   validateConsumer(root, run);

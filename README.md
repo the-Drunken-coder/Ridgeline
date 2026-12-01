@@ -71,9 +71,9 @@ To test unreleased changes, install a local tarball in another application:
 
 ```sh
 pnpm build
-pnpm pack --pack-destination .artifacts
+pnpm pack --out .artifacts/ridgeline-map.tgz
 # In the consuming application:
-pnpm add /absolute/path/to/Ridgeline/.artifacts/ridgeline-map-0.1.0.tgz maplibre-gl@6.11.0
+pnpm add /absolute/path/to/Ridgeline/.artifacts/ridgeline-map.tgz maplibre-gl@6.11.0
 ```
 
 The shipped [starter application](examples/starter/README.md) builds against that packed package. It contains plain TypeScript/Vite recipes for selection and styling, and drawing acceptance with application-owned browser storage. It restores complete drawing metadata after reload and demonstrates rejection with a retained draft and retry. See the [viewport tools guide](docs/viewport-tools.md) for the public contracts and the [support matrix](docs/support.md) for recorded browser and device evidence.
