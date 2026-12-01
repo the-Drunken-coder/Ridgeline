@@ -43,6 +43,13 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
             // side. Navigate across the seam before placing on western terrain.
             const canvas = draw.map.getCanvas().getBoundingClientRect();
             await browserDrag(canvas.x + 340, canvas.y + 250, canvas.x + 250, canvas.y + 250);
+            if (blockingQuery) {
+              // A one-pixel readback waits for the setup drag's queued GPU work before the timed camera change.
+              const gl = draw.map.getCanvas().getContext('webgl2');
+              if (!gl) throw new Error('Western terrain readiness requires WebGL2');
+              gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+            }
+            const started = performance.now();
             draw.setCamera({ center: [-179.8, 0] });
             let liveUpdates = 0;
             let observedEmptyFrame = false, heldQuery = false;
@@ -80,7 +87,6 @@ function dateLineDrawing(projection: "flat" | "globe", terrain: false | true, bl
                 finally { gl.getError = getError; }
               };
             }
-            const started = performance.now();
             const live = setInterval(() => {
               const next = liveUpdates + 1;
               draw.upsert([point('western-readiness-live', 170 + (next % 100) * .0001)]);
