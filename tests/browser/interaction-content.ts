@@ -1,4 +1,4 @@
-import { createViewport, attachInteractions } from '@ridgeline/map';
+import { createViewport, attachInteractions } from 'ridgeline-map';
 import { style, point, check, pointer, browserKey, browserClick, browserDrag } from './helpers';
 import type { BrowserCaseModule } from './context';
 

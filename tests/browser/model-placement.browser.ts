@@ -1,4 +1,4 @@
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import type { CustomRenderMethodInput } from 'maplibre-gl';
 import { axisModelGlb, groundModelGlb, planarTerrain } from './model-placement-fixtures';

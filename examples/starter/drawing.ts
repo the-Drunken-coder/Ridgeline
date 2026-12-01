@@ -1,6 +1,6 @@
 import { disposeAll } from './dispose';
-import { attachDrawing, attachDrawingControls } from '@ridgeline/map';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import { attachDrawing, attachDrawingControls } from 'ridgeline-map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 
 const storageKey = 'ridgeline-starter-drawings-v1';
 

@@ -1,5 +1,5 @@
-import { attachInteractions } from '@ridgeline/map';
-import type { Interaction, MapFeature, Viewport } from '@ridgeline/map';
+import { attachInteractions } from 'ridgeline-map';
+import type { Interaction, MapFeature, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { MercatorCoordinate } from 'maplibre-gl';
 import { solidGlb } from './model-fixtures';

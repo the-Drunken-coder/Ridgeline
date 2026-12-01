@@ -1,5 +1,5 @@
-import { RidgelineError } from '@ridgeline/map';
-import type { CameraAttachment, MapFeature } from '@ridgeline/map';
+import { RidgelineError } from 'ridgeline-map';
+import type { CameraAttachment, MapFeature } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { GeoJSONSource } from 'maplibre-gl';
 import type { ImageSource } from 'maplibre-gl';

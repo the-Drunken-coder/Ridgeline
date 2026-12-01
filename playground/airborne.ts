@@ -1,4 +1,4 @@
-import type { EntityAttachment, MapFeature, Viewport } from '@ridgeline/map';
+import type { EntityAttachment, MapFeature, Viewport } from 'ridgeline-map';
 import { movingFeatures } from './samples';
 import type { Sample } from './samples';
 

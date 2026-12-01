@@ -1,5 +1,5 @@
-import { createViewport, attachDrawing, attachDrawingControls, shapeGeometry, RidgelineError } from '@ridgeline/map';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import { createViewport, attachDrawing, attachDrawingControls, shapeGeometry, RidgelineError } from 'ridgeline-map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import { style, point, check, pointer, browserKey, browserClick, browserDrag, untilPixel } from './helpers';
 import type { BrowserCaseModule } from './context';
 

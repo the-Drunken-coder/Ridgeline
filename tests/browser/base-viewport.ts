@@ -1,4 +1,4 @@
-import { createViewport } from '@ridgeline/map';
+import { createViewport } from 'ridgeline-map';
 import type { BrowserCaseContext } from './context';
 import { point, style } from './helpers';
 

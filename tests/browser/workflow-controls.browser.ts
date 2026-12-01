@@ -1,5 +1,5 @@
-import { attachDrawing, attachMapControls, createViewport, formatCoordinate, RidgelineError } from '@ridgeline/map';
-import type { Viewport } from '@ridgeline/map';
+import { attachDrawing, attachMapControls, createViewport, formatCoordinate, RidgelineError } from 'ridgeline-map';
+import type { Viewport } from 'ridgeline-map';
 import { NavigationControl, ScaleControl } from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 

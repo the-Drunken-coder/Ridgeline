@@ -1,5 +1,5 @@
-import { attachInteractions } from '@ridgeline/map';
-import type { MapFeature, ModelAppearance, Viewport } from '@ridgeline/map';
+import { attachInteractions } from 'ridgeline-map';
+import type { MapFeature, ModelAppearance, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { GeoJSONSource } from 'maplibre-gl';
 import { materialGlb } from './model-material-fixtures';

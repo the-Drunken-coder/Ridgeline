@@ -27,7 +27,7 @@ async function fixture(t) {
     await writeFile(join(directory, 'main.ts'), "document.body.dataset.built = 'yes';\n");
     await writeFile(join(directory, 'index.html'), '<!doctype html><html><body><script type="module" src="./main.ts"></script></body></html>');
   }
-  await writeFile(join(root, 'package.json'), JSON.stringify({ name: '@ridgeline/map', version: '0.1.0', files: ['README.md', 'docs/*.md'] }));
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'ridgeline-map', version: '0.1.0', files: ['README.md', 'docs/*.md'] }));
   await mkdir(join(root, 'docs'));
   await writeFile(join(root, 'README.md'), '# Package\n[Guide](docs/guide.md#repeat-1)\n');
   const guide = '# Guide\n## Repeat\n## Repeat\n[Home](../README.md#package)\n';

@@ -1,5 +1,5 @@
-import { RidgelineError } from '@ridgeline/map';
-import type { MapFeature, ModelAppearance, Viewport } from '@ridgeline/map';
+import { RidgelineError } from 'ridgeline-map';
+import type { MapFeature, ModelAppearance, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { MercatorCoordinate } from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';

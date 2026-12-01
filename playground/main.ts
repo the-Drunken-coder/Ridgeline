@@ -1,10 +1,10 @@
-import { attachInteractions, attachMapControls, createViewport, DEFAULT_ELEVATION } from '@ridgeline/map';
-import { attachEntities } from '@ridgeline/map/entities';
-import type { MapFeature, RidgelineError } from '@ridgeline/map';
+import { attachInteractions, attachMapControls, createViewport, DEFAULT_ELEVATION } from 'ridgeline-map';
+import { attachEntities } from 'ridgeline-map/entities';
+import type { MapFeature, RidgelineError } from 'ridgeline-map';
 import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '@ridgeline/map/style.css';
+import 'ridgeline-map/style.css';
 import './style.css';
 import { registerSampleIcons } from './samples';
 import type { Sample } from './samples';

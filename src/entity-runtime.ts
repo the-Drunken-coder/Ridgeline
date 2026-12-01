@@ -23,7 +23,7 @@ export type EntityInstallHooks<P extends Properties = Properties> = {
 };
 
 export const ENTITIES_REQUIRED =
-  'Entities are not attached. Import attachEntities from @ridgeline/map/entities and call it on this viewport first.';
+  'Entities are not attached. Import attachEntities from ridgeline-map/entities and call it on this viewport first.';
 
 export type EntityMarker = {
   visible: boolean;

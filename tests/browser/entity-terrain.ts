@@ -1,5 +1,5 @@
-import { attachInteractions, RidgelineError } from '@ridgeline/map';
-import type { CameraAttachment, MapFeature } from '@ridgeline/map';
+import { attachInteractions, RidgelineError } from 'ridgeline-map';
+import type { CameraAttachment, MapFeature } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { MercatorCoordinate } from 'maplibre-gl';
 import type { CustomLayerInterface, ImageSource } from 'maplibre-gl';

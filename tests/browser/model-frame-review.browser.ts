@@ -1,5 +1,5 @@
-import { RidgelineError } from '@ridgeline/map';
-import type { MapFeature, Properties, Viewport, ViewportOptions } from '@ridgeline/map';
+import { RidgelineError } from 'ridgeline-map';
+import type { MapFeature, Properties, Viewport, ViewportOptions } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import type { CustomLayerInterface } from 'maplibre-gl';
 import { solidGlb } from './model-fixtures';

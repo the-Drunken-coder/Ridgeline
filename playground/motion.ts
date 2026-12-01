@@ -1,4 +1,4 @@
-import type { Viewport } from '@ridgeline/map';
+import type { Viewport } from 'ridgeline-map';
 import { airborneFeatures, defaultAirborneSettings, mountAirborneInspector } from './airborne';
 import type { AirborneSettings } from './airborne';
 import { element } from './dom';

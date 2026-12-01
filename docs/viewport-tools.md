@@ -1,12 +1,12 @@
 # Viewport tools
 
-Optional attachments preserve consumer-owned application state and retire with their viewport. Import from `@ridgeline/map`; import `@ridgeline/map/style.css` for UI.
+Optional attachments preserve consumer-owned application state and retire with their viewport. Import from `ridgeline-map`; import `ridgeline-map/style.css` for UI.
 
 ## Map controls and coordinates
 
 ```ts
 import { attachMapControls, formatCoordinate, parseCoordinate,
-  geographicDistance, geographicBearing, geographicDestination } from '@ridgeline/map';
+  geographicDistance, geographicBearing, geographicDestination } from 'ridgeline-map';
 
 const controls = attachMapControls(viewport, {
   coordinates: { format: 'dms', precision: 1 },
@@ -98,7 +98,7 @@ Default selection feedback preserves an already thick line; explicit highlight w
 Selected labels get placement priority over unselected labels. Collision suppression remains enabled, so selected labels can still be hidden when they collide with each other. Selection and deselection update placement without replacing consumer features.
 
 ```ts
-import { attachInteractions } from '@ridgeline/map';
+import { attachInteractions } from 'ridgeline-map';
 
 const interactions = attachInteractions(viewport, {
   additiveSelection: true,

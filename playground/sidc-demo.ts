@@ -1,6 +1,6 @@
 import { explainSidc, renderSymbol, searchSymbols } from 'sidc-kit';
 import type { ExplainSidcResult } from 'sidc-kit';
-import type { IconDefinition, MapFeature, Viewport } from '@ridgeline/map';
+import type { IconDefinition, MapFeature, Viewport } from 'ridgeline-map';
 import type { Sample } from './samples';
 
 const samples = [

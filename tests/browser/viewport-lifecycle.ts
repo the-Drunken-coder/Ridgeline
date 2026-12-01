@@ -1,7 +1,7 @@
-import { attachInteractions, createViewport, RidgelineError } from '@ridgeline/map';
-import type { CameraAttachment, MapFeature, Viewport } from '@ridgeline/map';
+import { attachInteractions, createViewport, RidgelineError } from 'ridgeline-map';
+import type { CameraAttachment, MapFeature, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
-import { attachEntities } from '@ridgeline/map/entities';
+import { attachEntities } from 'ridgeline-map/entities';
 import { materialGlb } from './model-material-fixtures';
 import { solidGlb } from './model-fixtures';
 import type { CustomLayerInterface, ImageSource } from 'maplibre-gl';

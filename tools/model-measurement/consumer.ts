@@ -1,11 +1,11 @@
-import { createViewport } from '@ridgeline/map';
-import { attachEntities } from '@ridgeline/map/entities';
+import { createViewport } from 'ridgeline-map';
+import { attachEntities } from 'ridgeline-map/entities';
 import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 setWorkerUrl(workerUrl);
-import type { MapFeature, Viewport } from '@ridgeline/map';
-import '@ridgeline/map/style.css';
+import type { MapFeature, Viewport } from 'ridgeline-map';
+import 'ridgeline-map/style.css';
 import { observeModels } from './observer';
 import { observeGpu } from './gpu';
 import { summarize, distribution } from './report';

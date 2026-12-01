@@ -1,5 +1,5 @@
-import { createViewport, attachDrawing, RidgelineError } from '@ridgeline/map';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import { createViewport, attachDrawing, RidgelineError } from 'ridgeline-map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import { addProtocol, removeProtocol } from 'maplibre-gl';
 import { style, point, check, pointer, browserKey, browserDrag } from './helpers';
 import type { BrowserCaseModule } from './context';

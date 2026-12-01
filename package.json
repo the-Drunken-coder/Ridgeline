@@ -1,10 +1,14 @@
 {
-  "name": "@ridgeline/map",
+  "name": "ridgeline-map",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "A small interactive map viewport for TypeScript applications.",
-  "files": ["dist", "README.md", "GLOSSARY.md", "docs/performance.md", "docs/viewport-tools.md", "docs/support.md", "docs/adr/*.md", "examples/starter/*.ts", "examples/starter/package.json", "examples/starter/tsconfig.json", "examples/starter/index.html", "examples/starter/pnpm-workspace.yaml", "examples/starter/README.md"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/the-Drunken-coder/Ridgeline.git" },
+  "homepage": "https://github.com/the-Drunken-coder/Ridgeline#readme",
+  "bugs": { "url": "https://github.com/the-Drunken-coder/Ridgeline/issues" },
+  "keywords": ["map", "maplibre", "maplibre-gl", "viewport", "geospatial", "typescript"],
+  "files": ["dist", "README.md", "LICENSE", "GLOSSARY.md", "docs/performance.md", "docs/viewport-tools.md", "docs/support.md", "docs/adr/*.md", "examples/starter/*.ts", "examples/starter/package.json", "examples/starter/tsconfig.json", "examples/starter/index.html", "examples/starter/pnpm-workspace.yaml", "examples/starter/README.md"],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/ridgeline.js" },
@@ -12,6 +16,7 @@
     "./style.css": "./dist/ridgeline.css"
   },
   "sideEffects": ["**/*.css"],
+  "publishConfig": { "access": "public" },
   "scripts": {
     "dev": "vite --config vite.playground.config.ts --host 127.0.0.1",
     "dev:controls": "pnpm --dir control-lab dev",
@@ -29,7 +34,8 @@
     "validate": "pnpm check && pnpm test && pnpm --dir control-lab typecheck && pnpm test:controls && pnpm test:browser && pnpm test:support && pnpm test:playground:browser && pnpm test:controls:browser && pnpm build:playground && pnpm build:controls && pnpm test:measurement",
     "measure": "node scripts/bundle-size.mjs",
     "measure:models": "node scripts/measure-models.mjs",
-    "test:measurement": "node scripts/test-measurement.mjs"
+    "test:measurement": "node scripts/test-measurement.mjs",
+    "prepublishOnly": "pnpm build"
   },
   "dependencies": { "maplibre-gl": "6.11.0", "@maplibre/maplibre-gl-style-spec": "26.4.4", "@types/geojson": "7946.0.16" },
   "devDependencies": {

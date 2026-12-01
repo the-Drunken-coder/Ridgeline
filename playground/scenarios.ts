@@ -1,5 +1,5 @@
-import { DEFAULT_ELEVATION } from '@ridgeline/map';
-import type { ModelAppearance, Viewport } from '@ridgeline/map';
+import { DEFAULT_ELEVATION } from 'ridgeline-map';
+import type { ModelAppearance, Viewport } from 'ridgeline-map';
 import { element } from './dom';
 import { drawingFeatures, mountDrawingDemo } from './drawing';
 import { mountModelExample } from './model-example';
