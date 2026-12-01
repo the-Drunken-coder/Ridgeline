@@ -29,6 +29,11 @@ for (const [scenario, count, terrain] of [
     try {
       await page.goto('/?scenario=moving');
       await expect(page.locator('#map-status')).toHaveText('Ready');
+      if (terrain === 'ready') {
+        // Keep base-map rendering out of the terrain release. Placement and coverage still sample the DEM.
+        await page.getByLabel('Terrain', { exact: true }).uncheck();
+        await page.getByLabel('Hillshade', { exact: true }).uncheck();
+      }
       const pause = page.getByRole('button', { name: 'Pause', exact: true });
       const measure = page.getByRole('button', { name: 'Measure 10s', exact: true });
       const output = page.locator('#measurement');
