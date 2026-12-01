@@ -1,4 +1,4 @@
-import type { Viewport } from '@ridgeline/map';
+import type { Viewport } from 'ridgeline-map';
 import type { BrowserCaseTitle } from './catalog';
 import type { until } from './helpers';
 

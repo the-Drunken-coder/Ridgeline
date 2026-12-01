@@ -1,4 +1,4 @@
-import type { Viewport } from '@ridgeline/map';
+import type { Viewport } from 'ridgeline-map';
 
 type Point = { x: number; y: number };
 export type PixelGeometry = {

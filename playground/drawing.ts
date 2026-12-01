@@ -2,13 +2,13 @@ import {
   attachDrawing,
   attachDrawingControls,
   shapeGeometry,
-} from "@ridgeline/map";
+} from "ridgeline-map";
 import type {
   DrawingChange,
   DrawingShape,
   MapFeature,
   Viewport,
-} from "@ridgeline/map";
+} from "ridgeline-map";
 import type { Sample } from "./samples";
 
 /** Example consumer owns accepted history; the drawing library only owns draft history. */

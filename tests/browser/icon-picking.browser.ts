@@ -1,5 +1,5 @@
-import { attachInteractions, createViewport } from '@ridgeline/map';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import { attachInteractions, createViewport } from 'ridgeline-map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import type { BrowserCaseModule } from './context';
 import { captureMapPixels, pixelToCss } from './browser-observation';
 import { createEntityViewport } from './entity-viewport';

@@ -1,4 +1,4 @@
-import type { MapFeature, ModelAppearance, Viewport } from '@ridgeline/map';
+import type { MapFeature, ModelAppearance, Viewport } from 'ridgeline-map';
 import type { Sample } from './samples';
 
 const catalog = [

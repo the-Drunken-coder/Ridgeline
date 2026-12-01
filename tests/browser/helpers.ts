@@ -1,4 +1,4 @@
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import type { StyleSpecification } from 'maplibre-gl';
 
 export const style = (color = '#e9efea'): StyleSpecification => ({ version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': color } }] });

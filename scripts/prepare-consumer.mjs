@@ -18,7 +18,7 @@ await writeFile(`${directory}/browser/gpu-vote.ts`, (await readFile('tests/brows
 await writeFile(`${directory}/package.json`, JSON.stringify({
   private: true, type: 'module',
   scripts: { build: 'tsc --noEmit && vite build', dev: 'vite --host 127.0.0.1 --port 5174' },
-  dependencies: { '@ridgeline/map': 'file:../ridgeline-map-0.1.0.tgz', 'maplibre-gl': '6.11.0' },
+  dependencies: { 'ridgeline-map': 'file:../ridgeline-map-0.1.0.tgz', 'maplibre-gl': '6.11.0' },
   devDependencies: { vite: '8.3.0', typescript: '7.0.2' },
 }, null, 2));
 await writeFile(`${directory}/tsconfig.json`, JSON.stringify({ compilerOptions: {

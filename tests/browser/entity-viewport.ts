@@ -1,6 +1,6 @@
-import { createViewport } from '@ridgeline/map';
-import { attachEntities } from '@ridgeline/map/entities';
-import type { Properties, ViewportOptions } from '@ridgeline/map';
+import { createViewport } from 'ridgeline-map';
+import { attachEntities } from 'ridgeline-map/entities';
+import type { Properties, ViewportOptions } from 'ridgeline-map';
 
 /**
  * createViewport, then attach models and GPU cameras, then upsert any initial features.

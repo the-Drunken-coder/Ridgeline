@@ -41,7 +41,7 @@ try {
     manifestSha256: sha256(await readFile(resolve(artifacts, 'assets/manifest.json'))), maplibre: pkg.dependencies['maplibre-gl'], node: process.version };
   await writeFile(resolve(consumer, 'public/provenance.json'), JSON.stringify(provenance, null, 2));
   await writeFile(resolve(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module', scripts: { build: 'tsc --noEmit && vite build' },
-    dependencies: { '@ridgeline/map': `file:../ridgeline-map-${pkg.version}.tgz`, 'maplibre-gl': pkg.dependencies['maplibre-gl'] },
+    dependencies: { 'ridgeline-map': `file:../ridgeline-map-${pkg.version}.tgz`, 'maplibre-gl': pkg.dependencies['maplibre-gl'] },
     devDependencies: { vite: pkg.devDependencies.vite, typescript: pkg.devDependencies.typescript } }, null, 2));
   await writeFile(resolve(consumer, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', lib: ['ES2022', 'DOM', 'DOM.Iterable'], module: 'ESNext', moduleResolution: 'Bundler', strict: true, noUncheckedIndexedAccess: true, skipLibCheck: true, types: ['vite/client'] }, include: ['consumer.ts'] }, null, 2));
   await writeFile(resolve(consumer, 'pnpm-workspace.yaml'), 'allowBuilds:\n  esbuild: true\n');

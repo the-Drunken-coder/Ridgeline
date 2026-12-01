@@ -1,10 +1,10 @@
 import { disposeAll } from './dispose';
-import { attachInteractions, attachMapControls, createViewport } from '@ridgeline/map';
-import type { MapFeature } from '@ridgeline/map';
+import { attachInteractions, attachMapControls, createViewport } from 'ridgeline-map';
+import type { MapFeature } from 'ridgeline-map';
 import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '@ridgeline/map/style.css';
+import 'ridgeline-map/style.css';
 import { mountDrawing } from './drawing';
 
 setWorkerUrl(workerUrl);

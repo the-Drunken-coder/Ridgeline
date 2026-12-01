@@ -1,6 +1,6 @@
-import { attachDrawing, attachDrawingControls, createViewport, shapeGeometry } from '@ridgeline/map';
+import { attachDrawing, attachDrawingControls, createViewport, shapeGeometry } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import { NavigationControl } from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import { captureMapPixels, pixelToCss, waitForVisible } from './browser-observation';

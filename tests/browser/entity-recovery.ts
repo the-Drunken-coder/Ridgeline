@@ -1,5 +1,5 @@
-import { RidgelineError } from '@ridgeline/map';
-import type { CameraAttachment, MapFeature, Viewport } from '@ridgeline/map';
+import { RidgelineError } from 'ridgeline-map';
+import type { CameraAttachment, MapFeature, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { style, point, check, pointer, pixelAt, untilPixel } from './helpers';
 import type { BrowserCaseModule } from './context';

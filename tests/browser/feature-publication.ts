@@ -1,5 +1,5 @@
-import { RidgelineError } from '@ridgeline/map';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import { RidgelineError } from 'ridgeline-map';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { GeoJSONSource, ErrorEvent as MapErrorEvent } from 'maplibre-gl';
 import { style, point, check, pointer } from './helpers';

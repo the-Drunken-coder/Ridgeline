@@ -1,6 +1,6 @@
-import { createViewport } from '@ridgeline/map';
-import { attachEntities } from '@ridgeline/map/entities';
-import type { MapFeature, Viewport } from '@ridgeline/map';
+import { createViewport } from 'ridgeline-map';
+import { attachEntities } from 'ridgeline-map/entities';
+import type { MapFeature, Viewport } from 'ridgeline-map';
 import type { GeoJSONSource } from 'maplibre-gl';
 import { observeModels } from './observer';
 const container = document.querySelector<HTMLDivElement>('#map')!;

@@ -30,7 +30,7 @@ Ridgeline is for developers building operator, command-and-control, public-safet
 
 The playground and Atlas are ordinary consumers: the library must work without their code, sample data or workflows, and the playground and control lab do not establish an operational Atlas operator interface. Verify package usability in a separate consuming application as well as the playground.
 
-The code is still moving to this shape. Entities already load from `@ridgeline/map/entities`, but drawing, interactions and controls still ship from the main entry, most packs still use private viewport internals, and core types and main-entry exports still include entity, model and drawing members. There is no public extension API, action request, or interpolation, trail or follow-camera pack yet. `pnpm measure` reports only the main entry, its CSS and the playground, and CI does not run it.
+The code is still moving to this shape. Entities already load from `ridgeline-map/entities`, but drawing, interactions and controls still ship from the main entry, most packs still use private viewport internals, and core types and main-entry exports still include entity, model and drawing members. There is no public extension API, action request, or interpolation, trail or follow-camera pack yet. `pnpm measure` reports only the main entry, its CSS and the playground, and CI does not run it.
 
 ## Run locally
 
@@ -61,7 +61,13 @@ pnpm measure
 
 `pnpm test` runs the fast library module tests. Control-lab type checking and state tests stay on `pnpm --dir control-lab typecheck` and `pnpm test:controls`. `pnpm validate` runs type checking, those library tests, the control-lab checks, the packaged consumer, support, playground and control-lab browser suites, both application builds, and model measurement verification. See [verification](#verification) for browser installation and the scope of each check.
 
-`pnpm build` produces the importable ESM library and declarations in `dist`. `pnpm build:playground` also builds the playground against those exports, without development source aliases. This package is private and has not been published to npm. Install a local tarball in another application:
+`pnpm build` produces the importable ESM library and declarations in `dist`. `pnpm build:playground` also builds the playground against those exports, without development source aliases. Install the published package from npm:
+
+```sh
+pnpm add ridgeline-map maplibre-gl@6.11.0
+```
+
+To test unreleased changes, install a local tarball in another application:
 
 ```sh
 pnpm build
@@ -81,11 +87,11 @@ The control lab uses simulated units and a fixed SVG street sample. It is an int
 ## First viewport in Vite
 
 ```ts
-import { createViewport, attachInteractions } from '@ridgeline/map';
+import { createViewport, attachInteractions } from 'ridgeline-map';
 import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '@ridgeline/map/style.css';
+import 'ridgeline-map/style.css';
 
 // Configure MapLibre's worker once before mounting maps.
 setWorkerUrl(workerUrl);
@@ -153,7 +159,7 @@ Register icons with `registerIcon(id, { image, pixelRatio, url? })`; `image` is 
 
 ## Airborne entities and attachments
 
-The **Single flying asset** scenario shows one moving aircraft with a four-sided camera overlay draped on terrain. **Airborne entities** provides a larger workload. The inspector controls altitude, direction, FOV, range, color, fill opacity, and outline. These features also require `attachEntities` from `@ridgeline/map/entities`. Consumers update the current position and pose through `upsert`; their application owns movement timing and interpolation.
+The **Single flying asset** scenario shows one moving aircraft with a four-sided camera overlay draped on terrain. **Airborne entities** provides a larger workload. The inspector controls altitude, direction, FOV, range, color, fill opacity, and outline. These features also require `attachEntities` from `ridgeline-map/entities`. Consumers update the current position and pose through `upsert`; their application owns movement timing and interpolation.
 
 ```ts
 viewport.upsert([{
@@ -190,11 +196,11 @@ Camera appearance supports `volumeOpacity`, `wireframe`, and `wireframeWidth`. T
 
 ### Shared models
 
-Models and GPU camera coverage are opt-in. Import `attachEntities` from `@ridgeline/map/entities` and call it after `createViewport` before registering models or upserting `entity` features. Fetching and palettes belong to the application:
+Models and GPU camera coverage are opt-in. Import `attachEntities` from `ridgeline-map/entities` and call it after `createViewport` before registering models or upserting `entity` features. Fetching and palettes belong to the application:
 
 ```ts
-import type { ModelAppearance } from '@ridgeline/map';
-import { attachEntities } from '@ridgeline/map/entities';
+import type { ModelAppearance } from 'ridgeline-map';
+import { attachEntities } from 'ridgeline-map/entities';
 
 const appearances = new Map<string, ModelAppearance>([
   ['vehicle-1', { mode: 'color', color: '#db7428' }],
@@ -403,12 +409,19 @@ Add `--headed` to the targeted browser command to watch the case run. See [measu
 
 The [consumer journey audit](https://github.com/the-Drunken-coder/Ridgeline/blob/cbef055b14fe218aa24611031c4ba1a9aa0ed540/docs/consumer-testing-audit.md) records the testing gaps reviewed for parallel CI. The [reliability regression inventory](https://github.com/the-Drunken-coder/Ridgeline/blob/cbef055b14fe218aa24611031c4ba1a9aa0ed540/docs/reliability-validation.md) maps the consumer audit to tests retained across the terrain and drawing integrations.
 
+## Releasing
+
+Releases publish `ridgeline-map` to npm from GitHub Actions through npm trusted publishing; no npm token is stored.
+
+1. Bump `version` in `package.json` on `main`, for example `0.2.0`.
+2. Publish a GitHub Release tagged `v0.2.0`. The [release workflow](https://github.com/the-Drunken-coder/Ridgeline/blob/main/.github/workflows/release.yml) checks the tag matches, runs `pnpm check`, `pnpm test` and the package inventory check, then publishes. A prerelease version such as `0.2.0-beta.1` publishes under the `next` tag.
+
 ## Drawing and editing
 
 `attachDrawing` adds ground drawing gestures and a temporary draft layer. `attachDrawingControls` optionally mounts the labeled tool rail and fixed inspector into containers supplied by the application. The playground's **Drawing & editing** scenario demonstrates both and consumer-owned undo/redo.
 
 ```ts
-import { attachDrawing, attachDrawingControls } from '@ridgeline/map';
+import { attachDrawing, attachDrawingControls } from 'ridgeline-map';
 
 const drawing = attachDrawing(viewport, {
   visualFeedback: true,

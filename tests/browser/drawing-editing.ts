@@ -1,6 +1,6 @@
-import { createViewport, attachDrawing, attachDrawingControls, shapeGeometry } from '@ridgeline/map';
+import { createViewport, attachDrawing, attachDrawingControls, shapeGeometry } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
-import type { MapFeature } from '@ridgeline/map';
+import type { MapFeature } from 'ridgeline-map';
 import { style, point, check, pointer, browserKey, browserClick, browserDrag } from './helpers';
 import type { BrowserCaseModule } from './context';
 

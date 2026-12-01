@@ -16,7 +16,7 @@ async function fixture(t) {
   }
   await writeFile(join(root, '.gitignore'), '.artifacts/\n');
   await writeFile(join(root, 'package.json'), JSON.stringify({
-    name: '@ridgeline/map', version: '0.1.0',
+    name: 'ridgeline-map', version: '0.1.0',
     dependencies: { 'maplibre-gl': 'fixture' }, devDependencies: { vite: 'fixture', typescript: 'fixture' },
   }));
   await writeFile(join(root, 'tools/model-measurement/consumer.ts'), '// fixture consumer\n');

@@ -1,5 +1,5 @@
-import { createViewport, attachDrawing, shapeGeometry, RidgelineError } from '@ridgeline/map';
-import type { MapFeature } from '@ridgeline/map';
+import { createViewport, attachDrawing, shapeGeometry, RidgelineError } from 'ridgeline-map';
+import type { MapFeature } from 'ridgeline-map';
 import { addProtocol, removeProtocol } from 'maplibre-gl';
 import type { CustomLayerInterface } from 'maplibre-gl';
 import { createEntityViewport } from './entity-viewport';

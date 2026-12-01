@@ -1,4 +1,4 @@
-import type { FeatureStyle, MapFeature, ModelAppearance } from '@ridgeline/map';
+import type { FeatureStyle, MapFeature, ModelAppearance } from 'ridgeline-map';
 
 export const variants = ['icons', 'original', 'normalized', '4x', '16x', 'materials'] as const;
 export const appearances = ['original', 'assigned', 'mixed'] as const;

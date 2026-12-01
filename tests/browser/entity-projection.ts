@@ -1,4 +1,4 @@
-import type { MapFeature } from '@ridgeline/map';
+import type { MapFeature } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import type { CustomRenderMethodInput } from 'maplibre-gl';
 import { style, point, check, pointer, pixelAt } from './helpers';

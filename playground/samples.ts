@@ -1,4 +1,4 @@
-import type { MapFeature, Viewport, IconDefinition } from '@ridgeline/map';
+import type { MapFeature, Viewport, IconDefinition } from 'ridgeline-map';
 
 export type Sample = { name: string; kind: string; color: string; icon?: string; label?: string; group?: number };
 export const groups = [

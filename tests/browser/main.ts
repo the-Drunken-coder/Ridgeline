@@ -1,7 +1,7 @@
 import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '@ridgeline/map/style.css';
+import 'ridgeline-map/style.css';
 import { browserCases } from './catalog';
 import { caseModules } from './case-modules';
 import type { BrowserCaseContext, BrowserViewport } from './context';

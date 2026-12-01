@@ -1,4 +1,4 @@
-import { RidgelineError } from '@ridgeline/map';
+import { RidgelineError } from 'ridgeline-map';
 import { style, point, check } from './helpers';
 import { withBaseViewport } from './base-viewport';
 import type { BrowserCaseModule } from './context';

@@ -1,5 +1,5 @@
-import { attachDrawing, attachDrawingControls, createViewport, shapeGeometry } from '@ridgeline/map';
-import type { DrawingDecision, DrawingEditor, DrawingOptions, DrawingShape, MapFeature, Properties, Viewport } from '@ridgeline/map';
+import { attachDrawing, attachDrawingControls, createViewport, shapeGeometry } from 'ridgeline-map';
+import type { DrawingDecision, DrawingEditor, DrawingOptions, DrawingShape, MapFeature, Properties, Viewport } from 'ridgeline-map';
 import { NavigationControl } from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import { captureMapPixels, pixelToCss, waitForVisible } from './browser-observation';

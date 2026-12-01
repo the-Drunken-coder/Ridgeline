@@ -1,5 +1,5 @@
-import { attachDrawing, attachInteractions, createViewport, RidgelineError, shapeGeometry } from '@ridgeline/map';
-import type { FeatureStyle, MapFeature, ScreenBounds, Viewport } from '@ridgeline/map';
+import { attachDrawing, attachInteractions, createViewport, RidgelineError, shapeGeometry } from 'ridgeline-map';
+import type { FeatureStyle, MapFeature, ScreenBounds, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { addProtocol, removeProtocol, GeoJSONSource } from 'maplibre-gl';
 import { groundModelGlb } from './model-placement-fixtures';

@@ -1,5 +1,5 @@
-import { attachInteractions, RidgelineError } from '@ridgeline/map';
-import type { MapFeature } from '@ridgeline/map';
+import { attachInteractions, RidgelineError } from 'ridgeline-map';
+import type { MapFeature } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { style, point, check, pointer, browserKey, browserClick } from './helpers';
 import { withBaseViewport } from './base-viewport';

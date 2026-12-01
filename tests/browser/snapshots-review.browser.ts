@@ -1,5 +1,5 @@
-import { createDrawingSession, createViewport, RidgelineError } from '@ridgeline/map';
-import type { DrawingChange, MapFeature, Properties, Viewport } from '@ridgeline/map';
+import { createDrawingSession, createViewport, RidgelineError } from 'ridgeline-map';
+import type { DrawingChange, MapFeature, Properties, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import type { StyleSpecification } from 'maplibre-gl';
 

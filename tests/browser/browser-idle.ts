@@ -1,4 +1,4 @@
-import type { Viewport } from '@ridgeline/map';
+import type { Viewport } from 'ridgeline-map';
 
 type Detail = Record<string, string | number | boolean>;
 type EvidenceContext = { revision: string; status: string; diffSha256: string; command: string[]; testCase: string };

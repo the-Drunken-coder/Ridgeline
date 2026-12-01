@@ -1,4 +1,4 @@
-import type { MapFeature, RidgelineError, Viewport } from '@ridgeline/map';
+import type { MapFeature, RidgelineError, Viewport } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { observeIdle } from './browser-idle';
 import { captureMapPixels, cssToPixel, waitForVisible } from './browser-observation';
