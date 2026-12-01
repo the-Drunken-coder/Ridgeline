@@ -32,7 +32,7 @@ async function fixture(t) {
   await writeFile(join(root, 'README.md'), '# Package\n[Guide](docs/guide.md#repeat-1)\n');
   const guide = '# Guide\n## Repeat\n## Repeat\n[Home](../README.md#package)\n';
   await writeFile(join(root, 'docs/guide.md'), guide);
-  const archive = join(root, '.artifacts/ridgeline-map-0.1.0.tgz');
+  const archive = join(root, '.artifacts/ridgeline-map.tgz');
   const packageDirectory = join(root, 'archive/package');
   await mkdir(join(packageDirectory, 'docs'), { recursive: true });
   await copyFile(join(root, 'package.json'), join(packageDirectory, 'package.json'));

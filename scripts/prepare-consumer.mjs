@@ -1,4 +1,5 @@
 import { mkdir, copyFile, writeFile, readFile, cp } from 'node:fs/promises';
+import { packageArchive } from './validate-consumer.mjs';
 
 // This separate Vite application deliberately has no alias to Ridgeline's source.
 const directory = '.artifacts/consumer';
@@ -11,14 +12,14 @@ await cp('examples/starter', `${directory}/starter`, { recursive: true, filter: 
 // package, TypeScript, and Vite configuration unchanged in a fresh installation.
 await cp('examples/starter', `${directory}/standalone/examples/starter`, { recursive: true, filter: source => !source.includes('node_modules') && !source.includes('/dist') && !source.endsWith('pnpm-lock.yaml') });
 await mkdir(`${directory}/standalone/.artifacts`, { recursive: true });
-await copyFile('.artifacts/ridgeline-map-0.1.0.tgz', `${directory}/standalone/.artifacts/ridgeline-map-0.1.0.tgz`);
+await copyFile(packageArchive, `${directory}/standalone/${packageArchive}`);
 // The focused GPU test compiles the production GLSL function directly.
 await copyFile('src/gpu-camera-shaders.ts', `${directory}/browser/gpu-camera-shaders.ts`);
 await writeFile(`${directory}/browser/gpu-vote.ts`, (await readFile('tests/browser/gpu-vote.ts', 'utf8')).replace('../../src/gpu-camera-shaders', './gpu-camera-shaders'));
 await writeFile(`${directory}/package.json`, JSON.stringify({
   private: true, type: 'module',
   scripts: { build: 'tsc --noEmit && vite build', dev: 'vite --host 127.0.0.1 --port 5174' },
-  dependencies: { 'ridgeline-map': 'file:../ridgeline-map-0.1.0.tgz', 'maplibre-gl': '6.11.0' },
+  dependencies: { 'ridgeline-map': 'file:../ridgeline-map.tgz', 'maplibre-gl': '6.11.0' },
   devDependencies: { vite: '8.3.0', typescript: '7.0.2' },
 }, null, 2));
 await writeFile(`${directory}/tsconfig.json`, JSON.stringify({ compilerOptions: {
