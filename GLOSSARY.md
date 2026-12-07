@@ -32,6 +32,10 @@ A geographic object with a stable identity and point, line, or polygon geometry.
 **Feature ID**:
 The stable identity by which a consumer and viewport refer to the same feature across updates. Its identity does not change when its name, appearance, or location changes.
 
+**Feature group**:
+A named set of **Features** within a **Viewport** that shares one appearance and **Display name** rule, chosen by the **Consumer**. Every **Feature ID** stays unique across the whole **Viewport**, whichever group holds it.
+_Avoid_: Layer, collection, store
+
 **Display name**:
 The human-readable name of a feature, used in hover information and picker choices. Different features can share a display name while retaining distinct feature IDs.
 
