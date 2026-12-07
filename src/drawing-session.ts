@@ -1,6 +1,7 @@
 import { validateFeature } from "./features";
 import { cloneSnapshot } from "./snapshot";
 import { RidgelineError } from "./errors";
+import { viewportAttachmentInternals } from "./viewport-attachments";
 import type { MapFeature, Properties, Viewport, ViewportEvents } from "./types";
 import type {
   DrawingChange,
@@ -654,8 +655,13 @@ export function createDrawingSession<P extends Properties>(
       }
       applying = true;
       try {
-        if (remove) host.remove([current.feature.id]);
-        else host.upsert([after]);
+        const map = current.before && "map" in host ? host.map : undefined;
+        const grouped = typeof map === "object" && map !== null
+          && viewportAttachmentInternals.get(map)?.applyGroupedDrawing(current.feature.id, remove ? undefined : after);
+        if (!grouped) {
+          if (remove) host.remove([current.feature.id]);
+          else host.upsert([after]);
+        }
       } finally {
         applying = false;
       }

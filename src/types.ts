@@ -160,13 +160,32 @@ export type ViewportOptions<P extends Properties> = Partial<MapConfiguration> & 
   container: HTMLElement;
   camera?: CameraOptions;
   features?: readonly MapFeature<P>[];
+  /** Display name rule for the default group. */
   name?: (feature: MapFeature<P>) => string;
+  /** Appearance rule for the default group. */
   style?: (feature: MapFeature<P>) => FeatureStyle;
   logger?: Logger;
   onError?: (error: RidgelineError) => void;
   initializationTimeoutMs?: number;
   elevationSampler?: ElevationSampler;
 };
+export type FeatureGroupOptions<P extends Properties = Properties> = {
+  style?: (feature: MapFeature<P>) => FeatureStyle;
+  name?: (feature: MapFeature<P>) => string;
+  /** Include features in pointer interactions and screen queries. Defaults to true. */
+  interactive?: boolean;
+};
+export interface FeatureGroup<P extends Properties = Properties> {
+  /** Replace the group's contents in a single data change. */
+  set(features: readonly MapFeature<P>[]): void;
+  upsert(features: readonly MapFeature<P>[]): void;
+  remove(ids: readonly string[]): void;
+  clear(): void;
+  getFeatures(): MapFeature<P>[];
+  refreshStyles(ids?: readonly string[]): void;
+  /** Remove this group and its features. Repeated destruction is safe. */
+  destroy(): void;
+}
 export type IconDefinition = {
   image: ImageData | HTMLImageElement | ImageBitmap;
   /** The same icon as a data/blob/http URL, for optional DOM interaction UI. */
@@ -181,6 +200,9 @@ export interface Viewport<P extends Properties = Properties> {
   /** Exclusively own feature interactions while leaving camera navigation available. */
   acquireInteraction(owner: string): () => void;
   getInteractionOwner(): string | null;
+  addGroup<Q extends P = P>(name: string, options?: FeatureGroupOptions<Q>): FeatureGroup<Q>;
+  /** Return null for the default group and undefined for an unknown feature. */
+  getGroupName(featureId: string): string | null | undefined;
   upsert(features: readonly MapFeature<P>[]): void;
   remove(ids: readonly string[]): void;
   clear(): void;

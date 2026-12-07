@@ -177,3 +177,44 @@ test('diagnostics retain causes and deduplicate logs by operation and source', (
   assert.equal(errors.length, 2); assert.equal(error.cause, cause);
   assert.doesNotThrow(() => createReporter(() => { throw new Error('Broken logger'); })(error));
 });
+
+test('replacing group contents reports additions, updates, and removals together', () => {
+  const store = new FeatureStore();
+  const group = store.addGroup('assets', {});
+  store.upsert([point('default')]);
+  store.upsert([point('moved'), point('retired'), point('same')], undefined, group);
+
+  const change = store.set(group, [point('moved', 'Updated'), point('same'), point('new')]);
+
+  assert.deepEqual(change, { changed: [point('moved', 'Updated'), point('new')], removed: ['retired'] });
+  assert.deepEqual(store.all(group), [point('moved', 'Updated'), point('same'), point('new')]);
+  assert.deepEqual(store.get('default'), point('default'));
+});
+
+test('a cross-group ID rejects an entire upsert or replacement', () => {
+  const store = new FeatureStore();
+  const assets = store.addGroup('assets', {});
+  const boundaries = store.addGroup('boundaries', {});
+  store.upsert([point('shared')], undefined, boundaries);
+  store.upsert([point('retained')], undefined, assets);
+  const batch = [point('new'), point('shared', 'Wrong owner')];
+
+  assert.throws(() => store.upsert(batch, undefined, assets), RidgelineError);
+  assert.throws(() => store.set(assets, batch), RidgelineError);
+  assert.throws(() => store.upsert(batch), RidgelineError);
+  assert.deepEqual(store.all(assets), [point('retained')]);
+  assert.deepEqual(store.all(boundaries), [point('shared')]);
+  assert.equal(store.get('new'), undefined);
+});
+
+test('default removals and clear leave named groups alone', () => {
+  const store = new FeatureStore();
+  const group = store.addGroup('assets', {});
+  store.upsert([point('a')], undefined, group);
+  store.upsert([point('b')]);
+
+  assert.deepEqual(store.remove(['a']), []);
+  assert.deepEqual(store.clear(), ['b']);
+  assert.deepEqual(store.all(), [point('a')]);
+  assert.deepEqual(store.all(group), [point('a')]);
+});

@@ -1,3 +1,4 @@
+import { featureGroupCases } from './feature-groups.browser';
 import { iconPickingCases } from './icon-picking.browser';
 import { snapshotReviewCases } from './snapshots-review.browser';
 import { renderingReviewCases } from './rendering-review.browser';
@@ -36,6 +37,7 @@ import { cameraCoverageCases } from './camera-coverage';
 import { gpuVoteCaseCases } from './gpu-vote-case';
 
 export const caseModules = [
+  featureGroupCases,
   iconPickingCases,
   snapshotReviewCases,
   renderingReviewCases,

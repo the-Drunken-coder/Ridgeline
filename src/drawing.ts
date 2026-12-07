@@ -183,7 +183,10 @@ export function attachDrawing<P extends Properties>(
             (id) => map.getLayer(id),
           ),
         })
-        .flatMap((f) => typeof f.properties._rl_feature_id === "string" ? [f.properties._rl_feature_id] : []),
+        .flatMap(feature => {
+          const id = attachmentInternals.interactiveNativeId(feature);
+          return id === undefined ? [] : [id];
+        }),
     );
     snapCandidateIds ??= new Set();
     for (const id of visible) snapCandidateIds.add(id);

@@ -1,6 +1,6 @@
 import type { Position } from 'geojson';
 import { RidgelineError } from './errors';
-import type { MapFeature, Properties } from './types';
+import type { FeatureGroupOptions, MapFeature, Properties } from './types';
 import { validateDrawingStyle } from './drawing-geometry';
 import { shapeGeometry, validateShape } from './drawing-shapes';
 import { validateEntity } from './entity-geometry';
@@ -60,24 +60,133 @@ export function validateFeature<P extends Properties>(feature: MapFeature<P>) {
   }
 }
 
+export type StoredGroup<P extends Properties> = {
+  name: string;
+  options: FeatureGroupOptions<P>;
+  ids: Set<string>;
+};
+
+// Plain data can be compared exactly. Treat other structured-clone values
+// and shared references as changed so updates retain their full semantics.
+function sameData(a: unknown, b: unknown, visited = new WeakSet<object>()): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const prototype = Object.getPrototypeOf(a);
+  if (prototype !== Object.getPrototypeOf(b) || (prototype !== Object.prototype && prototype !== Array.prototype)) return false;
+  if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
+  if (visited.has(a) || visited.has(b)) return false;
+  visited.add(a); visited.add(b);
+  const keys = Object.keys(a), other = Object.keys(b);
+  return keys.length === other.length && keys.every((key, i) => key === other[i]
+    && sameData(Reflect.get(a, key), Reflect.get(b, key), visited));
+}
+
 /** Own snapshots so later consumer mutations cannot silently change the viewport. */
 export class FeatureStore<P extends Properties> {
   private readonly features = new Map<string, MapFeature<P>>();
-  upsert(features: readonly MapFeature<P>[], validate?: (feature: MapFeature<P>) => void) {
+  private groups?: { byName: Map<string, StoredGroup<P>>; byId: Map<string, StoredGroup<P>> };
+
+  addGroup(name: string, options: FeatureGroupOptions<P>): StoredGroup<P> {
+    const groups = this.groups ??= { byName: new Map(), byId: new Map() };
+    if (groups.byName.has(name))
+      throw new RidgelineError('INVALID_CONFIGURATION', `Feature group "${name}" already exists.`, { operation: 'addGroup', recoverable: true });
+    const group = { name, options, ids: new Set<string>() };
+    groups.byName.set(name, group);
+    return group;
+  }
+
+  group(feature: string | MapFeature<P>) {
+    return this.groups?.byId.get(typeof feature === 'string' ? feature : feature.id);
+  }
+  hasGroup(group: StoredGroup<P>) { return this.groups?.byName.get(group.name) === group; }
+
+  assertGroup(group: StoredGroup<P>, operation: string) {
+    if (!this.hasGroup(group))
+      throw new RidgelineError('DESTROYED', `Feature group "${group.name}" has been destroyed.`, { operation, recoverable: false });
+  }
+
+  private batch(features: readonly MapFeature<P>[], validate?: (feature: MapFeature<P>) => void) {
     const batch = new Map<string, MapFeature<P>>();
     for (const feature of cloneSnapshot(features)) {
       validateFeature(feature);
       validate?.(feature);
       batch.set(feature.id, feature);
     }
+    return batch;
+  }
+
+  private checkOwnership(batch: ReadonlyMap<string, MapFeature<P>>, operation: string, group?: StoredGroup<P>) {
+    if (!this.groups) return;
+    if (group) this.assertGroup(group, operation);
+    for (const id of batch.keys()) {
+      if (this.features.has(id) && this.group(id) !== group)
+        throw new RidgelineError('INVALID_FEATURE', `Feature "${id}" already belongs to another group.`,
+          { operation, featureId: id, recoverable: true });
+    }
+  }
+
+  private write(batch: ReadonlyMap<string, MapFeature<P>>, group?: StoredGroup<P>) {
     for (const [id, feature] of batch) this.features.set(id, feature);
+    if (group) for (const id of batch.keys()) {
+      this.groups?.byId.set(id, group);
+      group.ids.add(id);
+    }
+  }
+
+  upsert(features: readonly MapFeature<P>[], validate?: (feature: MapFeature<P>) => void, group?: StoredGroup<P>) {
+    const batch = this.batch(features, validate);
+    this.checkOwnership(batch, group ? 'group.upsert' : 'upsert', group);
+    this.write(batch, group);
     return [...batch.values()];
   }
-  remove(ids: readonly string[]) {
-    return [...new Set(ids)].filter(id => this.features.delete(id));
+
+  set(group: StoredGroup<P>, features: readonly MapFeature<P>[], validate?: (feature: MapFeature<P>) => void) {
+    const batch = this.batch(features, validate);
+    this.checkOwnership(batch, 'group.set', group);
+    const removedIds = [...group.ids].filter(id => !batch.has(id));
+    for (const [id, feature] of batch) {
+      if (sameData(this.features.get(id), feature)) batch.delete(id);
+    }
+    const removed = this.remove(removedIds, group);
+    this.write(batch, group);
+    return { changed: [...batch.values()], removed };
   }
+
+  remove(ids: readonly string[], group?: StoredGroup<P>) {
+    if (!this.groups) return [...new Set(ids)].filter(id => this.features.delete(id));
+    const unique = new Set(ids);
+    if (group) this.assertGroup(group, 'group.remove');
+    return [...unique].filter(id => {
+      if (this.group(id) !== group || !this.features.delete(id)) return false;
+      this.groups?.byId.delete(id);
+      group?.ids.delete(id);
+      return true;
+    });
+  }
+
+  clear(group?: StoredGroup<P>) { return this.remove(group ? [...group.ids] : this.ids(), group); }
+
+  destroyGroup(group: StoredGroup<P>) {
+    const removed = this.clear(group);
+    this.groups?.byName.delete(group.name);
+    return removed;
+  }
+
+  dispose() {
+    this.features.clear();
+    for (const group of this.groups?.byName.values() ?? []) group.ids.clear();
+    this.groups?.byName.clear();
+    this.groups?.byId.clear();
+  }
+
   get(id: string) { const feature = this.features.get(id); return feature && cloneSnapshot(feature); }
-  all() { return cloneSnapshot([...this.features.values()]); }
+  all(group?: StoredGroup<P>) {
+    if (!group) return cloneSnapshot([...this.features.values()]);
+    return cloneSnapshot([...group.ids].flatMap(id => {
+      const feature = this.features.get(id);
+      return feature ? [feature] : [];
+    }));
+  }
   ids() { return [...this.features.keys()]; }
   has(id: string) { return this.features.has(id); }
 }

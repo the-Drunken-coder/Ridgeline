@@ -9,6 +9,7 @@ import { Map as GLMap, GPUInitializationError } from 'maplibre-gl';
 import type { ExpressionSpecification, LayerSpecification, MapMouseEvent, ErrorEvent as GLErrorEvent } from 'maplibre-gl';
 import { createReporter, RidgelineError } from './errors';
 import { FeatureStore } from './features';
+import type { StoredGroup } from './features';
 import { cloneSnapshot } from './snapshot';
 import { createFeaturePublication } from './feature-publication';
 import { FEATURE_SOURCE as SOURCE, mapLibreFeaturePublication, sourceFeatureId } from './maplibre-feature-publication';
@@ -19,7 +20,7 @@ import { createDetachedEntityRuntime } from './entity-runtime';
 import type { EntityRuntime } from './entity-runtime';
 import { viewportAttachmentInternals } from './viewport-attachments';
 import type { EntityRuntimeInstaller, ViewInvalidation } from './viewport-attachments';
-import type { FeatureQuery, FeatureStyle, IconDefinition, Interaction, MapConfiguration, MapFeature, Properties, ScreenBounds, Viewport, ViewportEvents, ViewportOptions } from './types';
+import type { FeatureGroup, FeatureGroupOptions, FeatureQuery, FeatureStyle, IconDefinition, Interaction, MapConfiguration, MapFeature, Properties, ScreenBounds, Viewport, ViewportEvents, ViewportOptions } from './types';
 
 const TERRAIN = 'rl:terrain';
 const SHADE = 'rl:hillshade';
@@ -189,13 +190,15 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     diagnostic(error);
   }
   function getName(feature: MapFeature<P>) {
-    const name = options.name?.(cloneSnapshot(feature)) ?? feature.properties.name;
+    const rules = store.group(feature)?.options ?? options;
+    const name = rules.name?.(cloneSnapshot(feature)) ?? feature.properties.name;
     return typeof name === 'string' && name.trim() ? name : feature.id;
   }
   function getStyle(feature: MapFeature<P>): FeatureStyle {
     // Consumer exceptions retain their callback classification. Invalid output
     // is a library validation failure with the feature and operation attached.
-    const raw = options.style ? options.style(cloneSnapshot(feature)) : {};
+    const rules = store.group(feature)?.options ?? options;
+    const raw = rules.style ? rules.style(cloneSnapshot(feature)) : {};
     try {
       const style = { ...featureStyle(raw), ...feature.drawing?.style };
       // Saved drawings own their dash choice, including an explicit solid line.
@@ -257,6 +260,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         _rl_id: sourceFeatureId(feature.id), _rl_feature_id: feature.id, ...(key ? { _rl_marker: key } : {}),
         _rl_icon: style.icon && icons.has(style.icon) ? `rl:icon:${style.icon}` : '',
         _rl_label: style.label ?? '',
+        ...(store.group(feature)?.options.interactive === false ? { _rl_noninteractive: true } : {}),
         _rl_hidden: !marker.visible, _rl_airborne: !marker.ground, _rl_height: marker.offset,
       },
     } };
@@ -409,9 +413,15 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       failReady(new RidgelineError('STYLE_FAILED', 'Unable to initialize Ridgeline map layers.', { operation: 'style', recoverable: readySettled }, cause));
     }
   }
-  function displayedNativeId(hit: ReturnType<typeof map.queryRenderedFeatures>[number]) {
+  function isInteractive(id: string) { return store.group(id)?.options.interactive !== false; }
+  type NativeHit = ReturnType<typeof map.queryRenderedFeatures>[number];
+  function interactiveNativeId(hit: NativeHit) {
     const id = hit.properties?._rl_feature_id;
-    if (typeof id !== 'string' || id === editingId || hit.properties?._rl_hidden === true) return undefined;
+    return typeof id === 'string' && hit.properties._rl_noninteractive !== true && isInteractive(id) ? id : undefined;
+  }
+  function displayedNativeId(hit: NativeHit) {
+    const id = interactiveNativeId(hit);
+    if (id === undefined || id === editingId || hit.properties._rl_hidden === true) return undefined;
     if (hit.layer.id === 'rl:labels' && !entityRuntime.acceptsLabelHit(id, hit.properties?._rl_label_stamp)) return undefined;
     const representation = entityRuntime.getState(id)?.representation;
     if ((hit.layer.id === pickLayer || hit.layer.id === 'rl:points' || hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') && (representation === 'model' || representation === 'withheld')) return undefined;
@@ -429,17 +439,19 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       const layers = layerIds.filter(id => map.getLayer(id));
       const nearby = map.queryRenderedFeatures([[x - tolerance, y - tolerance], [x + tolerance, y + tolerance]],
         { layers: map.getLayer(pickLayer) ? [...layers, pickLayer] : layers });
-      const hasMargin = nearby.some(hit => hit.layer.id === pickLayer);
+      const hasMargin = nearby.some(hit => hit.layer.id === pickLayer && interactiveNativeId(hit) !== undefined);
       const hits = hasMargin ? nearby.filter(hit => hit.layer.id !== pickLayer) : nearby;
       const margins = hasMargin ? map.queryRenderedFeatures([x, y], { layers: [pickLayer] }).filter(hit => displayedNativeId(hit) !== undefined) : [];
       const airborneMargins = entityRuntime.airborneTargets().filter(target => {
         const id = target.entityId, style = native.get(id)?.style;
-        if (id === editingId || style?.pickRadius === undefined || Math.hypot(x - target.x, y - target.y) > style.pickRadius) return false;
+        if (id === editingId || style?.pickRadius === undefined || !isInteractive(id)
+          || Math.hypot(x - target.x, y - target.y) > style.pickRadius) return false;
         return target.kind === 'circle' || nativeVisibility(style, selected.has(id), previewId === id).icon;
       }).sort((a, b) => a.depth - b.depth);
       const seen = new Set<string>();
       const seenAttachments = new Set<string>();
       const addEntityHits = (hits: ReturnType<EntityRuntime<P>['pickAbove']>) => { for (const hit of hits) {
+        if (!isInteractive(hit.entityId)) continue;
         const feature = store.get(hit.entityId);
         if (!feature) continue;
         if (!seen.has(feature.id)) { seen.add(feature.id); features.push(feature); }
@@ -462,13 +474,14 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         addEntityHits(entityRuntime.pickGround(x, y, padding));
       };
       const styledIcon = (hit: typeof hits[number]) => (hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons')
-        && (hit.properties._rl_circle_visible === false || hit.properties._rl_pick_radius !== undefined);
+        && (hit.properties._rl_circle_visible === false || hit.properties._rl_pick_radius !== undefined)
+        && interactiveNativeId(hit) !== undefined;
       if (margins.length || airborneMargins.length || hits.some(styledIcon)) {
         const textureHit = iconPaintTest(map, event.point, event.lngLat.lng);
         const painted = (hit: typeof hits[number], padding = 0) => {
-          const id = hit.properties._rl_feature_id;
+          const id = interactiveNativeId(hit);
           // The native icon shader discards symbols below this opacity.
-          return resolveNativeAppearance(native.get(id)?.style, selected.has(id), previewId === id).iconOpacity >= .1
+          return id !== undefined && resolveNativeAppearance(native.get(id)?.style, selected.has(id), previewId === id).iconOpacity >= .1
             && textureHit(hit, padding);
         };
         const direct = map.queryRenderedFeatures([x, y], { layers });
@@ -504,6 +517,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       ids.add(id);
     }
     for (const hit of entityRuntime.query(rectangle)) {
+      if (!isInteractive(hit.entityId)) continue;
       ids.add(hit.entityId);
       if ('attachmentId' in hit && typeof hit.attachmentId === 'string') {
         let values = attachmentIds.get(hit.entityId);
@@ -618,6 +632,94 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   const onLeave = () => { lastPointer = undefined; hovered = ''; hoverNotified.clear(); viewport.preview(null); };
   map.getCanvas().addEventListener('mouseleave', onLeave);
 
+  function publishChanges(changed: readonly MapFeature<P>[], acceptedRemovals?: readonly string[]) {
+    interactionRevision++;
+    entityRuntime.set(changed, acceptedRemovals);
+    if (destroyed) return;
+    // Entity callbacks can update or reintroduce an ID during preparation.
+    const current = changed.flatMap(feature => { const latest = store.get(feature.id); return latest ? [latest] : []; });
+    const removed = acceptedRemovals?.filter(id => !store.has(id)) ?? [];
+    publication.update(current, removed);
+    for (const id of removed) {
+      selected.delete(id);
+      if (editingId === id) editingId = null;
+      if (previewId === id) previewId = null;
+      if (prepared) map.removeFeatureState({ source: SOURCE, id: sourceFeatureId(id) });
+    }
+    if (removed.length) {
+      entityRuntime.invalidatePresentation();
+      for (const id of removed) { availableMarkers.delete(id); native.withdrawMarker(id); }
+      entityRuntime.selection([...selected]);
+      refreshLabelPriority();
+    }
+    emit('datachange', { ids: current.map(feature => feature.id), removed });
+    if (removed.includes(hovered)) refreshHover();
+  }
+
+  function upsertFeatures(features: readonly MapFeature<P>[], group?: StoredGroup<P>) {
+    const changed = store.upsert(features, validateModels, group);
+    entityRuntime.accepted(changed.length);
+    publishChanges(changed);
+  }
+
+  function refreshStyles(ids: readonly string[]) {
+    const features = [...new Set(ids)].flatMap(id => { const feature = store.get(id); return feature ? [feature] : []; });
+    entityRuntime.set(features);
+    if (destroyed) return;
+    // Style callbacks may replace data while entity preparation is running.
+    // Native publication must use the latest accepted inputs for each ID.
+    publication.update(features.flatMap(feature => { const current = store.get(feature.id); return current ? [current] : []; }));
+  }
+
+  function featureOperation<T>(operation: string, run: () => T): T {
+    try { return run(); }
+    catch (cause) {
+      const error = cause instanceof RidgelineError ? cause : new RidgelineError('INVALID_FEATURE',
+        'Feature data could not be copied.', { operation, recoverable: true }, cause);
+      diagnostic(error); throw error;
+    }
+  }
+
+  function addGroup<Q extends P = P>(name: string, groupOptions: FeatureGroupOptions<Q> = {}): FeatureGroup<Q> {
+    return featureOperation('addGroup', () => {
+      const rules = { ...groupOptions };
+      assertActive();
+      // Every write through this handle accepts Q, and the store protects
+      // ownership of those IDs before using the group's rules.
+      const group = store.addGroup(name, rules as FeatureGroupOptions<P>);
+      function run<T>(operation: string, action: () => T): T {
+        return featureOperation(operation, () => {
+          store.assertGroup(group, operation);
+          assertActive();
+          return action();
+        });
+      }
+      return {
+        set: features => run('group.set', () => {
+          const { changed, removed } = store.set(group, features, validateModels);
+          if (!changed.length && !removed.length) {
+            emit('datachange', { ids: [], removed });
+            return;
+          }
+          entityRuntime.accepted(changed.length);
+          publishChanges(changed, removed);
+        }),
+        upsert: features => run('group.upsert', () => upsertFeatures(features, group)),
+        remove: ids => run('group.remove', () => publishChanges([], store.remove(ids, group))),
+        clear: () => run('group.clear', () => publishChanges([], store.clear(group))),
+        getFeatures: () => run('group.getFeatures', () => store.all(group) as MapFeature<Q>[]),
+        refreshStyles: (ids = [...group.ids]) => run('group.refreshStyles', () => {
+          const matching = ids.filter(id => store.group(id) === group);
+          store.assertGroup(group, 'group.refreshStyles');
+          refreshStyles(matching);
+        }),
+        destroy() {
+          if (!destroyed && store.hasGroup(group)) publishChanges([], store.destroyGroup(group));
+        },
+      };
+    });
+  }
+
   const viewport: Viewport<P> = {
     ready, container: options.container, map,
     reportCallbackError(cause: unknown, operation: string, featureId?: string) {
@@ -641,37 +743,11 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         }
       };
     },
-    upsert(features) {
-      assertActive();
-      try {
-        const changed = store.upsert(features, validateModels);
-        entityRuntime.accepted(changed.length);
-        interactionRevision++;
-        entityRuntime.set(changed);
-        if (destroyed) return;
-        const current = changed.flatMap(feature => { const latest = store.get(feature.id); return latest ? [latest] : []; });
-        publication.update(current);
-        emit('datachange', { ids: current.map(feature => feature.id), removed: [] });
-      } catch (cause) {
-        const error = cause instanceof RidgelineError ? cause : new RidgelineError('INVALID_FEATURE', 'Feature data could not be copied.', { operation: 'upsert', recoverable: true }, cause);
-        diagnostic(error); throw error;
-      }
-    },
-    remove(ids) {
-      assertActive(); const accepted = store.remove(ids); interactionRevision++;
-      entityRuntime.set([], accepted);
-      if (destroyed) return;
-      const removed = accepted.filter(id => !store.has(id));
-      publication.update([], removed);
-      for (const id of removed) { selected.delete(id); if (editingId === id) editingId = null; if (previewId === id) previewId = null; if (prepared) map.removeFeatureState({ source: SOURCE, id: sourceFeatureId(id) }); }
-      if (removed.length) entityRuntime.invalidatePresentation();
-      for (const id of removed) { availableMarkers.delete(id); native.withdrawMarker(id); }
-      if (removed.length) entityRuntime.selection([...selected]);
-      if (removed.length) refreshLabelPriority();
-      emit('datachange', { ids: [], removed });
-      if (removed.includes(hovered)) refreshHover();
-    },
-    clear() { viewport.remove(store.ids()); },
+    addGroup,
+    getGroupName: id => store.group(id)?.name ?? (store.has(id) ? null : undefined),
+    upsert(features) { assertActive(); featureOperation('upsert', () => upsertFeatures(features)); },
+    remove(ids) { assertActive(); publishChanges([], store.remove(ids)); },
+    clear() { assertActive(); publishChanges([], store.clear()); },
     retryUpdates() {
       assertActive();
       entityRuntime.retry();
@@ -679,12 +755,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     },
     refreshStyles(ids = store.ids()) {
       assertActive();
-      const features = [...new Set(ids)].flatMap(id => { const feature = store.get(id); return feature ? [feature] : []; });
-      entityRuntime.set(features);
-      if (destroyed) return;
-      // Style callbacks may replace data while entity preparation is running.
-      // Native publication must use the latest accepted inputs for each ID.
-      publication.update(features.flatMap(feature => { const current = store.get(feature.id); return current ? [current] : []; }));
+      refreshStyles(ids);
     },
     getFeature: id => store.get(id), getFeatures: () => store.all(),
     queryFeatures(bounds) {
@@ -844,7 +915,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       if (nativeRenderDepth) removeAfterRender = true;
       else { const nativeFailure = removeMap(); failure ??= nativeFailure; }
       icons.clear(); selected.clear(); native.replace([]); availableMarkers.clear();
-      retire('destroy.features', () => store.remove(store.ids()));
+      retire('destroy.features', () => store.dispose());
       for (const set of Object.values(listeners)) set.clear();
       hoverNotified.clear();
       if (failure) throw failure;
@@ -852,6 +923,16 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   };
   viewportAttachmentInternals.set(map, {
     getDisplayedFeature: id => native.get(id)?.feature,
+    interactiveNativeId,
+    applyGroupedDrawing(id, feature) {
+      const group = store.group(id);
+      if (!group) return false;
+      assertActive();
+      // The session edits a snapshot read from this viewport and retains its properties.
+      if (feature) featureOperation('upsert', () => upsertFeatures([feature as MapFeature<P>], group));
+      else publishChanges([], store.remove([id], group));
+      return true;
+    },
     isQueryReady: () => prepared && !contextLost && !destroyed,
     dispatchClick,
     reportTargetError(cause) {

@@ -20,3 +20,9 @@ A viewport had one feature store with one `style` and one `name` function, so a 
 - **IDs scoped per group.** Rejected because selection, `getFeature`, `datachange` and every interaction would then need a group to identify a feature, which would break the existing API.
 - **Ordered groups, each with its own map layers.** Rejected for v1: it multiplies native layers and rendering cost, and no consumer needs it yet. Geometry-type layering already puts Atlas's operating-area outline under its assets.
 - **Make groups the pack extension API.** Rejected because one consumer's presentation needs should not shape the pack seam.
+
+## Implementation
+
+The feature store keeps a single ID index for accepted snapshots and allocates membership indexes when the first named group is created. A replacement validates its complete batch before committing additions, updates, and removals. Plain data that compares equal keeps its accepted snapshot. Other structured-clone values and shared references are treated as updates so the store preserves their semantics.
+
+Group changes use the existing feature publication and selection cleanup paths. Pointer queries consult accepted group membership and the native hit's interactivity flag so a retired outline cannot become pickable while its replacement is loading. Drawing edits resolve the saved feature's group before applying an accepted change.

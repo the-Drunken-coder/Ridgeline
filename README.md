@@ -12,6 +12,7 @@ A tactical mapping toolkit for TypeScript, built on MapLibre GL JS. It has a low
 ## Other map features
 
 - [GeoJSON points, lines, and polygons](#features-and-updates) with configurable icons, labels, dash patterns, and selection/hover appearance.
+- [Feature groups](#feature-groups) with their own appearance, display names, and pointer behavior.
 - [Optional multi-selection](#interaction-and-application-ui) through Shift-click and Alt-drag, plus [standard controls and coordinate helpers](#map-controls-and-coordinates).
 - [Live feature updates](#features-and-updates) batched per animation frame, with incremental additions, changes, and removals.
 - [Flat and globe projections, 3D terrain, and configurable hillshade](#maps-terrain-and-network-access). Swap basemaps or elevation providers while retaining features and selection.
@@ -129,12 +130,12 @@ Give the container an explicit height and `position: relative`. This is a browse
 
 | Operation | Contract |
 | --- | --- |
-| `upsert(features)` | Validate and copy the entire batch, then replace geometry, properties, and entity data for each ID. Last duplicate in a batch wins. |
-| `remove(ids)` / `clear()` | Remove features and their selection highlights. Unknown IDs are harmless. |
+| `upsert(features)` | Validate and copy the entire batch, then replace geometry, properties, and entity data for each ID in the default group. Last duplicate in a batch wins. |
+| `remove(ids)` / `clear()` | Remove features and their selection highlights from the default group. These calls ignore unknown IDs and IDs in other groups. |
 | `retryUpdates()` | Retry failed incremental changes once using the latest stored data, including pending removals. |
 | `refreshStyles(ids?)` | Re-evaluate appearance from current stored features, for all IDs or a supplied subset, without replacing data or emitting `datachange`. Unknown IDs are ignored. |
 | `getFeature(id)` / `getFeatures()` | Return snapshots, not mutable internal objects. |
-| `queryFeatures([{ x, y }, { x, y }])` | Return `{ features, attachments }` intersecting a rectangle in canvas CSS pixels, using displayed representations. |
+| `queryFeatures([{ x, y }, { x, y }])` | Return interactive `{ features, attachments }` intersecting a rectangle in canvas CSS pixels, using displayed representations. |
 | `setSelection(ids)` | Show the application's chosen IDs. Unknown IDs are ignored. |
 | `setCamera(camera, { duration })` | Move immediately unless an animation duration is explicitly supplied. |
 | `fitBounds(bounds, { duration, padding })` | Frame coordinates, with 48 px padding by default. |
@@ -156,6 +157,40 @@ The `name` accessor defaults to `properties.name`, then the ID. The `style` acce
 For an icon-only point, return `{ icon: 'station', circleVisible: false, pickRadius: 20 }` from the style accessor. The 20 CSS pixel target follows the feature position even for an anchored or airborne icon. Visible artwork remains pickable beyond the radius. Artwork directly under the pointer takes priority over another point’s invisible margin, including through transparent corners. Rectangle selection ignores that margin. If the circle is hidden, a missing or zero-opacity icon contributes no extra target. Models retain their own picking behavior.
 
 Register icons with `registerIcon(id, { image, pixelRatio, url? })`; `image` is decoded `ImageData`, `ImageBitmap`, or an image element. Ridgeline does not fetch application icons. An optional URL lets DOM UI reuse the same picture. Registration replaces an existing icon ID. Keep the application's registered icon set bounded; unregistering individual icons is deferred.
+
+### Feature groups
+
+`viewport.addGroup(name, options?)` creates a named group. Each group can specify its own `style` and `name` callbacks. Without callbacks, the group uses Ridgeline's default appearance and reads the display name from `properties.name` or the feature ID. The callbacks passed to `createViewport` apply to the default group.
+
+```ts
+const outline = viewport.addGroup('operating-area', {
+	interactive: false,
+	style: () => ({ color: '#3b82f6', lineWidth: 2 }),
+});
+
+outline.set([{
+	type: 'Feature', id: 'area-boundary',
+	properties: {},
+	geometry: { type: 'LineString', coordinates: [[6.8, 45.9], [6.9, 45.9], [6.9, 46], [6.8, 45.9]] },
+}]);
+```
+
+`addGroup<Q>()` returns `FeatureGroup<Q>`, where `Q` is the group's feature property type. For a viewport with several property types, use their union as the viewport property type. Import `FeatureGroup` and `FeatureGroupOptions` from `ridgeline-map`.
+
+| Group operation | Contract |
+| --- | --- |
+| `set(features)` | Replace the group's contents and emit one `datachange` with the changed and removed IDs. |
+| `upsert(features)` | Add or update features in the group. |
+| `remove(ids)` / `clear()` | Remove matching features or empty the group. |
+| `getFeatures()` | Read detached snapshots of the group's features. |
+| `refreshStyles(ids?)` | Re-evaluate the group's appearance for all its features or a supplied subset. |
+| `destroy()` | Remove the group and its features. Repeated calls are safe. |
+
+IDs are unique across the viewport. A duplicate group name, a cross-group ID conflict, or using a destroyed handle for an operation other than `destroy()` raises `RidgelineError` without applying the call. `viewport.getGroupName(id)` returns the group name, `null` for a feature in the default group, or `undefined` for an unknown feature. Viewport lookups and `refreshStyles` span all groups.
+
+Groups are interactive by default. With `interactive: false`, features draw normally and stay out of pointer results, the picker, and screen queries, including rectangle selection. You can still highlight them with `viewport.setSelection(ids)`. Removing features clears their selection and preview. Groups retain their contents through basemap, projection, and WebGL context changes.
+
+Groups accept drawing and entity features. A saved drawing's style takes precedence over the group style. Editing a saved drawing keeps it in its group.
 
 ## Airborne entities and attachments
 
