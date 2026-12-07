@@ -218,3 +218,21 @@ test('default removals and clear leave named groups alone', () => {
   assert.deepEqual(store.all(), [point('a')]);
   assert.deepEqual(store.all(group), [point('a')]);
 });
+
+test('group replacement preserves changes to shared references across features', () => {
+  const store = new FeatureStore();
+  const group = store.addGroup('assets', {});
+  const feature = (id: string, status: { ready: boolean }): MapFeature => ({
+    ...point(id), properties: { status },
+  });
+
+  store.upsert([feature('a', { ready: true }), feature('b', { ready: true })], undefined, group);
+  const shared = { ready: true };
+  store.set(group, [feature('a', shared), feature('b', shared)]);
+  const [linkedA, linkedB] = store.all(group);
+  assert.equal(linkedA?.properties.status, linkedB?.properties.status);
+
+  store.set(group, [feature('a', { ready: true }), feature('b', { ready: true })]);
+  const [separateA, separateB] = store.all(group);
+  assert.notEqual(separateA?.properties.status, separateB?.properties.status);
+});

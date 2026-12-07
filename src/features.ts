@@ -66,19 +66,29 @@ export type StoredGroup<P extends Properties> = {
   ids: Set<string>;
 };
 
-// Plain data can be compared exactly. Treat other structured-clone values
-// and shared references as changed so updates retain their full semantics.
-function sameData(a: unknown, b: unknown, visited = new WeakSet<object>()): boolean {
+function isIndependentPlainData(values: Iterable<unknown>): boolean {
+  const seen = new WeakSet<object>();
+  function visit(value: unknown): boolean {
+    if (!value || typeof value !== 'object') return true;
+    const prototype = Object.getPrototypeOf(value);
+    if ((prototype !== Object.prototype && prototype !== Array.prototype) || seen.has(value)) return false;
+    seen.add(value);
+    return Object.keys(value).every(key => visit(Reflect.get(value, key)));
+  }
+  for (const value of values) {
+    if (!visit(value)) return false;
+  }
+  return true;
+}
+
+function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
-  const prototype = Object.getPrototypeOf(a);
-  if (prototype !== Object.getPrototypeOf(b) || (prototype !== Object.prototype && prototype !== Array.prototype)) return false;
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
   if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
-  if (visited.has(a) || visited.has(b)) return false;
-  visited.add(a); visited.add(b);
   const keys = Object.keys(a), other = Object.keys(b);
   return keys.length === other.length && keys.every((key, i) => key === other[i]
-    && sameData(Reflect.get(a, key), Reflect.get(b, key), visited));
+    && sameData(Reflect.get(a, key), Reflect.get(b, key)));
 }
 
 /** Own snapshots so later consumer mutations cannot silently change the viewport. */
@@ -143,9 +153,14 @@ export class FeatureStore<P extends Properties> {
   set(group: StoredGroup<P>, features: readonly MapFeature<P>[], validate?: (feature: MapFeature<P>) => void) {
     const batch = this.batch(features, validate);
     this.checkOwnership(batch, 'group.set', group);
-    const removedIds = [...group.ids].filter(id => !batch.has(id));
-    for (const [id, feature] of batch) {
-      if (sameData(this.features.get(id), feature)) batch.delete(id);
+    const previousIds = [...group.ids];
+    const removedIds = previousIds.filter(id => !batch.has(id));
+    // Reusing one snapshot from a shared graph could break aliases across IDs.
+    if (batch.size && previousIds.length && isIndependentPlainData(batch.values())
+      && isIndependentPlainData(previousIds.map(id => this.features.get(id)))) {
+      for (const [id, feature] of batch) {
+        if (sameData(this.features.get(id), feature)) batch.delete(id);
+      }
     }
     const removed = this.remove(removedIds, group);
     this.write(batch, group);
