@@ -190,14 +190,14 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     diagnostic(error);
   }
   function getName(feature: MapFeature<P>) {
-    const rules = store.group(feature)?.options ?? options;
+    const rules = store.group(feature.id)?.options ?? options;
     const name = rules.name?.(cloneSnapshot(feature)) ?? feature.properties.name;
     return typeof name === 'string' && name.trim() ? name : feature.id;
   }
   function getStyle(feature: MapFeature<P>): FeatureStyle {
     // Consumer exceptions retain their callback classification. Invalid output
     // is a library validation failure with the feature and operation attached.
-    const rules = store.group(feature)?.options ?? options;
+    const rules = store.group(feature.id)?.options ?? options;
     const raw = rules.style ? rules.style(cloneSnapshot(feature)) : {};
     try {
       const style = { ...featureStyle(raw), ...feature.drawing?.style };
@@ -260,7 +260,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         _rl_id: sourceFeatureId(feature.id), _rl_feature_id: feature.id, ...(key ? { _rl_marker: key } : {}),
         _rl_icon: style.icon && icons.has(style.icon) ? `rl:icon:${style.icon}` : '',
         _rl_label: style.label ?? '',
-        ...(store.group(feature)?.options.interactive === false ? { _rl_noninteractive: true } : {}),
+        ...(!isInteractive(feature.id) ? { _rl_noninteractive: true } : {}),
         _rl_hidden: !marker.visible, _rl_airborne: !marker.ground, _rl_height: marker.offset,
       },
     } };

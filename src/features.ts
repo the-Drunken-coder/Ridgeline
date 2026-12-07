@@ -86,7 +86,8 @@ function sameData(a: unknown, b: unknown): boolean {
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
   if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
   if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
-  const keys = Object.keys(a), other = Object.keys(b);
+  const keys = Object.keys(a);
+  const other = Object.keys(b);
   return keys.length === other.length && keys.every((key, i) => key === other[i]
     && sameData(Reflect.get(a, key), Reflect.get(b, key)));
 }
@@ -105,9 +106,7 @@ export class FeatureStore<P extends Properties> {
     return group;
   }
 
-  group(feature: string | MapFeature<P>) {
-    return this.groups?.byId.get(typeof feature === 'string' ? feature : feature.id);
-  }
+  group(id: string) { return this.groups?.byId.get(id); }
   hasGroup(group: StoredGroup<P>) { return this.groups?.byName.get(group.name) === group; }
 
   assertGroup(group: StoredGroup<P>, operation: string) {
@@ -137,8 +136,10 @@ export class FeatureStore<P extends Properties> {
 
   private write(batch: ReadonlyMap<string, MapFeature<P>>, group?: StoredGroup<P>) {
     for (const [id, feature] of batch) this.features.set(id, feature);
-    if (group) for (const id of batch.keys()) {
-      this.groups?.byId.set(id, group);
+    if (!group) return;
+    const membership = this.groups?.byId;
+    for (const id of batch.keys()) {
+      membership?.set(id, group);
       group.ids.add(id);
     }
   }
@@ -167,19 +168,20 @@ export class FeatureStore<P extends Properties> {
     return { changed: [...batch.values()], removed };
   }
 
-  remove(ids: readonly string[], group?: StoredGroup<P>) {
-    if (!this.groups) return [...new Set(ids)].filter(id => this.features.delete(id));
+  remove(ids: Iterable<string>, group?: StoredGroup<P>) {
+    const membership = this.groups?.byId;
+    if (!membership) return [...new Set(ids)].filter(id => this.features.delete(id));
     const unique = new Set(ids);
     if (group) this.assertGroup(group, 'group.remove');
     return [...unique].filter(id => {
-      if (this.group(id) !== group || !this.features.delete(id)) return false;
-      this.groups?.byId.delete(id);
+      if (membership.get(id) !== group || !this.features.delete(id)) return false;
+      membership.delete(id);
       group?.ids.delete(id);
       return true;
     });
   }
 
-  clear(group?: StoredGroup<P>) { return this.remove(group ? [...group.ids] : this.ids(), group); }
+  clear(group?: StoredGroup<P>) { return this.remove(group?.ids ?? this.features.keys(), group); }
 
   destroyGroup(group: StoredGroup<P>) {
     const removed = this.clear(group);
@@ -189,9 +191,11 @@ export class FeatureStore<P extends Properties> {
 
   dispose() {
     this.features.clear();
-    for (const group of this.groups?.byName.values() ?? []) group.ids.clear();
-    this.groups?.byName.clear();
-    this.groups?.byId.clear();
+    const groups = this.groups;
+    if (!groups) return;
+    for (const group of groups.byName.values()) group.ids.clear();
+    groups.byName.clear();
+    groups.byId.clear();
   }
 
   get(id: string) { const feature = this.features.get(id); return feature && cloneSnapshot(feature); }
