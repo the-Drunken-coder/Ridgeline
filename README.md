@@ -190,7 +190,7 @@ IDs are unique across the viewport. A duplicate group name, a cross-group ID con
 
 Groups are interactive by default. With `interactive: false`, features draw normally and stay out of pointer results, the picker, and screen queries, including rectangle selection. You can still highlight them with `viewport.setSelection(ids)`. Removing features clears their selection and preview. Groups retain their contents through basemap, projection, and WebGL context changes.
 
-Groups accept drawing and entity features. A saved drawing's style takes precedence over the group style. Editing a saved drawing keeps it in its group.
+Groups accept drawing and entity features. A saved drawing's style takes precedence over the group style. Editing a saved drawing through its viewport keeps it in its group. A map-free drawing host supplies its own `upsert` and `remove` methods and uses those methods to write to the owning group.
 
 ## Airborne entities and attachments
 

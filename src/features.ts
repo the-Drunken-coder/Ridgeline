@@ -66,25 +66,50 @@ export type StoredGroup<P extends Properties> = {
   ids: Set<string>;
 };
 
-function isIndependentPlainData(values: Iterable<unknown>): boolean {
-  const seen = new WeakSet<object>();
-  function visit(value: unknown): boolean {
-    if (!value || typeof value !== 'object') return true;
+function incomparableFeatures(features: Iterable<MapFeature>): Set<string> {
+  const owners = new WeakMap<object, string>();
+  const incomparable = new Set<string>();
+  function visit(id: string, value: unknown) {
+    if (!value || typeof value !== 'object') return;
+    const owner = owners.get(value);
+    if (owner !== undefined) {
+      // Comparing features independently cannot establish whether shared references changed.
+      incomparable.add(owner);
+      incomparable.add(id);
+      return;
+    }
+    owners.set(value, id);
     const prototype = Object.getPrototypeOf(value);
-    if ((prototype !== Object.prototype && prototype !== Array.prototype) || seen.has(value)) return false;
-    seen.add(value);
-    return Object.keys(value).every(key => visit(Reflect.get(value, key)));
+    if (prototype === Date.prototype) return;
+    if (prototype === Object.prototype || prototype === Array.prototype) {
+      for (const key of Object.keys(value)) visit(id, Reflect.get(value, key));
+      return;
+    }
+    incomparable.add(id);
+    // Structured values can also hold references shared with another feature.
+    if (value instanceof Map) {
+      for (const [key, entry] of value) { visit(id, key); visit(id, entry); }
+    } else if (value instanceof Set) {
+      for (const entry of value) visit(id, entry);
+    } else if (ArrayBuffer.isView(value) || (typeof WebAssembly !== 'undefined' && value instanceof WebAssembly.Memory)) {
+      visit(id, value.buffer);
+    } else if (typeof ImageData !== 'undefined' && value instanceof ImageData) {
+      visit(id, value.data);
+    } else {
+      for (const descriptor of Object.values(Object.getOwnPropertyDescriptors(value))) {
+        if ('value' in descriptor) visit(id, descriptor.value);
+      }
+    }
   }
-  for (const value of values) {
-    if (!visit(value)) return false;
-  }
-  return true;
+  for (const feature of features) visit(feature.id, feature);
+  return incomparable;
 }
 
 function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
   if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  if (a instanceof Date && b instanceof Date) return Object.is(a.getTime(), b.getTime());
   if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
   const keys = Object.keys(a);
   const other = Object.keys(b);
@@ -154,13 +179,15 @@ export class FeatureStore<P extends Properties> {
   set(group: StoredGroup<P>, features: readonly MapFeature<P>[], validate?: (feature: MapFeature<P>) => void) {
     const batch = this.batch(features, validate);
     this.checkOwnership(batch, 'group.set', group);
-    const previousIds = [...group.ids];
-    const removedIds = previousIds.filter(id => !batch.has(id));
-    // Reusing one snapshot from a shared graph could break aliases across IDs.
-    if (batch.size && previousIds.length && isIndependentPlainData(batch.values())
-      && isIndependentPlainData(previousIds.map(id => this.features.get(id)))) {
+    const removedIds = [...group.ids].filter(id => !batch.has(id));
+    if (batch.size && group.ids.size) {
+      const before = incomparableFeatures([...group.ids].flatMap(id => {
+        const feature = this.features.get(id);
+        return feature ? [feature] : [];
+      }));
+      const after = incomparableFeatures(batch.values());
       for (const [id, feature] of batch) {
-        if (sameData(this.features.get(id), feature)) batch.delete(id);
+        if (!before.has(id) && !after.has(id) && sameData(this.features.get(id), feature)) batch.delete(id);
       }
     }
     const removed = this.remove(removedIds, group);
@@ -207,5 +234,8 @@ export class FeatureStore<P extends Properties> {
     }));
   }
   ids() { return [...this.features.keys()]; }
+  groupIds(group: StoredGroup<P>, ids?: readonly string[]) {
+    return ids === undefined ? [...group.ids] : ids.filter(id => group.ids.has(id));
+  }
   has(id: string) { return this.features.has(id); }
 }

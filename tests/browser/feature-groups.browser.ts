@@ -1,7 +1,13 @@
-import { attachInteractions, createDrawingSession, createViewport, RidgelineError } from 'ridgeline-map';
+import { attachDrawing, attachInteractions, createDrawingSession, createViewport, RidgelineError } from 'ridgeline-map';
 import type { FeatureGroup, FeatureGroupOptions, MapFeature, Properties, Viewport, ViewportEvents } from 'ridgeline-map';
 import { captureMapPixels, cssToPixel, waitForVisible } from './browser-observation';
 import type { BrowserCaseModule } from './context';
+import { createEntityViewport } from './entity-viewport';
+
+type Road = { lanes: number };
+type Stop = { stopId: string };
+type AssertFalse<T extends false> = T;
+type GroupCannotWiden = AssertFalse<FeatureGroup<Road> extends FeatureGroup<Road | Stop> ? true : false>;
 
 const basemap = {
   version: 8 as const, sources: {},
@@ -12,19 +18,24 @@ function check(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
 }
 
-async function waitForOutlineColor(viewport: Viewport, color: string) {
+async function waitForColor(viewport: Viewport, color: string, coordinate: [number, number] = [.2, 0]) {
   await waitForVisible(async timeout => {
     const pixels = await captureMapPixels(viewport, timeout);
-    const { x, y } = cssToPixel(pixels, viewport.map.project([.2, 0]));
+    const { x, y } = cssToPixel(pixels, viewport.map.project(coordinate));
     const offset = (y * pixels.width + x) * 4;
     return pixels.bytes.slice(offset, offset + 3).join(',');
-  }, actual => actual === color, { timeout: 8000, description: `outline pixel ${color}` });
+  }, actual => actual === color, { timeout: 8000, description: `pixel ${color} at ${coordinate}` });
 }
 
 const vehicle: MapFeature = { type: 'Feature', id: 'vehicle', properties: {},
   geometry: { type: 'Point', coordinates: [0, 0] } };
 const outline: MapFeature = { type: 'Feature', id: 'outline', properties: {},
   geometry: { type: 'LineString', coordinates: [[-.4, 0], [.4, 0]] } };
+const savedOutline: MapFeature = { ...outline, drawing: { version: 1, shape: { kind: 'line', vertices: [[-.4, 0], [.4, 0]] },
+  style: { color: '#0000ff', fillColor: '#000000', lineWidth: 8, fillOpacity: 0, dashed: false, label: '' } } };
+const drawingOptions = {
+  createFeature: () => ({ id: 'new-drawing', properties: {} }), submit: () => ({ accepted: true as const }),
+};
 
 export const featureGroupCases = {
   'Feature groups render with their own appearance and display names': async ({ container, own }) => {
@@ -83,7 +94,7 @@ export const featureGroupCases = {
     try {
       check(drawingPointer && browserDrag && browserKeyDown && browserKeyUp, 'Native pointer bridge unavailable');
       await viewport.ready;
-      await waitForOutlineColor(viewport, '0,0,255');
+      await waitForColor(viewport, '0,0,255');
       const center = viewport.map.project([0, 0]), onLine = viewport.map.project([.2, 0]);
       const bounds = [{ x: center.x - 20, y: center.y - 20 }, { x: onLine.x + 10, y: center.y + 20 }] as const;
       await until(() => viewport.queryFeatures(bounds).features.some(feature => feature.id === 'vehicle'), 'vehicle query readiness');
@@ -115,19 +126,50 @@ export const featureGroupCases = {
         'Box selection should request the vehicle only');
 
       viewport.setSelection(['vehicle', 'outline']);
-      await waitForOutlineColor(viewport, '0,255,0');
+      await waitForColor(viewport, '0,255,0');
       const nextBasemap = { ...basemap, layers: [{ ...basemap.layers[0]!, id: 'replacement',
         paint: { 'background-color': '#eeeeee' } }] };
       const styleLoaded = viewport.map.once('style.load');
       viewport.configure({ basemap: nextBasemap });
       await styleLoaded;
-      await waitForOutlineColor(viewport, '0,255,0');
+      await waitForColor(viewport, '0,255,0');
       boundaries.destroy();
       boundaries.destroy();
       check(viewport.getSelection().join() === 'vehicle' && viewport.getGroupName('outline') === undefined,
         'Destroy should remove the outline and its selection');
-      await waitForOutlineColor(viewport, '238,238,238');
+      await waitForColor(viewport, '238,238,238');
     } finally { interactions.destroy(); }
+  },
+  'An open picker drops a choice moved into a non-interactive group': async ({ container, own, until }) => {
+    const viewport = own(createViewport({ container, basemap, camera: { center: [0, 0], zoom: 8 } }));
+    const assets = viewport.addGroup('assets');
+    const overlays = viewport.addGroup('overlays', { interactive: false, name: () => 'Overlay only' });
+    const original = { ...vehicle, id: 'retiring', properties: { name: 'Original choice' } };
+    assets.upsert([vehicle, original]);
+    const ui = attachInteractions(viewport, { hover: false });
+    const requests: string[][] = [];
+    viewport.on('selectionrequest', event => requests.push(event.ids));
+    try {
+      await viewport.ready;
+      const { drawingPointer, browserKey } = window;
+      check(drawingPointer && browserKey, 'Native input bridge unavailable');
+      const { x, y } = viewport.map.project([0, 0]);
+      await until(() => viewport.queryFeatures([{ x: x - 8, y: y - 8 }, { x: x + 8, y: y + 8 }])
+        .features.length === 2, 'both picker candidates rendered');
+      await drawingPointer('click', x, y);
+      const choice = container.querySelector<HTMLButtonElement>('.rl-picker [data-feature-id="retiring"]');
+      check(choice?.textContent === 'Original choice', 'The original interactive choice should be present');
+      choice.focus();
+      assets.remove(['retiring']);
+      overlays.upsert([original]);
+
+      const picker = container.querySelector('.rl-picker');
+      const retiredChoice = picker?.querySelector('[data-feature-id="retiring"]');
+      const focusedId = document.activeElement?.getAttribute('data-feature-id');
+      await browserKey('Enter');
+      check(requests.length === 1 && requests[0]?.join() === 'vehicle', `Unexpected keyboard requests: ${JSON.stringify(requests)}`);
+      check(picker && !retiredChoice && focusedId === 'vehicle', 'Only the remaining interactive choice should be available');
+    } finally { ui.destroy(); }
   },
   'Grouped data changes are atomic and retired handles reject further calls': async ({ container, own }) => {
     const errors: RidgelineError[] = [];
@@ -177,26 +219,111 @@ export const featureGroupCases = {
     check(next.getFeatures().map(feature => feature.id).join() === 'outline', 'Old handle should leave the replacement group alone');
     await viewport.ready;
   },
+  'Group replacement keeps an untouched drawing editable beside structured data': async ({ container, own }) => {
+    const viewport = own(createViewport({ container, basemap }));
+    const group = viewport.addGroup('mixed');
+    group.upsert([savedOutline, { ...vehicle, properties: { recordedAt: new Date(0) } }]);
+    const editor = createDrawingSession(viewport, drawingOptions);
+    const changes: string[][] = [];
+    viewport.on('datachange', event => changes.push(event.ids));
+    try {
+      editor.edit('outline');
+
+      group.set(group.getFeatures());
+
+      check(changes.length === 1 && changes[0]?.length === 0, `Unexpected changes: ${JSON.stringify(changes)}`);
+      group.set(group.getFeatures().map(feature => feature.id === 'vehicle'
+        ? { ...feature, properties: { recordedAt: new Date(1) } } : feature));
+      check(changes[1]?.join() === 'vehicle', `The changed date should update only its feature: ${JSON.stringify(changes)}`);
+      check(editor.getState().phase === 'editing', 'The unchanged drawing should stay editable');
+      await viewport.ready;
+    } finally { editor.destroy(); }
+  },
+  'Group removal clears airborne entity preview before its ID is reused': async ({ container, own }) => {
+    const viewport = own(createEntityViewport({ container, basemap, camera: { center: [0, 0], zoom: 8 },
+      elevationSampler: { sample: () => 0 } }));
+    const groupStyle = { radius: 10, color: '#0000ff', hover: { color: '#ff0000' } };
+    const airborne: MapFeature = { ...vehicle, entity: { altitude: { reference: 'sea-level', meters: 60 } } };
+    await viewport.ready;
+
+    for (const operation of ['remove', 'clear', 'destroy'] as const) {
+      const group = viewport.addGroup(`assets-${operation}`, { style: () => groupStyle });
+      const replacement = viewport.addGroup(`replacement-${operation}`, { style: () => ({ ...groupStyle, color: '#00ff00' }) });
+      group.upsert([airborne]);
+      await waitForColor(viewport, '0,0,255', [0, 0]);
+      viewport.preview(airborne.id);
+      await waitForColor(viewport, '255,0,0', [0, 0]);
+
+      if (operation === 'remove') group.remove([airborne.id]);
+      else group[operation]();
+      await waitForColor(viewport, '255,255,255', [0, 0]);
+      replacement.upsert([airborne]);
+      await waitForColor(viewport, '0,255,0', [0, 0]);
+      replacement.destroy();
+    }
+  },
+  'Destroying a drawing group leaves a replacement with the same ID visible': async ({ container, own }) => {
+    const viewport = own(createViewport({ container, basemap, camera: { center: [0, 0], zoom: 8 } }));
+    const group = viewport.addGroup('drawings');
+    const replacement = viewport.addGroup('replacement', { style: () => ({ color: '#00ff00', lineWidth: 8 }) });
+    group.upsert([savedOutline]);
+    const editor = attachDrawing(viewport, drawingOptions);
+    try {
+      await viewport.ready;
+      await waitForColor(viewport, '0,0,255');
+      editor.edit('outline');
+      check(editor.getState().phase === 'editing', 'The grouped drawing should be open for editing');
+
+      group.destroy();
+      replacement.upsert([{ ...outline, geometry: { type: 'LineString', coordinates: [[-.4, .2], [.4, .2]] } }]);
+
+      check(editor.getState().phase === 'conflict', 'Removing the original drawing should conflict its draft');
+      await waitForColor(viewport, '0,255,0', [.2, .2]);
+    } finally { editor.destroy(); }
+  },
   'Editing an accepted drawing preserves its group and drawing appearance': async ({ container, own }) => {
     const viewport = own(createViewport({ container, basemap, camera: { center: [0, 0], zoom: 8 } }));
     const drawings = viewport.addGroup('drawings', { style: () => ({ color: '#ff0000', lineWidth: 12 }) });
-    drawings.upsert([{ ...outline, drawing: { version: 1, shape: { kind: 'line', vertices: [[-.4, 0], [.4, 0]] },
-      style: { color: '#0000ff', fillColor: '#000000', lineWidth: 8, fillOpacity: 0, dashed: false, label: '' } } }]);
-    const editor = createDrawingSession(viewport, {
-      createFeature: () => ({ id: 'new-drawing', properties: {} }), submit: () => ({ accepted: true }),
-    });
+    drawings.upsert([savedOutline]);
+    const editor = createDrawingSession(viewport, drawingOptions);
     try {
       await viewport.ready;
-      await waitForOutlineColor(viewport, '0,0,255');
+      await waitForColor(viewport, '0,0,255', [-.35, 0]);
       editor.edit('outline');
       editor.moveVertex(0, [-.3, 0]);
       check(await editor.finish(), 'Accepted drawing edit should succeed');
       check(viewport.getGroupName('outline') === 'drawings'
         && JSON.stringify(drawings.getFeatures()[0]?.geometry.coordinates) === '[[-0.3,0],[0.4,0]]',
         'Drawing edits should update the feature in its group');
+      await waitForColor(viewport, '255,255,255', [-.35, 0]);
+      await waitForColor(viewport, '0,0,255');
       editor.edit('outline');
       check(await editor.delete(), 'Accepted drawing deletion should succeed');
       check(drawings.getFeatures().length === 0, 'The deleted drawing should leave its group');
+    } finally { editor.destroy(); }
+  },
+  'A map-free drawing host only reports success when it can write to the group': async ({ container, own }) => {
+    const viewport = own(createViewport({ container, basemap, logger: () => {} }));
+    const group = viewport.addGroup('drawings');
+    group.upsert([savedOutline]);
+    const { getFeature, getStyle, upsert, remove, acquireInteraction, reportCallbackError, on } = viewport;
+    const host = { getFeature, getStyle, upsert, remove, acquireInteraction, reportCallbackError, on };
+    const editor = createDrawingSession(host, drawingOptions);
+    try {
+      editor.edit('outline');
+      editor.moveVertex(0, [-.3, 0]);
+      check(!await editor.finish(), 'The default-group host should report that it could not edit a named-group drawing');
+      check(!await editor.delete(), 'The default-group host should report that it could not delete a named-group drawing');
+      check(JSON.stringify(group.getFeatures()[0]?.geometry.coordinates) === '[[-0.4,0],[0.4,0]]',
+        'Failed host writes should preserve the original drawing');
+
+      host.upsert = group.upsert;
+      check(await editor.finish() && JSON.stringify(group.getFeatures()[0]?.geometry.coordinates) === '[[-0.3,0],[0.4,0]]',
+        'A host with group access should apply the retained edit');
+      editor.edit('outline');
+      host.remove = group.remove;
+      check(await editor.delete() && group.getFeatures().length === 0, 'A host with group access should remove the drawing');
+      await viewport.ready;
     } finally { editor.destroy(); }
   },
 } satisfies BrowserCaseModule;

@@ -10,8 +10,13 @@ export type BrowserCaseMetadata = {
 export const browserCatalog = {
   "Feature groups render with their own appearance and display names": {},
   "Non-interactive groups keep visible selection through basemap changes and clean up on destroy": {},
+  "An open picker drops a choice moved into a non-interactive group": {},
   "Grouped data changes are atomic and retired handles reject further calls": {},
+  "Group replacement keeps an untouched drawing editable beside structured data": {},
+  "Group removal clears airborne entity preview before its ID is reused": {},
+  "Destroying a drawing group leaves a replacement with the same ID visible": {},
   "Editing an accepted drawing preserves its group and drawing appearance": {},
+  "A map-free drawing host only reports success when it can write to the group": {},
   "Icon-only points keep an exact pointer target through feedback": {},
   "Icon-only points rank visible artwork through transparent corners": {},
   "Icon-only points retain transformed artwork and retire hidden targets": {},

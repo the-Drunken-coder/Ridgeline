@@ -10,6 +10,7 @@ export type EntityRuntimeInstaller = <P extends Properties>(hooks: EntityInstall
 
 export type ViewportAttachmentInternals = {
   getDisplayedFeature(id: string): MapFeature | undefined;
+  isInteractive(id: string): boolean;
   interactiveNativeId(hit: MapGeoJSONFeature): string | undefined;
   applyGroupedDrawing(id: string, feature?: MapFeature): boolean;
   isQueryReady(): boolean;

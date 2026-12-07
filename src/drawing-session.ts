@@ -35,9 +35,9 @@ import {
   validateShape,
 } from "./drawing-shapes";
 
-type InputState = { current?: () => boolean };
-const inputStates = new WeakMap<object, InputState>();
-type Opening = { featureId: string | undefined; conflict: boolean };
+type SessionInternals = { current?: () => boolean; editingId?: string };
+const sessionInternals = new WeakMap<object, SessionInternals>();
+type Opening = { featureId: string | undefined; conflict: boolean; removed?: boolean };
 type DrawingFeedback =
   | { kind: "permission-check-failed" }
   | { kind: "message"; text: string };
@@ -64,7 +64,7 @@ export function createDrawingSession<P extends Properties>(
   host: DrawingHost<P>,
   options: DrawingOptions<P>,
 ) {
-  const inputState: InputState = {};
+  const inputState: SessionInternals = {};
   let draft: DrawingDraft<P> | undefined;
   let past: DrawingDraft<P>[] = [],
     future: DrawingDraft<P>[] = [];
@@ -322,6 +322,7 @@ export function createDrawingSession<P extends Properties>(
       release = owned;
       owned = undefined;
       draft = next;
+      inputState.editingId = active.removed ? undefined : next.before?.id;
       permissionFailures.clear();
       permissionResults.clear();
       initialStyle = structuredClone(next.style);
@@ -344,6 +345,7 @@ export function createDrawingSession<P extends Properties>(
     const owned = release;
     release = undefined;
     draft = undefined;
+    inputState.editingId = undefined;
     permissionFailures.clear();
     permissionResults.clear();
     refreshAfterPermission = false;
@@ -656,11 +658,13 @@ export function createDrawingSession<P extends Properties>(
       applying = true;
       try {
         const map = current.before && "map" in host ? host.map : undefined;
-        const grouped = typeof map === "object" && map !== null
-          && viewportAttachmentInternals.get(map)?.applyGroupedDrawing(current.feature.id, remove ? undefined : after);
-        if (!grouped) {
-          if (remove) host.remove([current.feature.id]);
-          else host.upsert([after]);
+        const internals = typeof map === "object" && map !== null ? viewportAttachmentInternals.get(map) : undefined;
+        const id = current.feature.id;
+        if (!internals?.applyGroupedDrawing(id, remove ? undefined : after)) {
+          if (remove) {
+            host.remove([id]);
+            if (!internals && host.getFeature(id)) throw new Error("The drawing host still contains this feature.");
+          } else host.upsert([after]);
         }
       } finally {
         applying = false;
@@ -687,8 +691,10 @@ export function createDrawingSession<P extends Properties>(
     }
   }
   const off = host.on("datachange", ({ ids, removed }) => {
-    if (opening?.featureId && (ids.includes(opening.featureId) || removed.includes(opening.featureId)))
-      opening.conflict = true;
+    if (opening?.featureId) {
+      if (removed.includes(opening.featureId)) opening.removed = true;
+      if (opening.removed || ids.includes(opening.featureId)) opening.conflict = true;
+    }
     if (applying) {
       if (draft && (ids.includes(draft.feature.id) || removed.includes(draft.feature.id))) {
         pending = false;
@@ -701,6 +707,8 @@ export function createDrawingSession<P extends Properties>(
       (!ids.includes(draft.feature.id) && !removed.includes(draft.feature.id))
     )
       return;
+    // Retain the conflicted draft while releasing its claim on a retired feature ID.
+    if (removed.includes(draft.feature.id)) inputState.editingId = undefined;
     conflict = true;
     submission?.controller.abort();
     notify();
@@ -743,7 +751,7 @@ export function createDrawingSession<P extends Properties>(
     if (disposed) return;
     disposed = true;
     inputState.current = undefined;
-    inputStates.delete(session);
+    sessionInternals.delete(session);
     submission?.controller.abort();
     pending = false;
     cancel();
@@ -793,18 +801,22 @@ export function createDrawingSession<P extends Properties>(
       return () => previewListeners.delete(listener);
     },
   };
-  inputStates.set(session, inputState);
+  sessionInternals.set(session, inputState);
   return session;
 }
 export type DrawingSession<P extends Properties = Properties> = ReturnType<
   typeof createDrawingSession<P>
 >;
 
+export function getDrawingEditingId<P extends Properties>(session: DrawingSession<P>): string | null {
+  return sessionInternals.get(session)?.editingId ?? null;
+}
+
 /** The map attachment supplies screen ownership without changing public permission policy. */
 export function applyDrawingInput<P extends Properties>(
   session: DrawingSession<P>, current: () => boolean, update: () => void,
 ): boolean {
-  const state = inputStates.get(session);
+  const state = sessionInternals.get(session);
   if (!state || !current()) return false;
   const previous = state.current;
   state.current = current;

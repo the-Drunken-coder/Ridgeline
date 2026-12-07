@@ -23,6 +23,6 @@ A viewport had one feature store with one `style` and one `name` function, so a 
 
 ## Implementation
 
-The feature store keeps a single ID index for accepted snapshots and allocates membership indexes when the first named group is created. A replacement validates its complete batch before committing additions, updates, and removals. For batches of independent plain data, equal features keep their accepted snapshots. When either version contains other structured-clone values or shared references, the store replaces all supplied snapshots to preserve relationships across IDs.
+The feature store keeps a single ID index for accepted snapshots and allocates membership indexes when the first named group is created. A replacement validates its complete batch before committing additions, updates, and removals. Equal features with independently comparable data keep their accepted snapshots. The store replaces features with values it cannot compare or with shared references whose relationships could change across IDs.
 
 Group changes use the existing feature publication and selection cleanup paths. Pointer queries consult accepted group membership and the native hit's interactivity flag so a retired outline cannot become pickable while its replacement is loading. Drawing edits resolve the saved feature's group before applying an accepted change.

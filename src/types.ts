@@ -177,8 +177,8 @@ export type FeatureGroupOptions<P extends Properties = Properties> = {
 };
 export interface FeatureGroup<P extends Properties = Properties> {
   /** Replace the group's contents in a single data change. */
-  set(features: readonly MapFeature<P>[]): void;
-  upsert(features: readonly MapFeature<P>[]): void;
+  set: (features: readonly MapFeature<P>[]) => void;
+  upsert: (features: readonly MapFeature<P>[]) => void;
   remove(ids: readonly string[]): void;
   clear(): void;
   getFeatures(): MapFeature<P>[];

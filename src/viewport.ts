@@ -649,6 +649,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     if (removed.length) {
       entityRuntime.invalidatePresentation();
       for (const id of removed) { availableMarkers.delete(id); native.withdrawMarker(id); }
+      entityRuntime.preview(previewId);
       entityRuntime.selection([...selected]);
       refreshLabelPriority();
     }
@@ -708,8 +709,8 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         remove: ids => run('group.remove', () => publishChanges([], store.remove(ids, group))),
         clear: () => run('group.clear', () => publishChanges([], store.clear(group))),
         getFeatures: () => run('group.getFeatures', () => store.all(group) as MapFeature<Q>[]),
-        refreshStyles: (ids = [...group.ids]) => run('group.refreshStyles', () => {
-          const matching = ids.filter(id => store.group(id) === group);
+        refreshStyles: ids => run('group.refreshStyles', () => {
+          const matching = store.groupIds(group, ids);
           store.assertGroup(group, 'group.refreshStyles');
           refreshStyles(matching);
         }),
@@ -923,6 +924,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   };
   viewportAttachmentInternals.set(map, {
     getDisplayedFeature: id => native.get(id)?.feature,
+    isInteractive,
     interactiveNativeId,
     applyGroupedDrawing(id, feature) {
       const group = store.group(id);
