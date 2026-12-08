@@ -140,7 +140,7 @@ Give the container an explicit height and `position: relative`. This is a browse
 | `setSelection(ids)` | Show the application's chosen IDs. Unknown IDs are ignored. |
 | `setCamera(camera, { duration })` | Move immediately unless an animation duration is explicitly supplied. |
 | `fitBounds(bounds, { duration, padding })` | Frame coordinates, with 48 px padding by default. |
-| `configure(settings)` | Independently change basemap, projection, terrain, hillshade, exaggeration, or elevation provider. |
+| `configure(settings)` | Independently change basemap, projection, terrain, hillshade, exaggeration, elevation provider, or double-click zoom on features. |
 | `on(event, callback)` | Subscribe; the returned function unsubscribes. |
 | `reportCallbackError(cause, operation, featureId?)` | Send an attached UI callback failure through the viewport's diagnostic and logger channels. |
 | `destroy()` | Release the map, its workers, listeners, animation frame, observer, and attached UI. Supports partial setup and repeated calls. Cleanup failures are logged; synchronous teardown throws the first failure after attempting independent owners. |
@@ -332,7 +332,9 @@ Set `additiveSelection: true` for Shift-click toggling and `boxSelection: true` 
 
 Shift presses below 3 CSS pixels use release-time picking and suppress native box zoom. Shift drags at or above 3 pixels retain native box zoom. Live data updates preserve the press; camera, scene, focus and ownership loss cancel it. Rectangle gestures cancel on those same losses and reject starts during camera motion.
 
-Core events are `click`, `hover`, `contextmenu`, `selectionrequest`, `datachange`, `entitychange`, `camerachange`, `visiblechange`, `configurationchange`, `diagnostic`, and `destroy`. Pointer interactions include original consumer features in topmost-first order, screen coordinates, geographic coordinates, and the original mouse event. Click picking uses a 12 CSS pixel tolerance for artwork. An explicit point pick radius uses its exact configured size. Point and rectangle queries exclude edited, withheld and zero-opacity native icon/fill representations, while independently visible parts remain pickable. Custom 3D rectangle hits use conservative projected bounds and can include terrain-occluded geometry, empty space between model parts and transparent cutouts. GPU coverage approximates terrain-draped areas with projected nonzero-alpha texel spans. Neither rectangle approximation is mesh- or pixel-accurate. Direct queries return empty arrays while the renderer is unavailable; rectangle gestures do not propose clearing selection from those arrays. Releasing Shift before a sub-threshold mouseup performs one ordinary click. See the [selection guide](docs/viewport-tools.md#selection-and-rectangle-queries). Hover reports changes to the top feature. The core never changes application selection on its own.
+Core events are `click`, `doubleclick`, `hover`, `contextmenu`, `selectionrequest`, `datachange`, `entitychange`, `camerachange`, `visiblechange`, `configurationchange`, `diagnostic`, and `destroy`. Pointer interactions include original consumer features in topmost-first order, screen coordinates, geographic coordinates, and the original mouse event. `click` and `doubleclick` share the same picking rules, including a 12 CSS pixel tolerance for artwork. An explicit point pick radius uses its exact configured size. Point and rectangle queries exclude edited, withheld and zero-opacity native icon/fill representations, while independently visible parts remain pickable. Custom 3D rectangle hits use conservative projected bounds and can include terrain-occluded geometry, empty space between model parts and transparent cutouts. GPU coverage approximates terrain-draped areas with projected nonzero-alpha texel spans. Neither rectangle approximation is mesh- or pixel-accurate. Direct queries return empty arrays while the renderer is unavailable; rectangle gestures do not propose clearing selection from those arrays. Releasing Shift before a sub-threshold mouseup performs one ordinary click. See the [selection guide](docs/viewport-tools.md#selection-and-rectangle-queries). Hover reports changes to the top feature. The core never changes application selection on its own.
+
+A mouse double-click emits two immediate `click` events followed by one `doubleclick` with the same `Interaction` payload type. A double-click also emits on empty map with an empty feature list. Non-interactive group features are excluded. Drawing and other active interaction owners suppress the viewport event and retain control of the gesture.
 
 `attachInteractions(viewport, options)` is optional. It adds name/icon hover UI and an eight-per-page radial picker. Arrow keys move between candidates; Enter selects; Escape closes. Hovering previews without selecting. Candidate slots stay fixed while features move; removed choices become disabled. Closing the picker, clicking outside it, or moving the map preserves selection. Set `hover: false` or `picker: false` to disable either behavior; without the picker, a click requests the top candidate.
 
@@ -344,9 +346,28 @@ Feature rendering and disposal hooks may synchronously update features, close th
 
 If a feature's style callback throws while its picker is open, the choice remains available by name without an icon. If custom content throws, the choice uses default content. Other candidates still refresh. Custom content and name callback failures produce `CALLBACK_FAILED` diagnostics with the affected feature ID.
 
-Use `renderFeature(feature)` to supply custom name/icon markup. Use `contextMenu(interaction, close)` to supply application actions. Either hook can return an element or `{ element, dispose }`, for framework mounting and cleanup. The context hook may return `null`. Calling its `close` synchronously keeps that operation closed. Content returned after closure, replacement, or destruction is disposed once without mounting or taking focus. Display names use text content by default. The playground demonstrates a consumer-owned right-click menu.
+Use `contextMenu(interaction, close)` to supply application actions. Return `{ items }` to let Ridgeline render the menu and handle keyboard input.
 
-For location actions, return `{ element, anchor: 'geographic' }` (with an optional `dispose` callback) from `contextMenu` and use the original `interaction.lngLat` in your action. Ridgeline marks the click location and keeps the same menu next to it through pan, zoom and resize. A click that misses the map surface cannot open a geographic menu. The menu adjusts when its content changes size, flips at viewport edges, and scrolls when space is tight. It closes when the location leaves view, on Escape, or on a map click. That click returns focus to the map and performs its normal action. Ordinary menus continue to close when the camera moves.
+```ts
+attachInteractions(viewport, {
+  contextMenu: ({ lngLat }) => ({
+    anchor: 'geographic',
+    items: [
+      { label: 'Inspect location', onSelect: () => inspectLocation(lngLat) },
+      { separator: true },
+      { label: 'Add waypoint', icon: 'waypoint', disabled: !canAddWaypoint, onSelect: () => addWaypoint(lngLat) },
+    ],
+  }),
+});
+```
+
+Each `ContextMenuEntry` is an action with a `label` and `onSelect`, or a `{ separator: true }` entry. An optional `icon` names a registered viewport icon with a URL. An empty list or one containing only separators opens no menu. Clicking an enabled action or choosing it with Enter or Space runs `onSelect` once and closes the menu. A thrown action produces a `CALLBACK_FAILED` diagnostic and the menu closes.
+
+The menu focuses the first enabled action, or the first disabled action if all are disabled. Arrow Up and Down cycle through enabled actions. Home and End jump to the first and last enabled action, and typing a character moves focus to the next matching label. Long menus scroll within the viewport to keep the focused action visible. Disabled actions remain available to assistive technology and cannot be selected. Escape closes the menu and restores the previous focus. Tab and Shift+Tab close the menu and continue the normal focus order.
+
+For custom markup, `contextMenu` and `renderFeature(feature)` can return an element or `{ element, dispose }` for framework mounting and cleanup. The context hook may return `null`. Calling its `close` synchronously keeps that operation closed. Content returned after closure, replacement, or destruction is disposed once without mounting or taking focus. Display names use text content by default. The playground demonstrates a consumer-owned right-click menu.
+
+For location actions, return `anchor: 'geographic'` alongside `items` or `element` and use the original `interaction.lngLat` in your action. Ridgeline marks the click location and keeps the same menu next to it through pan, zoom and resize. A click that misses the map surface cannot open a geographic menu. The menu adjusts when its content changes size, flips at viewport edges, and scrolls when space is tight. It closes when the location leaves view, on Escape, or on a map click. That click returns focus to the map and performs its normal action. Ordinary menus continue to close when the camera moves.
 
 Override `--rl-context-anchor-color` to change the marker color. Override `--rl-surface`, `--rl-text`, `--rl-border`, `--rl-active`, and `--rl-muted` on `.rl-ui` to match your application. Native buttons retain keyboard operation. Touch selection remains outside this attachment; drawing touch is delivered by the drawing attachment. Physical-device acceptance and a complete accessibility audit remain pending.
 
@@ -385,6 +406,8 @@ viewport.upsert([{
 Library defaults: OpenFreeMap Liberty, flat projection, terrain off, hillshade off, exaggeration 1. The playground explicitly enables terrain and hillshade. Both use the configured Mapterhorn Terrarium dataset through separate MapLibre DEM sources, as required by the rendering setup. The attribution control remains visible.
 
 `configure({ projection: 'globe', terrain: true, hillshade: false })` changes those capabilities independently. `elevation` accepts a MapLibre raster DEM configuration without its `type`; supply a TileJSON URL or tile URLs with the correct encoding. Raw computation reads TileJSON encoding, zoom limits, and XYZ/TMS scheme unless the configuration overrides them. It resolves `{z}`, `{x}`, `{y}`, `{ratio}`, `{prefix}`, `{quadkey}`, and `{bbox-epsg-3857}` in tile URLs. For `encoding: 'custom'`, MapLibre 6.11.0 and Ridgeline compute height as `red * redFactor + green * greenFactor + blue * blueFactor - baseShift`. Positive `baseShift` lowers the decoded height. Wide camera patches use coarser available DEM zoom levels to keep tile loading within the bounded cache. `basemap` accepts a style URL or style object and snapshots object inputs. Camera, feature IDs, and selection survive these changes.
+
+`MapConfiguration.featureDoubleClickZoom` defaults to `true`. Set `featureDoubleClickZoom: false` when creating the viewport or call `viewport.configure({ featureDoubleClickZoom: false })` to keep the camera zoom unchanged when a double-click hits an interactive feature. Double-clicking empty map or only non-interactive features still zooms.
 
 Use `hillshadeOptions` at creation or through `configure()` to tune shading independently of the `hillshade` toggle:
 

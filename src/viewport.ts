@@ -26,6 +26,7 @@ import type { FeatureGroup, FeatureGroupOptions, FeatureQuery, FeatureStyle, Ico
 const TERRAIN = 'rl:terrain';
 const SHADE = 'rl:hillshade';
 const pickLayer = 'rl:pick-radius';
+const clickTolerance = 12;
 const layerIds = ['rl:fill', 'rl:line', 'rl:dashed', 'rl:arrowheads', 'rl:points', 'rl:icons', 'rl:map-icons', 'rl:labels'];
 
 export const DEFAULT_BASEMAP = 'https://tiles.openfreemap.org/styles/liberty';
@@ -71,6 +72,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     hillshadeOptions: {},
     exaggeration: options.exaggeration ?? 1,
     elevation: structuredClone(options.elevation ?? DEFAULT_ELEVATION),
+    featureDoubleClickZoom: options.featureDoubleClickZoom ?? true,
     entityVisibility: { ...DEFAULT_ENTITY_VISIBILITY, ...options.entityVisibility },
     entityModels: { ...DEFAULT_ENTITY_MODELS, ...options.entityModels },
   };
@@ -80,7 +82,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     if (feature.entity?.model) modelSettings(configuration.entityModels, feature.entity.model);
   }
   const listeners: { [K in keyof ViewportEvents<P>]: Set<(value: ViewportEvents<P>[K]) => void> } = {
-    interactionchange: new Set(), selectionchange: new Set(), click: new Set(), hover: new Set(), contextmenu: new Set(), selectionrequest: new Set(),
+    interactionchange: new Set(), selectionchange: new Set(), click: new Set(), doubleclick: new Set(), hover: new Set(), contextmenu: new Set(), selectionrequest: new Set(),
     datachange: new Set(), entitychange: new Set(), camerachange: new Set(), visiblechange: new Set(), configurationchange: new Set(), diagnostic: new Set(), destroy: new Set(),
   };
   function diagnostic(error: RidgelineError) {
@@ -609,9 +611,16 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   function dispatchClick(point: { x: number; y: number }, originalEvent: MouseEvent) {
     if (destroyed || interactionOwner) return;
     const revision = interactionRevision, lngLat = map.unproject([point.x, point.y]);
-    emit('click', interaction({ point, lngLat, originalEvent }, 12), interactionCurrent(revision));
+    emit('click', interaction({ point, lngLat, originalEvent }, clickTolerance), interactionCurrent(revision));
   }
   map.on('click', event => dispatchClick(event.point, event.originalEvent));
+  map.on('dblclick', event => {
+    if (destroyed || interactionOwner) return;
+    const revision = interactionRevision, value = interaction(event, clickTolerance);
+    if (!configuration.featureDoubleClickZoom && value.features.length > 0) event.preventDefault();
+    emit('doubleclick', value, interactionCurrent(revision));
+    if (destroyed) event.preventDefault();
+  });
   map.on('contextmenu', event => { if (!interactionOwner) emit('contextmenu', interaction(event, 6), interactionCurrent(interactionRevision)); });
   let lastPointer: Pick<MapMouseEvent, 'point' | 'originalEvent'> | undefined;
   function updateHover(event: Pick<MapMouseEvent, 'point' | 'lngLat' | 'originalEvent'>) {
@@ -863,6 +872,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         hillshadeOptions,
         exaggeration: next.exaggeration ?? configuration.exaggeration,
         elevation: structuredClone(next.elevation ?? configuration.elevation),
+        featureDoubleClickZoom: next.featureDoubleClickZoom ?? configuration.featureDoubleClickZoom,
         entityVisibility: { ...configuration.entityVisibility, ...next.entityVisibility },
         entityModels,
       };
