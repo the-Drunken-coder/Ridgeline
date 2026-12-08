@@ -273,6 +273,7 @@ test('elevation notifications preserve partial progress for concurrent camera ow
       cameras: [{ id: 'camera', type: 'camera', bearing: 0, elevation: -45, fovX: 60, fovY: 40, range: 50_000, terrainVisibility: true }],
       configuration: { basemap: { version: 8, sources: {}, layers: [] }, projection: 'flat', terrain: false,
         hillshade: false, hillshadeOptions: {}, exaggeration: 1, elevation: provider,
+        featureDoubleClickZoom: true,
         entityModels: DEFAULT_ENTITY_MODELS, entityVisibility: { footprints: true, zones: true, groundLines: true } },
     }));
     try {
@@ -412,6 +413,7 @@ test('a failed fine tile does not clear retained camera output awaiting coarser 
         range: 50_000, terrainVisibility: true, volumeOpacity: .3 }],
       configuration: { basemap: { version: 8, sources: {}, layers: [] }, projection: 'flat', terrain: false,
         hillshade: false, hillshadeOptions: {}, exaggeration: 1, elevation: provider,
+        featureDoubleClickZoom: true,
         entityModels: DEFAULT_ENTITY_MODELS, entityVisibility: { footprints: true, zones: true, groundLines: true } },
     };
     try {
@@ -449,7 +451,7 @@ test('100 km ground zones finish at fixed zoom 12 with competing areas and remai
     const elevation = new Elevation({ provider, changed: () => changes++, diagnostic: error => assert.fail(String(error)) });
     const configuration: MapConfiguration = { basemap: { version: 8, sources: {}, layers: [] },
       projection: 'flat', terrain: true, hillshade: false, hillshadeOptions: {}, exaggeration: 1,
-      elevation: provider, entityModels: DEFAULT_ENTITY_MODELS,
+      elevation: provider, featureDoubleClickZoom: true, entityModels: DEFAULT_ENTITY_MODELS,
       entityVisibility: { footprints: true, zones: true, groundLines: false } };
     const features: MapFeature[] = [6, 12].map((lng, index) => ({ type: 'Feature', id: `ground-${index}`,
       properties: {}, geometry: { type: 'Point', coordinates: [lng, 46] },

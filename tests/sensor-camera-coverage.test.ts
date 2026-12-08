@@ -35,6 +35,7 @@ const configuration: MapConfiguration = {
   hillshadeOptions: {},
   exaggeration: 1,
   elevation: { tiles: [], encoding: 'terrarium', tileSize: 256 },
+  featureDoubleClickZoom: true,
   entityModels: DEFAULT_ENTITY_MODELS, entityVisibility: { footprints: true, zones: true, groundLines: true },
 };
 

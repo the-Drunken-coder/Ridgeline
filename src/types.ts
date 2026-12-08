@@ -131,6 +131,7 @@ export type MapConfiguration = {
   hillshadeOptions: HillshadeOptions;
   exaggeration: number;
   elevation: ElevationProvider;
+  featureDoubleClickZoom: boolean;
   entityVisibility: EntityVisibility;
   entityModels: EntityModelSettings;
 };
@@ -145,6 +146,7 @@ export type ViewportEvents<P extends Properties> = {
   interactionchange: { owner: string | null };
   selectionchange: { ids: string[] };
   click: Interaction<P>;
+  doubleclick: Interaction<P>;
   hover: Interaction<P>;
   contextmenu: Interaction<P>;
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
