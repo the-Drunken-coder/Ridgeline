@@ -19,6 +19,10 @@
 .rl-tooltip, .rl-context { position: absolute; background: var(--rl-surface); border: 1px solid var(--rl-border); padding: 8px 11px; max-width: min(280px, 95%); box-shadow: 0 2px 6px #0002; }
 .rl-tooltip { pointer-events: none; z-index: 3; }
 .rl-context { pointer-events: auto; z-index: 4; min-width: 170px; }
+.rl-context-scrollable {
+  max-height: calc(100% - 8px);
+  overflow: auto;
+}
 .rl-context-geographic {
   width: max-content;
   min-width: min(170px, 100%);

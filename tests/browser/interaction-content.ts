@@ -1,5 +1,7 @@
 import { createViewport, attachInteractions } from 'ridgeline-map';
 import type { ContextMenuEntry, RidgelineError } from 'ridgeline-map';
+import mapStyles from 'maplibre-gl/dist/maplibre-gl.css?inline';
+import ridgelineStyles from 'ridgeline-map/style.css?inline';
 import { style, point, check, pointer, browserKey, browserClick, browserDrag } from './helpers';
 import type { BrowserCaseModule } from './context';
 
@@ -71,6 +73,131 @@ export const interactionContentCases = {
     await browserKey('Escape');
     check(selected.length === 2 && !container.querySelector('[role="menu"]') && document.activeElement === canvas,
       'Escape did not close the menu and restore focus without choosing');
+  },
+  "Declarative context menu keeps focused actions visible in a short viewport": async ({ own, container }) => {
+    container.style.height = '200px';
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const canvas = viewport.map.getCanvas();
+    attachInteractions(viewport, { contextMenu: () => ({ items: Array.from({ length: 12 }, (_, index) => ({
+      label: `Action ${index + 1}`, onSelect: () => {},
+    })) }) });
+    await rightClickMenu(canvas, 200, 100);
+    check(document.activeElement?.textContent === 'Action 1', 'Menu did not focus the first action');
+    const bounds = container.getBoundingClientRect();
+    for (const [key, label] of [['End', 'Action 12'], ['Home', 'Action 1']] as const) {
+      await browserKey(key);
+      const focused = document.activeElement;
+      if (!focused || focused.textContent !== label) throw new Error(`${key} did not focus ${label}`);
+      const rect = focused.getBoundingClientRect();
+      check(rect.top >= bounds.top && rect.bottom <= bounds.bottom &&
+        document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === focused,
+      `${label} was clipped inside the viewport`);
+    }
+  },
+  "Declarative context menu handles activation before enclosing shortcuts": async ({ own, container }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    let selections = 0, shortcuts = 0;
+    document.body.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        shortcuts++;
+        event.preventDefault();
+      }
+    });
+    attachInteractions(viewport, { contextMenu: () => ({ items: [
+      { label: 'Inspect', onSelect: () => { selections++; } },
+    ] }) });
+    const canvas = viewport.map.getCanvas();
+    for (const [index, key] of ['Enter', 'Space'].entries()) {
+      canvas.focus();
+      await rightClickMenu(canvas);
+      check(document.activeElement?.textContent === 'Inspect', 'Menu action did not receive focus');
+      await browserKey(key);
+      check(selections === index + 1 && shortcuts === 0 && !container.querySelector('[role="menu"]'),
+        `${key} did not choose once and close without reaching the enclosing shortcut`);
+    }
+  },
+  "Declarative context menu consumes Escape inside a modal dialog": async ({ own, container, until }) => {
+    const dialog = document.createElement('dialog');
+    container.before(dialog);
+    dialog.append(container);
+    dialog.showModal();
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    attachInteractions(viewport, { contextMenu: () => ({ items: [{ label: 'Inspect', onSelect: () => {} }] }) });
+    const canvas = viewport.map.getCanvas();
+    canvas.focus();
+    await rightClickMenu(canvas);
+    check(document.activeElement?.textContent === 'Inspect', 'Menu action did not receive focus');
+    await browserKey('Escape');
+    await new Promise(requestAnimationFrame);
+    check(dialog.open && !container.querySelector('[role="menu"]') && document.activeElement === canvas,
+      'The first Escape should close only the menu and restore focus');
+    await browserKey('Escape');
+    await until(() => !dialog.open, 'Escape closes the dialog when the menu is gone');
+  },
+  "Declarative context menu closes on forward and backward Tab": async ({ own, container }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const previous = document.createElement('button'), next = document.createElement('button');
+    previous.textContent = 'Previous control';
+    next.textContent = 'Next control';
+    container.append(previous);
+    attachInteractions(viewport, { contextMenu: () => ({ items: [{ label: 'Inspect', onSelect: () => {} }] }) });
+    container.append(next);
+    const canvas = viewport.map.getCanvas();
+    for (const [key, target] of [['Tab', next], ['Shift+Tab', previous]] as const) {
+      await rightClickMenu(canvas);
+      check(document.activeElement?.textContent === 'Inspect', 'Menu action did not receive focus');
+      await browserKey(key);
+      check(!container.querySelector('[role="menu"]'), `${key} left the menu open`);
+      check(document.activeElement === target, `${key} did not move focus to ${target.textContent}`);
+    }
+  },
+  "Declarative context menu navigates and restores focus in a shadow root": async ({ own, container }) => {
+    const shadow = container.attachShadow({ mode: 'open' });
+    const styles = document.createElement('style');
+    styles.textContent = mapStyles + ridgelineStyles;
+    const mapContainer = document.createElement('div');
+    mapContainer.style.cssText = 'position: relative; width: 100%; height: 100%';
+    shadow.append(styles, mapContainer);
+    const viewport = own(createViewport({ container: mapContainer, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    attachInteractions(viewport, { contextMenu: () => ({ items: ['Inspect', 'Import', 'Measure'].map(label => ({
+      label, onSelect: () => {},
+    })) }) });
+    const canvas = viewport.map.getCanvas();
+    canvas.focus();
+    await rightClickMenu(canvas);
+    check(document.activeElement === container && shadow.activeElement?.textContent === 'Inspect',
+      'The first menu action did not receive focus inside the shadow root');
+    for (const [key, label] of [['ArrowDown', 'Import'], ['ArrowDown', 'Measure'], ['ArrowUp', 'Import'], ['i', 'Inspect']] as const) {
+      await browserKey(key);
+      check(shadow.activeElement?.textContent === label, `${key} did not focus ${label} inside the shadow root`);
+    }
+    await browserKey('Escape');
+    check(!shadow.querySelector('[role="menu"]') && shadow.activeElement === canvas,
+      'Escape did not close the menu and restore focus inside the shadow root');
+  },
+  "Declarative context menu leaves unmatched printable keys available to the application": async ({ own, container }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const received: string[] = [];
+    document.body.addEventListener('keydown', event => {
+      if (!event.defaultPrevented) received.push(event.key);
+    });
+    attachInteractions(viewport, { contextMenu: () => ({ items: ['Inspect', 'Measure'].map(label => ({
+      label, onSelect: () => {},
+    })) }) });
+    await rightClickMenu(viewport.map.getCanvas());
+    check(document.activeElement?.textContent === 'Inspect', 'Menu did not focus the first action');
+    await browserKey('m');
+    check(document.activeElement?.textContent === 'Measure' && !received.length,
+      'A matching key should move focus without reaching the application');
+    await browserKey('z');
+    check(document.activeElement?.textContent === 'Measure' && received.join(',') === 'z',
+      'An unmatched key should reach the application and leave menu focus in place');
   },
   "Declarative context menu suppresses empty lists and leaves disabled actions focusable": async ({ own, container }) => {
     const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));

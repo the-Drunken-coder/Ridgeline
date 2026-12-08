@@ -7,7 +7,12 @@ export type ContextMenuEntry = {
   onSelect: () => void;
 } | { separator: true };
 
-export function createContextMenuItems(host: Pick<Viewport, 'getIcon'>, items: ContextMenuEntry[], select: (action: () => void) => void) {
+export function createContextMenuItems(
+  host: Pick<Viewport, 'getIcon'>,
+  items: ContextMenuEntry[],
+  select: (action: () => void) => void,
+  dismiss: (restoreFocus: boolean) => void,
+) {
   const menu = document.createElement('div');
   menu.className = 'rl-context-items';
   menu.setAttribute('role', 'menu');
@@ -41,8 +46,8 @@ export function createContextMenuItems(host: Pick<Viewport, 'getIcon'>, items: C
   if (choices.length === 0) return;
   const enabled = choices.filter(choice => !choice.disabled);
 
-  function nextEnabled(direction: 1 | -1, prefix = '') {
-    const current = choices.findIndex(choice => choice.button === document.activeElement);
+  function nextEnabled(target: EventTarget | null, direction: 1 | -1, prefix = '') {
+    const current = choices.findIndex(choice => choice.button === target);
     for (let offset = 1; offset <= choices.length; offset++) {
       const index = (current + offset * direction + choices.length) % choices.length;
       const choice = choices[index];
@@ -52,15 +57,25 @@ export function createContextMenuItems(host: Pick<Viewport, 'getIcon'>, items: C
 
   menu.addEventListener('keydown', event => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const { key, target } = event;
+    if (key === 'Tab') { dismiss(false); return; }
+    if (key === 'Escape' || key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (key === 'Escape') dismiss(true);
+      else choices.find(choice => choice.button === target && !choice.disabled)?.button.click();
+      return;
+    }
     let next: HTMLButtonElement | undefined;
-    switch (event.key) {
-      case 'ArrowDown': next = nextEnabled(1); break;
-      case 'ArrowUp': next = nextEnabled(-1); break;
+    switch (key) {
+      case 'ArrowDown': next = nextEnabled(target, 1); break;
+      case 'ArrowUp': next = nextEnabled(target, -1); break;
       case 'Home': next = enabled[0]?.button; break;
       case 'End': next = enabled.at(-1)?.button; break;
       default:
-        if (event.key === ' ' || Array.from(event.key).length !== 1) return;
-        next = nextEnabled(1, event.key.toLocaleLowerCase());
+        if (Array.from(key).length !== 1) return;
+        next = nextEnabled(target, 1, key.toLocaleLowerCase());
+        if (!next) return;
     }
     event.preventDefault();
     event.stopPropagation();
