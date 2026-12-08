@@ -1,5 +1,13 @@
 import type { Map as GLMap, MapGeoJSONFeature } from 'maplibre-gl';
-import { DRAFT_ARROW_LAYER, DRAFT_GEOMETRY_LAYERS, DRAFT_LABEL_LAYER, DRAFT_SEGMENT_ARROW_LAYER, DRAFT_SOURCE } from './drawing-display';
+import {
+  DRAFT_ARROW_LAYER,
+  DRAFT_GEOMETRY_LAYERS,
+  DRAFT_LABEL_LAYER,
+  DRAFT_SEGMENT_ARROW_LAYER,
+  DRAFT_SOURCE,
+  draftHitDraws,
+  projectedDraftPaint,
+} from './drawing-display';
 import type { EntityRuntime } from './entity-runtime';
 import { RidgelineError } from './errors';
 import { drawsPaint, nativeDefaults } from './feature-style';
@@ -31,18 +39,6 @@ function circleRadius(appearance: Appearance) {
   const stroke = drawsPaint({ color: appearance.circleStrokeColor, size: appearance.circleStrokeWidth });
   return stroke ? appearance.circleRadius + appearance.circleStrokeWidth
     : drawsPaint({ color: appearance.circleColor }) ? appearance.circleRadius : 0;
-}
-
-/** Draft paint comes from a separate source that publishes its own styled geometry. */
-function draftHitDraws(hit: MapGeoJSONFeature) {
-  const { layer, properties } = hit;
-  switch (layer.type) {
-    case 'circle': return drawsPaint({ color: properties.color });
-    case 'line': return drawsPaint({ color: properties.color, size: properties.width });
-    case 'fill': return drawsPaint({ color: properties.fill, opacity: properties.opacity });
-    case 'symbol': return layer.id === DRAFT_LABEL_LAYER || drawsPaint({ color: properties.color });
-    default: return false;
-  }
 }
 
 export function createVisibleFeatures<P extends Properties>(options: Options<P>) {
@@ -119,12 +115,10 @@ export function createVisibleFeatures<P extends Properties>(options: Options<P>)
         }
       }
       if (editing && options.has(editing) && !ids.has(editing) && map.getSource(DRAFT_SOURCE)) {
-        for (const { geometry, properties } of map.querySourceFeatures(DRAFT_SOURCE)) {
-          if (properties._rl_feature_id !== editing) continue;
-          const lineWidth = drawsPaint({ color: properties.color }) && typeof properties.width === 'number' ? properties.width : 0;
-          const fill = properties.opacity > 0 && drawsPaint({ color: properties.fill });
-          const radius = geometry.type === 'Point' && drawsPaint({ color: properties.color }) ? 4 : 0;
-          if ((geometry.type === 'Point' ? radius : lineWidth || fill) && intersects(geometry, { lineWidth, fill, radius })) {
+        for (const draft of map.querySourceFeatures(DRAFT_SOURCE)) {
+          if (draft.properties._rl_feature_id !== editing) continue;
+          const paint = projectedDraftPaint(draft);
+          if (paint && intersects(draft.geometry, paint)) {
             ids.add(editing);
             break;
           }
@@ -173,14 +167,17 @@ export function createVisibleFeatures<P extends Properties>(options: Options<P>)
       } catch (cause) { reportError('visiblechange', cause); }
     }
 
+    function previouslyVisibleIdsStillInStore() {
+      return [...previous].filter(options.has);
+    }
+
     function reportVisibleChange() {
       frame = undefined;
       if (!current()) return;
       try {
         const nextSource = source();
         const canQuery = nextSource && nextSource === displaySource && map._camera.transform === displayTransform;
-        // An accepted removal still takes effect while a source is loading.
-        let ids = canQuery ? read() : [...previous].filter(options.has);
+        let ids = canQuery ? read() : previouslyVisibleIdsStillInStore();
         const editing = options.editing();
         if (editing && previous.has(editing) && options.has(editing) && !ids.includes(editing) &&
           map.getSource(DRAFT_SOURCE) && !map.isSourceLoaded(DRAFT_SOURCE)) ids = [...ids, editing].sort();

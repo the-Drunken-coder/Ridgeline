@@ -21,7 +21,15 @@ import { createGroundTargetResolver } from "./ground-target";
 import type { ScreenPoint } from "./ground-target";
 import { createGroundFeedback } from "./ground-feedback";
 import { nearbyLongitude } from "./longitude";
-import { DRAFT_ARROW_LAYER, DRAFT_GEOMETRY_LAYERS, DRAFT_LABEL_LAYER, DRAFT_SEGMENT_ARROW_LAYER, DRAFT_SOURCE as SOURCE } from "./drawing-display";
+import {
+  DRAFT_ARROW_LAYER,
+  DRAFT_GEOMETRY_LAYERS,
+  DRAFT_LABEL_LAYER,
+  DRAFT_PAINT_KEYS,
+  DRAFT_POINT_RADIUS,
+  DRAFT_SEGMENT_ARROW_LAYER,
+  DRAFT_SOURCE as SOURCE,
+} from "./drawing-display";
 import {
   shapeGeometry,
   shapeHandles,
@@ -317,6 +325,12 @@ export function attachDrawing<P extends Properties>(
     if (draft && shape) {
       const points = shapeVertices(shape),
         style = draft.style;
+      const paint = {
+        [DRAFT_PAINT_KEYS.color]: style.color,
+        [DRAFT_PAINT_KEYS.fill]: style.fillColor,
+        [DRAFT_PAINT_KEYS.opacity]: style.fillOpacity,
+        [DRAFT_PAINT_KEYS.width]: style.lineWidth,
+      };
       const validPosition = (p: DrawingPosition) => p.every(Number.isFinite) && Math.abs(p[1]) < 90;
       let geometry: Geometry = shapeGeometry(shape, true);
       if (shape.kind === "polygon" && draft.placingRing) {
@@ -325,7 +339,7 @@ export function attachDrawing<P extends Properties>(
         if (activeRing.length && activeRing.every(validPosition)) features.push({ type: "Feature", geometry: activeRing.length === 1
           ? { type: "Point", coordinates: activeRing[0]! }
           : { type: "LineString", coordinates: unroll(activeRing) },
-          properties: { color: style.color, fill: style.fillColor, opacity: style.fillOpacity, width: style.lineWidth, label: "" } });
+          properties: { ...paint, label: "" } });
       }
       if (points.length === 1)
         geometry = { type: "Point", coordinates: points[0]! };
@@ -338,13 +352,7 @@ export function attachDrawing<P extends Properties>(
         features.push({
           type: "Feature",
           geometry,
-          properties: {
-            color: style.color,
-            fill: style.fillColor,
-            opacity: style.fillOpacity,
-            width: style.lineWidth,
-            label: style.label,
-          },
+          properties: { ...paint, label: style.label },
         });
       const address = activeSegment;
       const segment = address && session.getSegments().find(item =>
@@ -352,7 +360,7 @@ export function attachDrawing<P extends Properties>(
       if (segment && options.visualFeedback !== false) {
         const vertices = unroll([segment.start, segment.end]);
         features.push({ type: "Feature", geometry: { type: "LineString", coordinates: vertices },
-          properties: { activeSegment: true, color: "#19805c", width: Math.max(style.lineWidth + 3, 6) } });
+          properties: { activeSegment: true, [DRAFT_PAINT_KEYS.color]: "#19805c", [DRAFT_PAINT_KEYS.width]: Math.max(style.lineWidth + 3, 6) } });
         segmentArrow = { ...draft.feature, drawing: { version: 1,
           shape: { kind: "arrow", vertices: [segment.start, segment.end] },
           style: { ...style, color: "#19805c" } } };
@@ -387,8 +395,8 @@ export function attachDrawing<P extends Properties>(
         source: SOURCE,
         filter: ["==", "$type", "Polygon"],
         paint: {
-          "fill-color": ["get", "fill"],
-          "fill-opacity": ["get", "opacity"],
+          "fill-color": ["get", DRAFT_PAINT_KEYS.fill],
+          "fill-opacity": ["get", DRAFT_PAINT_KEYS.opacity],
         },
       });
       map.addLayer({
@@ -397,8 +405,8 @@ export function attachDrawing<P extends Properties>(
         source: SOURCE,
         filter: ["all", ["in", "$type", "LineString", "Polygon"], ["!has", "activeSegment"]],
         paint: {
-          "line-color": ["get", "color"],
-          "line-width": ["get", "width"],
+          "line-color": ["get", DRAFT_PAINT_KEYS.color],
+          "line-width": ["get", DRAFT_PAINT_KEYS.width],
         },
       });
       map.addLayer({
@@ -406,7 +414,7 @@ export function attachDrawing<P extends Properties>(
         type: "circle",
         source: SOURCE,
         filter: ["==", "$type", "Point"],
-        paint: { "circle-radius": 4, "circle-color": ["get", "color"] },
+        paint: { "circle-radius": DRAFT_POINT_RADIUS, "circle-color": ["get", DRAFT_PAINT_KEYS.color] },
       });
       map.addLayer({
         id: DRAFT_LABEL_LAYER,
@@ -428,7 +436,7 @@ export function attachDrawing<P extends Properties>(
     if (!map.getLayer(segmentLayer)) map.addLayer({
       id: segmentLayer, type: "line", source: SOURCE,
       filter: ["==", "activeSegment", true],
-      paint: { "line-color": ["get", "color"], "line-width": ["get", "width"], "line-opacity": 0.85 },
+      paint: { "line-color": ["get", DRAFT_PAINT_KEYS.color], "line-width": ["get", DRAFT_PAINT_KEYS.width], "line-opacity": 0.85 },
     });
     render();
   }
