@@ -73,7 +73,6 @@ function incomparableFeatures(features: Iterable<MapFeature>): Set<string> {
     if (!value || typeof value !== 'object') return;
     const owner = owners.get(value);
     if (owner !== undefined) {
-      // Comparing features independently cannot establish whether shared references changed.
       incomparable.add(owner);
       incomparable.add(id);
       return;
@@ -86,7 +85,6 @@ function incomparableFeatures(features: Iterable<MapFeature>): Set<string> {
       return;
     }
     incomparable.add(id);
-    // Structured values can also hold references shared with another feature.
     if (value instanceof Map) {
       for (const [key, entry] of value) { visit(id, key); visit(id, entry); }
     } else if (value instanceof Set) {

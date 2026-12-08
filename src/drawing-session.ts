@@ -707,7 +707,6 @@ export function createDrawingSession<P extends Properties>(
       (!ids.includes(draft.feature.id) && !removed.includes(draft.feature.id))
     )
       return;
-    // Retain the conflicted draft while releasing its claim on a retired feature ID.
     if (removed.includes(draft.feature.id)) inputState.editingId = undefined;
     conflict = true;
     submission?.controller.abort();

@@ -636,7 +636,6 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     interactionRevision++;
     entityRuntime.set(changed, acceptedRemovals);
     if (destroyed) return;
-    // Entity callbacks can update or reintroduce an ID during preparation.
     const current = changed.flatMap(feature => { const latest = store.get(feature.id); return latest ? [latest] : []; });
     const removed = acceptedRemovals?.filter(id => !store.has(id)) ?? [];
     publication.update(current, removed);
@@ -667,8 +666,6 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     const features = [...new Set(ids)].flatMap(id => { const feature = store.get(id); return feature ? [feature] : []; });
     entityRuntime.set(features);
     if (destroyed) return;
-    // Style callbacks may replace data while entity preparation is running.
-    // Native publication must use the latest accepted inputs for each ID.
     publication.update(features.flatMap(feature => { const current = store.get(feature.id); return current ? [current] : []; }));
   }
 
@@ -685,8 +682,6 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     return featureOperation('addGroup', () => {
       const rules = { ...groupOptions };
       assertActive();
-      // Every write through this handle accepts Q, and the store protects
-      // ownership of those IDs before using the group's rules.
       const group = store.addGroup(name, rules as FeatureGroupOptions<P>);
       function run<T>(operation: string, action: () => T): T {
         return featureOperation(operation, () => {
@@ -930,7 +925,6 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       const group = store.group(id);
       if (!group) return false;
       assertActive();
-      // The session edits a snapshot read from this viewport and retains its properties.
       if (feature) featureOperation('upsert', () => upsertFeatures([feature as MapFeature<P>], group));
       else publishChanges([], store.remove([id], group));
       return true;
