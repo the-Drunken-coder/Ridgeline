@@ -21,7 +21,8 @@ function recordDoubleClickFeatures(viewport: Viewport) {
 export const viewportDoubleClickCases = {
   'Viewport double-click on a feature emits immediate clicks and zooms by default': async context => {
     const { viewport, target } = await createDoubleClickViewport(context);
-    const clicks: Interaction<Properties>[] = [], doubleClicks: Interaction<Properties>[] = [];
+    const clicks: Interaction<Properties>[] = [];
+    const doubleClicks: Interaction<Properties>[] = [];
     const synchronousClicks: number[] = [];
     viewport.on('click', event => clicks.push(event));
     viewport.on('doubleclick', event => doubleClicks.push(event));
@@ -33,14 +34,16 @@ export const viewportDoubleClickCases = {
     await pointer('doubleclick', target);
     check(clicks.length === 2 && synchronousClicks.join() === '1,2', 'Both clicks must emit during their native click events');
     const [doubleClick] = doubleClicks;
-    if (!doubleClick || doubleClicks.length !== 1 || doubleClick.features.map(feature => feature.id).join() !== 'vehicle') {
-      throw new Error('Expected a single double-click on the vehicle');
-    }
+    if (!doubleClick || doubleClicks.length !== 1) throw new Error('Expected one double-click');
+    check(doubleClick.features.length === 1 && doubleClick.features[0]?.id === 'vehicle', 'Expected the vehicle as the only hit');
     for (const click of clicks) {
-      check(JSON.stringify([doubleClick.features, doubleClick.point, doubleClick.lngLat, doubleClick.attachments]) ===
-        JSON.stringify([click.features, click.point, click.lngLat, click.attachments]), 'Double-click picking and coordinates must match click');
+      check(JSON.stringify(doubleClick.features) === JSON.stringify(click.features), 'Double-click features must match click');
+      check(JSON.stringify(doubleClick.attachments) === JSON.stringify(click.attachments), 'Double-click attachments must match click');
+      check(doubleClick.point.x === click.point.x && doubleClick.point.y === click.point.y, 'Double-click screen coordinates must match click');
+      check(doubleClick.lngLat.lng === click.lngLat.lng && doubleClick.lngLat.lat === click.lngLat.lat, 'Double-click geographic coordinates must match click');
     }
-    check(viewport.getGroupName('vehicle') === 'assets' && doubleClick.originalEvent.type === 'dblclick', 'Expected a named-group hit and native double-click event');
+    check(viewport.getGroupName('vehicle') === 'assets', 'Expected the vehicle in the assets group');
+    check(doubleClick.originalEvent.type === 'dblclick', 'Expected the native double-click event');
     await context.until(() => !viewport.map.isMoving() && viewport.map.getZoom() > zoom, 'double-click zooms by default');
   },
   'Viewport double-click on a feature emits both clicks without zoom when opted out': async context => {
