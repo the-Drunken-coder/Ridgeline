@@ -1,12 +1,15 @@
 import { Point } from 'maplibre-gl';
+import { createContextMenuItems } from './context-menu-items';
 import { createFeatureContent } from './feature-content';
 import { mountGeographicContextMenu } from './geographic-context-menu';
 import { attachBoxSelection } from './box-selection';
 import { getViewportAttachmentInternals } from './viewport-attachments';
 import type { FeatureContentRenderer, OverlayContent } from './feature-content';
+import type { ContextMenuEntry } from './context-menu-items';
 import type { Interaction, MapFeature, Properties, Viewport } from './types';
 
 export type { OverlayContent } from './feature-content';
+type ContextMenuContent = (OverlayContent | { items: ContextMenuEntry[] }) & { anchor?: 'geographic' };
 export type InteractionOptions<P extends Properties> = {
   picker?: boolean;
   hover?: boolean;
@@ -18,7 +21,7 @@ export type InteractionOptions<P extends Properties> = {
   boxSelection?: boolean;
   /** Own the markup while Ridgeline owns placement and lifetime. */
   renderFeature?: FeatureContentRenderer<P>;
-  contextMenu?: (interaction: Interaction<P>, close: () => void) => HTMLElement | (OverlayContent & { anchor?: 'geographic' }) | null;
+  contextMenu?: (interaction: Interaction<P>, close: () => void) => HTMLElement | ContextMenuContent | null;
 };
 
 /** Optional DOM UI. Attaching it does not take ownership of application selection. */
@@ -101,9 +104,9 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     tooltip = null; tooltipContent = null; tooltipFeatureId = null; tooltipPoint = null;
     viewport.preview(null); element?.remove(); content?.destroy();
   }
-  function close(restoreFocus = false, focus = focusBeforeOpen) {
+  function close(restoreFocus = false, focus = focusBeforeOpen, focusScope: Document | ShadowRoot = document) {
     const version = ++operation;
-    const restoreRemovedFocus = Boolean(active?.contains(document.activeElement));
+    const restoreRemovedFocus = Boolean(active?.contains(focusScope.activeElement));
     const element = active, previousChoices = [...choices.values()], disposers = activeDisposers;
     active = null; candidates = []; choices.clear(); activeDisposers = []; focusBeforeOpen = null;
     geographicMenu?.destroy(); geographicMenu = undefined;
@@ -306,23 +309,49 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     if (disposed || !options.contextMenu) return;
     event.originalEvent.preventDefault();
     const revision = sceneRevision, version = close();
-    const current = () => !disposed && operation === version && sceneRevision === revision;
+    const ownsMenu = () => !disposed && operation === version;
+    const current = () => ownsMenu() && sceneRevision === revision;
     if (!current()) return;
     focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const tree = root.getRootNode();
+    const shadowFocus = tree instanceof ShadowRoot ? tree.activeElement : null;
+    let focusScope: Document | ShadowRoot = document;
     const coordinate = { ...event.lngLat };
     const point = new Point(event.point.x, event.point.y);
-    const custom = options.contextMenu(event, () => { if (!disposed && operation === version) close(true); });
-    const geographic = custom && !(custom instanceof HTMLElement) && custom.anchor === 'geographic';
+    const dismissMenu = (restoreFocus: boolean) => { if (ownsMenu()) close(restoreFocus, focusBeforeOpen, focusScope); };
+    const closeMenu = () => dismissMenu(true);
+    const custom = options.contextMenu(event, closeMenu);
+    if (!custom) return;
+    const content: ContextMenuContent = custom instanceof HTMLElement ? { element: custom } : custom;
+    const customMarkup = 'element' in content;
+    const dispose = customMarkup ? content.dispose : undefined;
+    const geographic = content.anchor === 'geographic';
     // Unprojecting sky on a globe yields a horizon coordinate even though the click missed the surface.
     if (!current() || (geographic && !viewport.map._camera.transform.isPointOnMapSurface(point))) {
-      if (custom && !(custom instanceof HTMLElement) && custom.dispose) release([custom.dispose]);
+      if (dispose) release([dispose]);
       return;
     }
-    if (!custom) return;
+    let chosen = false;
+    const select = (action: () => void) => {
+      if (chosen || !ownsMenu()) return;
+      chosen = true;
+      try { action(); }
+      catch (cause) { viewport.reportCallbackError(cause, 'interactions.contextMenu.onSelect'); }
+      finally { closeMenu(); }
+    };
+    const menu = customMarkup
+      ? { element: content.element, initialFocus: undefined }
+      : createContextMenuItems(viewport, content.items, select, dismissMenu);
+    if (!menu) return;
     const element = document.createElement('div'); element.className = 'rl-context';
+    if (!customMarkup && !geographic) element.classList.add('rl-context-scrollable');
+    if (!customMarkup && tree instanceof ShadowRoot) {
+      focusScope = tree;
+      if (shadowFocus instanceof HTMLElement) focusBeforeOpen = shadowFocus;
+    }
     active = element;
-    if (custom instanceof HTMLElement) element.append(custom);
-    else { element.append(custom.element); if (custom.dispose) activeDisposers.push(custom.dispose); }
+    element.append(menu.element);
+    if (dispose) activeDisposers.push(dispose);
     root.append(element);
     if (!current()) {
       if (operation === version) close(true);
@@ -337,7 +366,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       size.observe(element, { box: 'border-box' });
       activeDisposers.push(() => render.unsubscribe(), () => size.disconnect());
     } else position(element, event.point);
-    element.querySelector('button')?.focus({ preventScroll: true });
+    (menu.initialFocus ?? element.querySelector('button'))?.focus({ preventScroll: true });
   }));
   subscriptions.push(viewport.on('datachange', event => {
     sceneRevision++;

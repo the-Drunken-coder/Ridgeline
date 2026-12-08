@@ -335,9 +335,28 @@ Feature rendering and disposal hooks may synchronously update features, close th
 
 If a feature's style callback throws while its picker is open, the choice remains available by name without an icon. If custom content throws, the choice uses default content. Other candidates still refresh. Custom content and name callback failures produce `CALLBACK_FAILED` diagnostics with the affected feature ID.
 
-Use `renderFeature(feature)` to supply custom name/icon markup. Use `contextMenu(interaction, close)` to supply application actions. Either hook can return an element or `{ element, dispose }`, for framework mounting and cleanup. The context hook may return `null`. Calling its `close` synchronously keeps that operation closed. Content returned after closure, replacement, or destruction is disposed once without mounting or taking focus. Display names use text content by default. The playground demonstrates a consumer-owned right-click menu.
+Use `contextMenu(interaction, close)` to supply application actions. Return `{ items }` to let Ridgeline render the menu and handle keyboard input.
 
-For location actions, return `{ element, anchor: 'geographic' }` (with an optional `dispose` callback) from `contextMenu` and use the original `interaction.lngLat` in your action. Ridgeline marks the click location and keeps the same menu next to it through pan, zoom and resize. A click that misses the map surface cannot open a geographic menu. The menu adjusts when its content changes size, flips at viewport edges, and scrolls when space is tight. It closes when the location leaves view, on Escape, or on a map click. That click returns focus to the map and performs its normal action. Ordinary menus continue to close when the camera moves.
+```ts
+attachInteractions(viewport, {
+  contextMenu: ({ lngLat }) => ({
+    anchor: 'geographic',
+    items: [
+      { label: 'Inspect location', onSelect: () => inspectLocation(lngLat) },
+      { separator: true },
+      { label: 'Add waypoint', icon: 'waypoint', disabled: !canAddWaypoint, onSelect: () => addWaypoint(lngLat) },
+    ],
+  }),
+});
+```
+
+Each `ContextMenuEntry` is an action with a `label` and `onSelect`, or a `{ separator: true }` entry. An optional `icon` names a registered viewport icon with a URL. An empty list or one containing only separators opens no menu. Clicking an enabled action or choosing it with Enter or Space runs `onSelect` once and closes the menu. A thrown action produces a `CALLBACK_FAILED` diagnostic and the menu closes.
+
+The menu focuses the first enabled action, or the first disabled action if all are disabled. Arrow Up and Down cycle through enabled actions. Home and End jump to the first and last enabled action, and typing a character moves focus to the next matching label. Long menus scroll within the viewport to keep the focused action visible. Disabled actions remain available to assistive technology and cannot be selected. Escape closes the menu and restores the previous focus. Tab and Shift+Tab close the menu and continue the normal focus order.
+
+For custom markup, `contextMenu` and `renderFeature(feature)` can return an element or `{ element, dispose }` for framework mounting and cleanup. The context hook may return `null`. Calling its `close` synchronously keeps that operation closed. Content returned after closure, replacement, or destruction is disposed once without mounting or taking focus. Display names use text content by default. The playground demonstrates a consumer-owned right-click menu.
+
+For location actions, return `anchor: 'geographic'` alongside `items` or `element` and use the original `interaction.lngLat` in your action. Ridgeline marks the click location and keeps the same menu next to it through pan, zoom and resize. A click that misses the map surface cannot open a geographic menu. The menu adjusts when its content changes size, flips at viewport edges, and scrolls when space is tight. It closes when the location leaves view, on Escape, or on a map click. That click returns focus to the map and performs its normal action. Ordinary menus continue to close when the camera moves.
 
 Override `--rl-context-anchor-color` to change the marker color. Override `--rl-surface`, `--rl-text`, `--rl-border`, `--rl-active`, and `--rl-muted` on `.rl-ui` to match your application. Native buttons retain keyboard operation. Touch selection remains outside this attachment; drawing touch is delivered by the drawing attachment. Physical-device acceptance and a complete accessibility audit remain pending.
 

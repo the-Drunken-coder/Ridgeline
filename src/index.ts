@@ -7,6 +7,7 @@ export { RidgelineError } from './errors';
 export type { ErrorCode, Logger } from './errors';
 export type * from './types';
 export type { InteractionOptions, OverlayContent } from './interactions';
+export type { ContextMenuEntry } from './context-menu-items';
 import './style.css';
 
 export { attachDrawing } from './drawing';
