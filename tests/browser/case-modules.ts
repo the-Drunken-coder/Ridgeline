@@ -1,5 +1,6 @@
 import { viewportDoubleClickCases } from './viewport-double-click';
 import { featureGroupCases } from './feature-groups.browser';
+import { visibleFeatureCases } from './visible-features.browser';
 import { iconPickingCases } from './icon-picking.browser';
 import { snapshotReviewCases } from './snapshots-review.browser';
 import { renderingReviewCases } from './rendering-review.browser';
@@ -39,6 +40,7 @@ import { gpuVoteCaseCases } from './gpu-vote-case';
 
 export const caseModules = [
   viewportDoubleClickCases,
+  visibleFeatureCases,
   featureGroupCases,
   iconPickingCases,
   snapshotReviewCases,

@@ -5,6 +5,7 @@ import { cameraVolume, plainCameraPrimitives, terrainCameraPrimitives } from './
 import { cameraTerrain, cameraTerrainCovers, cameraTerrainHalfExtent, cameraTerrainPreparationBounds } from './gpu-camera-terrain';
 import type { CameraTerrain } from './gpu-camera-terrain';
 import type { EntityGeometry } from './entity-primitives';
+import type { EntityQueryPurpose } from './entity-runtime';
 import { GpuCameras, sameCamera, sameCameraAppearance } from './gpu-cameras';
 import type { GpuCamera } from './gpu-cameras';
 import { cameraAreaKey, placementAreaKey, type Elevation } from './elevation';
@@ -16,7 +17,7 @@ export type SensorCameraAdapter = {
   set(values: GpuCamera[], retained?: readonly GpuCamera[]): void;
   attach(): void;
   pick(x: number, y: number): { entityId: string; attachmentId?: string }[];
-  query?(rectangle: ScreenRectangle): { entityId: string; attachmentId?: string }[];
+  query?(rectangle: ScreenRectangle, purpose: EntityQueryPurpose): { entityId: string; attachmentId?: string }[];
   retry(): void;
   destroy(): void;
 };
@@ -281,8 +282,8 @@ export class SensorCameraCoverage {
   pick(x: number, y: number) {
     return this.adapter.pick(x, y);
   }
-  query(rectangle: ScreenRectangle) {
-    return this.adapter.query?.(rectangle) ?? [];
+  query(rectangle: ScreenRectangle, purpose: EntityQueryPurpose) {
+    return this.adapter.query?.(rectangle, purpose) ?? [];
   }
 
   attach() {

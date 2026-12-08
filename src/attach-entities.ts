@@ -55,7 +55,7 @@ function createAttachedRuntime<P extends Properties>(hooks: EntityInstallHooks<P
     airborneTargets: () => entities.airborneTargets(),
     pickAbove: (x, y, tolerance) => entities.pickAbove(x, y, tolerance),
     pickGround: (x, y, tolerance) => entities.pickGround(x, y, tolerance),
-    query: rectangle => entities.query(rectangle),
+    query: (rectangle, purpose) => entities.query(rectangle, purpose),
     getState: id => entities.getState(id),
     validateFeature() {},
     accepted: count => { measurement.accepted(count); },

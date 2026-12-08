@@ -35,6 +35,7 @@ export type EntityMarker = {
 export type AirborneTarget = { entityId: string; x: number; y: number; depth: number; kind: 'circle' | 'icon' };
 
 export type EntityPick = { entityId: string; attachmentId?: string };
+export type EntityQueryPurpose = 'picking' | 'visibility';
 
 export type EntityRuntime<P extends Properties = Properties> = {
   readonly attached: boolean;
@@ -44,7 +45,7 @@ export type EntityRuntime<P extends Properties = Properties> = {
   airborneTargets(): readonly AirborneTarget[];
   pickAbove(x: number, y: number, tolerance: number): EntityPick[];
   pickGround(x: number, y: number, tolerance: number): EntityPick[];
-  query(rectangle: ScreenRectangle): EntityPick[];
+  query(rectangle: ScreenRectangle, purpose: EntityQueryPurpose): EntityPick[];
   getState(id: string): EntityState | undefined;
   validateFeature(feature: MapFeature<P>): void;
   accepted(count: number): void;

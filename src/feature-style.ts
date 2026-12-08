@@ -171,7 +171,16 @@ export function resolveNativeAppearance(style: FeatureStyle | undefined, selecte
 
 export function nativeVisibility(style: FeatureStyle | undefined, selected: boolean, hovered: boolean) {
   const appearance = resolveNativeAppearance(style, selected, hovered);
-  return { icon: appearance.iconOpacity !== 0, fill: appearance.fillOpacity !== 0 && Color.parse(appearance.fillColor)?.a !== 0 };
+  return {
+    icon: drawsPaint({ opacity: appearance.iconOpacity }),
+    fill: drawsPaint({ opacity: appearance.fillOpacity, color: appearance.fillColor }),
+  };
+}
+
+export function drawsPaint({ opacity, size, color }: { opacity?: unknown; size?: unknown; color?: unknown }) {
+  if (opacity === 0 || size === 0) return false;
+  if (typeof color === 'string') return Color.parse(color)?.a !== 0;
+  return !(color && typeof color === 'object' && 'a' in color && color.a === 0);
 }
 
 export function dashExpression(styles: Iterable<FeatureStyle>): ExpressionSpecification {

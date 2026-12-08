@@ -18,6 +18,7 @@ import { DEFAULT_ENTITY_MODELS, modelSettings } from './model-settings';
 import { DEFAULT_ENTITY_VISIBILITY } from './entity-defaults';
 import { createDetachedEntityRuntime } from './entity-runtime';
 import type { EntityRuntime } from './entity-runtime';
+import { createVisibleFeatures } from './visible-features';
 import { viewportAttachmentInternals } from './viewport-attachments';
 import type { EntityRuntimeInstaller, ViewInvalidation } from './viewport-attachments';
 import type { FeatureGroup, FeatureGroupOptions, FeatureQuery, FeatureStyle, IconDefinition, Interaction, MapConfiguration, MapFeature, Properties, ScreenBounds, Viewport, ViewportEvents, ViewportOptions } from './types';
@@ -82,7 +83,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   }
   const listeners: { [K in keyof ViewportEvents<P>]: Set<(value: ViewportEvents<P>[K]) => void> } = {
     interactionchange: new Set(), selectionchange: new Set(), click: new Set(), doubleclick: new Set(), hover: new Set(), contextmenu: new Set(), selectionrequest: new Set(),
-    datachange: new Set(), entitychange: new Set(), camerachange: new Set(), configurationchange: new Set(), diagnostic: new Set(), destroy: new Set(),
+    datachange: new Set(), entitychange: new Set(), camerachange: new Set(), visiblechange: new Set(), configurationchange: new Set(), diagnostic: new Set(), destroy: new Set(),
   };
   function diagnostic(error: RidgelineError) {
     if (destroyed) return;
@@ -423,16 +424,39 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   }
   function displayedNativeId(hit: NativeHit) {
     const id = interactiveNativeId(hit);
-    if (id === undefined || id === editingId || hit.properties._rl_hidden === true) return undefined;
-    if (hit.layer.id === 'rl:labels' && !entityRuntime.acceptsLabelHit(id, hit.properties?._rl_label_stamp)) return undefined;
-    const representation = entityRuntime.getState(id)?.representation;
-    if ((hit.layer.id === pickLayer || hit.layer.id === 'rl:points' || hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') && (representation === 'model' || representation === 'withheld')) return undefined;
+    if (id === undefined || !nativeHitIsDisplayed(hit, id)) return undefined;
     const visible = nativeVisibility(native.get(id)?.style, selected.has(id), previewId === id);
     if (hit.layer.id === pickLayer && hit.properties._rl_circle_visible === false && (!hit.properties._rl_icon || !visible.icon)) return undefined;
     if ((hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') && !visible.icon
       || hit.layer.id === 'rl:fill' && !visible.fill) return undefined;
     return id;
   }
+  function nativeHitIsDisplayed(hit: NativeHit, id: string) {
+    if (id === editingId || hit.properties._rl_hidden === true) return false;
+    if (hit.layer.id === 'rl:labels') return entityRuntime.acceptsLabelHit(id, hit.properties._rl_label_stamp);
+    if (hit.layer.id === pickLayer || hit.layer.id === 'rl:points' || hit.layer.id === 'rl:icons' || hit.layer.id === 'rl:map-icons') {
+      const representation = entityRuntime.getState(id)?.representation;
+      return representation !== 'model' && representation !== 'withheld';
+    }
+    return true;
+  }
+  const visibleFeatures = createVisibleFeatures({
+    map, layerIds, diagnostic, nativeHitIsDisplayed,
+    available: () => prepared && !contextLost,
+    editing: () => editingId,
+    has: id => store.has(id),
+    appearance(id) {
+      const style = native.get(id)?.style;
+      return { style, resolved: resolveNativeAppearance(style, selected.has(id), previewId === id) };
+    },
+    entities: () => entityRuntime,
+    onRemoval(listener) {
+      const onData = ({ removed }: ViewportEvents<P>['datachange']) => { if (removed.length) listener(); };
+      listeners.datachange.add(onData);
+      return () => { listeners.datachange.delete(onData); };
+    },
+    changed: (change, current) => emit('visiblechange', change, current),
+  });
   function interaction(event: Pick<Interaction<P>, 'point' | 'lngLat' | 'originalEvent'>, tolerance: number): Interaction<P> {
     const features: MapFeature<P>[] = [];
     const attachments: Interaction<P>['attachments'] = [];
@@ -518,7 +542,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       if (id === undefined || ids.has(id)) continue;
       ids.add(id);
     }
-    for (const hit of entityRuntime.query(rectangle)) {
+    for (const hit of entityRuntime.query(rectangle, 'picking')) {
       if (!isInteractive(hit.entityId)) continue;
       ids.add(hit.entityId);
       if ('attachmentId' in hit && typeof hit.attachmentId === 'string') {
@@ -763,6 +787,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       refreshStyles(ids);
     },
     getFeature: id => store.get(id), getFeatures: () => store.all(),
+    getVisibleFeatures() { assertActive(); return visibleFeatures.query(); },
     queryFeatures(bounds) {
       try { return queryFeatures(bounds); }
       catch (cause) {
@@ -895,7 +920,19 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     getConfiguration: () => structuredClone(configuration),
     setCamera(camera, animation) { assertActive(); if (animation?.duration) map.easeTo({ ...camera, duration: animation.duration }); else map.jumpTo(camera); },
     fitBounds(bounds, animation) { assertActive(); map.fitBounds(bounds, { duration: animation?.duration ?? 0, padding: animation?.padding ?? 48 }); },
-    on(event, listener) { assertActive(); listeners[event].add(listener); return () => listeners[event].delete(listener); },
+    on(event, listener) {
+      assertActive();
+      listeners[event].add(listener);
+      if (event === 'visiblechange') {
+        try { visibleFeatures.start(); }
+        catch (cause) { listeners[event].delete(listener); throw cause; }
+      }
+      return () => {
+        const deleted = listeners[event].delete(listener);
+        if (deleted && event === 'visiblechange' && !listeners.visiblechange.size) visibleFeatures.stop();
+        return deleted;
+      };
+    },
     destroy() {
       if (destroyed) return;
       interactionRevision++; destroyed = true; prepared = false;
@@ -909,6 +946,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       // container. Retire only our DOM before giving them that ownership.
       map._cleanupContainer = () => {};
       retire('destroy.container', () => cleanupContainer.call(map));
+      retire('destroy.visiblechange', () => visibleFeatures.stop());
       emit('destroy', undefined);
       retire('destroy.publication', () => publication.destroy());
       if (!readySettled) { readySettled = true; rejectReady(new RidgelineError('DESTROYED', 'Viewport was destroyed before initialization completed.', { operation: 'initialize', recoverable: false })); }

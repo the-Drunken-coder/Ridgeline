@@ -2,6 +2,7 @@ import { MercatorCoordinate } from 'maplibre-gl';
 import type { CustomLayerInterface, ImageSource, Map as GLMap } from 'maplibre-gl';
 import type { CameraAttachment } from './types';
 import type { AirbornePrimitive } from './entity-primitives';
+import type { EntityQueryPurpose } from './entity-runtime';
 import { cameraDefaults } from './camera-volume';
 import type { CameraVolume } from './camera-volume';
 import type { GeoPoint } from './entity-geometry';
@@ -9,6 +10,7 @@ import { TERRAIN_CELLS, terrainCoordinates, cameraRangeBounds } from './gpu-came
 import type { CameraTerrain } from './gpu-camera-terrain';
 import { SENSOR_SIZE, COVERAGE_SIZE, DISPLAY_SIZE, depthVertex, depthFragment, coverageVertex, coverageFragment, voteVertex, voteFragment, boundaryFragment, smoothRegionFragment, regionStyleFragment } from './gpu-camera-shaders';
 import { parseColor } from './color';
+import { projectedVisibility } from './projected-visibility';
 import { clipToRectangle } from './screen-rectangle';
 import type { ScreenRectangle } from './screen-rectangle';
 
@@ -440,16 +442,21 @@ export class GpuCameras implements CustomLayerInterface {
         ? [{entityId:published.entityId,attachmentId:published.camera.id}] : [];
     });
   }
-  query(rectangle: ScreenRectangle) {
-    if (this.destroyed) return [];
+  query(rectangle: ScreenRectangle, purpose: EntityQueryPurpose = 'picking') {
+    if (this.destroyed || !this.cameras.size) return [];
     const longitude = this.map.getCenter().lng;
+    const intersectsGlobe = purpose === 'visibility' && this.map._camera.transform.getClippingPlane() !== null
+      ? projectedVisibility(this.map, rectangle) : undefined;
     return [...this.cameras.values()].flatMap(item => {
       const published = item.published, terrain = published?.terrain;
       if (!published || !terrain || !this.map.getLayer(item.source)) return [];
-      const project = (x: number, y: number) => {
+      const locationAt = (x: number, y: number) => {
         const location = new MercatorCoordinate(terrain.centre.x + (x / DISPLAY_SIZE * 2 - 1) * terrain.half * terrain.scale,
           terrain.centre.y + (y / DISPLAY_SIZE * 2 - 1) * terrain.half * terrain.scale).toLngLat();
         location.lng += Math.round((longitude - location.lng) / 360) * 360;
+        return location;
+      };
+      const project = (location: ReturnType<typeof locationAt>) => {
         const point = this.map.project(location);
         return { x: point.x, y: point.y, depth: 0 };
       };
@@ -461,8 +468,12 @@ export class GpuCameras implements CustomLayerInterface {
           const visible = x < DISPLAY_SIZE && item.image.data[(y * DISPLAY_SIZE + x) * 4 + 3]! > 0;
           if (visible && start < 0) start = x;
           if (!visible && start >= 0) {
-            const polygon = [project(start, y), project(x, y), project(x, y + 1), project(start, y + 1)];
-            if (clipToRectangle(polygon, rectangle).length) return [{ entityId: published.entityId, attachmentId: published.camera.id }];
+            const first = locationAt(start, y);
+            const corners = [first, locationAt(x, y), locationAt(x, y + 1), locationAt(start, y + 1)];
+            const intersects = intersectsGlobe
+              ? intersectsGlobe({ type: 'Polygon', coordinates: [[...corners, first].map(location => location.toArray())] }, { fill: true })
+              : clipToRectangle(corners.map(project), rectangle).length > 0;
+            if (intersects) return [{ entityId: published.entityId, attachmentId: published.camera.id }];
             start = -1;
           }
         }
