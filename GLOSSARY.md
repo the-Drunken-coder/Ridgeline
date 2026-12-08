@@ -36,6 +36,10 @@ The stable identity by which a consumer and viewport refer to the same feature a
 A named set of **Features** within a **Viewport** that shares one appearance and **Display name** rule, chosen by the **Consumer**. Every **Feature ID** stays unique across the whole **Viewport**, whichever group holds it.
 _Avoid_: Layer, collection, store
 
+**Visible feature**:
+A **Feature** with any part inside the **Viewport**'s screen area and on the near side of the globe. A feature hidden only behind **Terrain** still counts as visible.
+_Avoid_: On-screen feature, rendered feature
+
 **Display name**:
 The human-readable name of a feature, used in hover information and picker choices. Different features can share a display name while retaining distinct feature IDs.
 
