@@ -9,7 +9,7 @@ import type {
   DrawingShape,
   DrawingSegment,
 } from "./drawing-types";
-import { applyDrawingInput, createDrawingSession } from "./drawing-session";
+import { applyDrawingInput, createDrawingSession, getDrawingEditingId } from "./drawing-session";
 import {
   position,
   unroll,
@@ -183,7 +183,10 @@ export function attachDrawing<P extends Properties>(
             (id) => map.getLayer(id),
           ),
         })
-        .flatMap((f) => typeof f.properties._rl_feature_id === "string" ? [f.properties._rl_feature_id] : []),
+        .flatMap(feature => {
+          const id = attachmentInternals.interactiveNativeId(feature);
+          return id === undefined ? [] : [id];
+        }),
     );
     snapCandidateIds ??= new Set();
     for (const id of visible) snapCandidateIds.add(id);
@@ -830,8 +833,7 @@ export function attachDrawing<P extends Properties>(
       session.endGesture();
       return;
     }
-    const editingId = session.getState().draft?.before?.id;
-    attachmentInternals.setEditing(editingId ?? null);
+    attachmentInternals.setEditing(getDrawingEditingId(session));
     active = next;
     if (!session.getState().draft?.placing && !draggingHandle) pointer = undefined;
     if (!session.getState().draft?.placing || !editable()) feedback?.clear();

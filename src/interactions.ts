@@ -42,6 +42,8 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
   let tooltipContent: ReturnType<typeof createFeatureContent<P>> | null = null;
   let focusBeforeOpen: HTMLElement | null = null;
   let buildingPicker = false;
+  const internals = getViewportAttachmentInternals(viewport);
+  const canPick = (id: string) => internals?.isInteractive(id) !== false;
   const canvas = viewport.map.getCanvas();
   let cursorBefore = '';
   let cursorValue: 'grab' | 'grabbing' | 'pointer' | undefined;
@@ -77,7 +79,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
   function refreshChoice(id: string) {
     const choice = choices.get(id);
     if (!choice) return;
-    const feature = viewport.getFeature(id);
+    const feature = canPick(id) ? viewport.getFeature(id) : undefined;
     const result = choice.content.update(feature);
     if (!result || disposed || choices.get(id) !== choice) return;
     const hadFocus = document.activeElement === choice.button;
@@ -146,9 +148,9 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     return !id ? selection : selection.includes(id) ? selection.filter(value => value !== id) : [...selection, id];
   }
   function request(id: string) {
-    if (!viewport.getFeature(id)) return;
+    if (!canPick(id) || !viewport.getFeature(id)) return;
     const attachments = clickedAttachments, revision = sceneRevision, ids = clickIds(id), version = close(true);
-    if (!disposed && operation === version && revision === sceneRevision && !viewport.getInteractionOwner() && viewport.getFeature(id))
+    if (!disposed && operation === version && revision === sceneRevision && !viewport.getInteractionOwner() && canPick(id) && viewport.getFeature(id))
       viewport.requestSelection(ids, attachments);
   }
   function button(label: string, action: () => void) {
@@ -156,7 +158,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
     element.addEventListener('click', event => { event.stopPropagation(); action(); });
     return element;
   }
-  function drawPicker(focus = false) {
+  function drawPicker(focus = false, focusedId?: string) {
     const picker = active;
     if (!picker || disposed) return;
     buildingPicker = true;
@@ -196,7 +198,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
         refreshChoice(id);
         if (disposed || active !== picker) return;
         choice.append(label);
-        const show = () => { const current = viewport.getFeature(id); if (current) viewport.preview(id); };
+        const show = () => { if (canPick(id) && viewport.getFeature(id)) viewport.preview(id); };
         choice.addEventListener('mouseenter', show); choice.addEventListener('focus', show);
         choice.addEventListener('mouseleave', () => viewport.preview(null));
         choice.addEventListener('blur', () => viewport.preview(null));
@@ -219,7 +221,10 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       const dismiss = button('Close', () => close(true)); dismiss.className = 'rl-picker-close';
       nav.append(previous, next); hub.append(count, range, nav, dismiss); picker.append(hub);
       position(picker, anchor, true);
-      if (focus) buttons.find(item => !item.disabled)?.focus({ preventScroll: true });
+      if (focus) {
+        const enabled = buttons.filter(item => !item.disabled);
+        (enabled.find(item => item.dataset.featureId === focusedId) ?? enabled[0] ?? dismiss).focus({ preventScroll: true });
+      }
     } finally { buildingPicker = false; }
   }
   const onClick = (event: Interaction<P>) => {
@@ -343,6 +348,16 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       const feature = viewport.getFeature(tooltipFeatureId);
       if (feature) hover(feature, tooltipPoint);
     }
+    if (active && candidates.some(id => !canPick(id))) {
+      const focused = document.activeElement;
+      const focusedId = focused?.getAttribute('data-feature-id');
+      candidates = candidates.filter(canPick);
+      if (!candidates.length) { close(true); return; }
+      const focusedIndex = focusedId ? candidates.indexOf(focusedId) : -1;
+      page = focusedIndex >= 0 ? Math.floor(focusedIndex / 8) : Math.min(page, Math.floor((candidates.length - 1) / 8));
+      drawPicker(active.contains(focused), focusedId ?? undefined);
+      return;
+    }
     for (const id of new Set([...event.ids, ...event.removed])) refreshChoice(id);
   }));
   root.addEventListener('click', event => event.stopPropagation(), { signal: abort.signal });
@@ -370,7 +385,6 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
   document.addEventListener('pointerdown', event => {
     if (event.target instanceof Node && !viewport.container.contains(event.target)) close();
   }, { signal: abort.signal });
-  const internals = getViewportAttachmentInternals(viewport);
   if (internals) subscriptions.push(internals.onViewInvalidation(reason => {
     if (reason.kind === 'resize' || reason.kind === 'camera' && reason.phase === 'start') {
       sceneRevision++; cancelShift();
