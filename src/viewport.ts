@@ -592,11 +592,10 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   map.on('click', event => dispatchClick(event.point, event.originalEvent));
   map.on('dblclick', event => {
     if (destroyed || interactionOwner) return;
-    const current = interactionCurrent(interactionRevision);
-    const value = interaction(event, clickTolerance);
-    if (!current()) return;
+    const revision = interactionRevision, value = interaction(event, clickTolerance);
     if (!configuration.featureDoubleClickZoom && value.features.length > 0) event.preventDefault();
-    emit('doubleclick', value, current);
+    emit('doubleclick', value, interactionCurrent(revision));
+    if (destroyed) event.preventDefault();
   });
   map.on('contextmenu', event => { if (!interactionOwner) emit('contextmenu', interaction(event, 6), interactionCurrent(interactionRevision)); });
   let lastPointer: Pick<MapMouseEvent, 'point' | 'originalEvent'> | undefined;
