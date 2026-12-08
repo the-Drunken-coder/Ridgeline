@@ -38,8 +38,7 @@
   pointer-events: none;
 }
 .rl-context button { display: block; width: 100%; padding: 8px; text-align: left; border: 0; background: var(--rl-surface); }
-.rl-context button:hover { background: var(--rl-active); }
-.rl-context-items button:focus-visible { background: var(--rl-active); }
+.rl-context button:hover, .rl-context-items button:focus-visible { background: var(--rl-active); }
 .rl-context-items button[aria-disabled="true"] { color: var(--rl-muted); cursor: default; }
 .rl-context-items img { width: 16px; height: 16px; object-fit: contain; vertical-align: middle; margin-inline-end: 7px; }
 .rl-context-items [role="separator"] { height: 1px; margin: 4px 0; background: var(--rl-border); }

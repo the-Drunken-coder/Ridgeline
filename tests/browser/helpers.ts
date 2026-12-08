@@ -30,9 +30,9 @@ export async function browserClick(selector: string) {
   await window.browserClick(selector);
 }
 
-export async function browserDrag(fromX: number, fromY: number, toX: number, toY: number) {
+export async function browserDrag(fromX: number, fromY: number, toX: number, toY: number, button?: 'left' | 'right') {
   if (!window.browserDrag) throw new Error('Playwright drag bridge is unavailable.');
-  await window.browserDrag(fromX, fromY, toX, toY);
+  await window.browserDrag(fromX, fromY, toX, toY, button);
 }
 
 export async function pixelAt(viewport: Viewport, coordinates: [number, number], timeoutMs: number, description: string): Promise<{ red: number; green: number; blue: number }> {

@@ -327,18 +327,20 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       return;
     }
     let chosen = false;
-    const items = 'element' in content ? undefined : createContextMenuItems(viewport, content.items, action => {
+    const select = (action: () => void) => {
       if (chosen || !ownsMenu()) return;
       chosen = true;
       try { action(); }
       catch (cause) { viewport.reportCallbackError(cause, 'interactions.contextMenu.onSelect'); }
       finally { closeMenu(); }
-    });
-    const body = 'element' in content ? content.element : items?.element;
-    if (!body) return;
+    };
+    const menu = 'element' in content
+      ? { element: content.element, initialFocus: undefined }
+      : createContextMenuItems(viewport, content.items, select);
+    if (!menu?.element) return;
     const element = document.createElement('div'); element.className = 'rl-context';
     active = element;
-    element.append(body);
+    element.append(menu.element);
     if (dispose) activeDisposers.push(dispose);
     root.append(element);
     if (!current()) {
@@ -354,8 +356,7 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       size.observe(element, { box: 'border-box' });
       activeDisposers.push(() => render.unsubscribe(), () => size.disconnect());
     } else position(element, event.point);
-    if (items) items.focus();
-    else element.querySelector('button')?.focus({ preventScroll: true });
+    (menu.initialFocus ?? element.querySelector('button'))?.focus({ preventScroll: true });
   }));
   subscriptions.push(viewport.on('datachange', event => {
     sceneRevision++;

@@ -5,8 +5,7 @@ import type { BrowserCaseModule } from './context';
 
 async function rightClickMenu(canvas: HTMLCanvasElement, x = 200, y = 200) {
   const rect = canvas.getBoundingClientRect();
-  if (!window.browserDrag) throw new Error('Browser input bridge unavailable');
-  await window.browserDrag(rect.left + x, rect.top + y, rect.left + x, rect.top + y, 'right');
+  await browserDrag(rect.left + x, rect.top + y, rect.left + x, rect.top + y, 'right');
 }
 
 export const interactionContentCases = {

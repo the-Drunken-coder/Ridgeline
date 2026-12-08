@@ -68,6 +68,6 @@ export function createContextMenuItems(host: Pick<Viewport, 'getIcon'>, items: C
   });
   return {
     element: menu,
-    focus: () => (enabled[0] ?? choices[0])?.button.focus({ preventScroll: true }),
+    initialFocus: (enabled[0] ?? choices[0])?.button,
   };
 }
