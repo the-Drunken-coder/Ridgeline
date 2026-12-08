@@ -1,9 +1,170 @@
 import { createViewport, attachInteractions } from 'ridgeline-map';
+import type { ContextMenuEntry, RidgelineError } from 'ridgeline-map';
 import { style, point, check, pointer, browserKey, browserClick, browserDrag } from './helpers';
 import type { BrowserCaseModule } from './context';
 
+async function rightClickMenu(canvas: HTMLCanvasElement, x = 200, y = 200) {
+  const rect = canvas.getBoundingClientRect();
+  if (!window.browserDrag) throw new Error('Browser input bridge unavailable');
+  await window.browserDrag(rect.left + x, rect.top + y, rect.left + x, rect.top + y, 'right');
+}
 
 export const interactionContentCases = {
+  "Declarative context menu exposes actions and closes after a click": async ({ own, container, until }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const canvas = viewport.map.getCanvas();
+    const iconUrl = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>';
+    viewport.registerIcon('inspect', { image: new ImageData(2, 2), url: iconUrl });
+    viewport.registerIcon('measure', { image: new ImageData(2, 2) });
+    let picked = 0;
+    attachInteractions(viewport, {
+      contextMenu: () => ({ items: [
+        { label: 'Inspect', icon: 'inspect', onSelect: () => { picked++; } },
+        { separator: true },
+        { label: 'Measure', icon: 'measure', onSelect: () => { picked += 10; } },
+      ] }),
+    });
+    canvas.focus();
+    await rightClickMenu(canvas);
+    const menu = container.querySelector('[role="menu"]');
+    if (!menu) throw new Error('Right-click did not open a menu');
+    const roles = [...menu.children].map(element => element.getAttribute('role'));
+    check(roles.join(',') === 'menuitem,separator,menuitem', 'Unexpected menu roles or order');
+    check(document.activeElement?.textContent === 'Inspect', 'First action did not receive focus');
+    const image = document.activeElement?.querySelector('img');
+    check(image?.getAttribute('src') === iconUrl && image.alt === '' && menu.querySelectorAll('img').length === 1,
+      'The menu did not use only the available icon URL as a decorative image');
+    await until(() => image?.naturalWidth === 2, 'the menu icon loads');
+    await browserClick('[role="menuitem"]:text-is("Inspect")');
+    check(picked === 1 && !menu.isConnected && document.activeElement === canvas,
+      'Click did not choose exactly once, close the menu, and restore focus');
+  },
+  "Declarative context menu navigates and selects with the keyboard": async ({ own, container }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const canvas = viewport.map.getCanvas();
+    const selected: string[] = [];
+    const action = (label: string, disabled = false): ContextMenuEntry => ({ label, disabled, onSelect: () => { selected.push(label); } });
+    attachInteractions(viewport, { contextMenu: () => ({ items: [
+      action('Archived', true), action('Inspect'), action('Inventory', true), { separator: true }, action('Import'), action('Measure'),
+    ] }) });
+    canvas.focus();
+    await rightClickMenu(canvas);
+    check(document.activeElement?.textContent === 'Inspect', 'Menu did not focus the first enabled action');
+    for (const [key, label] of [
+      ['ArrowDown', 'Import'], ['ArrowDown', 'Measure'], ['ArrowDown', 'Inspect'], ['ArrowUp', 'Measure'],
+      ['Home', 'Inspect'], ['End', 'Measure'], ['i', 'Inspect'], ['i', 'Import'], ['i', 'Inspect'],
+    ] as const) {
+      await browserKey(key);
+      check(document.activeElement?.textContent === label, `${key} did not focus ${label}`);
+    }
+    check(!selected.length, 'Navigation chose an action');
+    await browserKey('Enter');
+    check(selected.join(',') === 'Inspect' && !container.querySelector('[role="menu"]'), 'Enter did not choose and close once');
+
+    await rightClickMenu(canvas);
+    await browserKey('End');
+    await browserKey('Space');
+    check(selected.join(',') === 'Inspect,Measure' && !container.querySelector('[role="menu"]'), 'Space did not choose and close once');
+
+    await rightClickMenu(canvas);
+    await browserKey('Escape');
+    check(selected.length === 2 && !container.querySelector('[role="menu"]') && document.activeElement === canvas,
+      'Escape did not close the menu and restore focus without choosing');
+  },
+  "Declarative context menu suppresses empty lists and leaves disabled actions focusable": async ({ own, container }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const canvas = viewport.map.getCanvas();
+    let entries: ContextMenuEntry[] = [], openings = 0, selected = 0;
+    attachInteractions(viewport, { contextMenu: () => { openings++; return { items: entries, anchor: 'geographic' }; } });
+    canvas.focus();
+    await rightClickMenu(canvas);
+    check(openings === 1 && !container.querySelector('.rl-context, .rl-context-anchor') && document.activeElement === canvas,
+      'An empty list opened an overlay or took focus');
+    entries = [{ separator: true }, { separator: true }];
+    await rightClickMenu(canvas);
+    check(openings === 2 && !container.querySelector('.rl-context, .rl-context-anchor') && document.activeElement === canvas,
+      'A separator-only list opened an overlay or took focus');
+
+    entries = [{ label: 'Unavailable', disabled: true, onSelect: () => { selected++; } }];
+    await rightClickMenu(canvas);
+    const item = container.querySelector('[role="menuitem"][aria-disabled="true"]');
+    if (!item) throw new Error('Disabled action did not expose its disabled state');
+    check(document.activeElement === item, 'Disabled action could not take focus');
+    await browserKey('Enter');
+    await browserKey('Space');
+    check(selected === 0 && item.isConnected, 'Keyboard activation selected or closed the disabled action');
+    const bounds = item.getBoundingClientRect(), rect = canvas.getBoundingClientRect();
+    await pointer('click', { x: bounds.left + bounds.width / 2 - rect.left, y: bounds.top + bounds.height / 2 - rect.top });
+    check(selected === 0 && item.isConnected, 'Pointer activation selected or closed the disabled action');
+  },
+  "Declarative context menu reports a throwing action and releases only its own menu": async ({ own, container }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const canvas = viewport.map.getCanvas();
+    const failure = new Error('Action failed');
+    const diagnostics: RidgelineError[] = [];
+    viewport.on('diagnostic', error => { diagnostics.push(error); });
+    let replaceOnSelect = false, replacement = false, chosen = 0;
+    attachInteractions(viewport, { contextMenu: event => ({ items: replacement
+      ? [{ label: 'Retry', onSelect: () => { chosen++; } }]
+      : [{ label: 'Fail', onSelect: () => {
+        if (replaceOnSelect) {
+          replacement = true;
+          viewport.map.fire('contextmenu', { point: event.point, lngLat: event.lngLat, originalEvent: event.originalEvent });
+        }
+        throw failure;
+      } }],
+    }) });
+    canvas.focus();
+    await rightClickMenu(canvas);
+    await browserClick('[role="menuitem"]:text-is("Fail")');
+    check(diagnostics.length === 1 && diagnostics[0]?.code === 'CALLBACK_FAILED' && diagnostics[0].cause === failure,
+      'The thrown action did not produce a callback diagnostic with its cause');
+    check(!container.querySelector('[role="menu"]') && document.activeElement === canvas, 'The failing menu stayed open or lost focus');
+
+    replaceOnSelect = true;
+    await rightClickMenu(canvas);
+    await browserKey('Enter');
+    check(diagnostics.length === 2 && document.activeElement?.textContent === 'Retry', 'The failing action dismissed or blurred its replacement');
+    await browserKey('Enter');
+    check(chosen === 1 && !container.querySelector('[role="menu"]'), 'The replacement menu did not remain usable');
+  },
+  "Declarative context menu stays at its original geographic location while panning": async ({ own, container, until }) => {
+    const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
+    await viewport.ready;
+    const map = viewport.map, canvas = map.getCanvas();
+    const x = 120, y = 120;
+    const original = map.unproject([x, y]);
+    const openings: { lng: number; lat: number }[] = [];
+    const selected: { lng: number; lat: number }[] = [];
+    attachInteractions(viewport, { contextMenu: ({ lngLat }) => {
+      openings.push({ ...lngLat });
+      return { anchor: 'geographic', items: [{ label: 'Inspect location', onSelect: () => { selected.push(lngLat); } }] };
+    } });
+    await rightClickMenu(canvas, x, y);
+    const item = container.querySelector('[role="menuitem"]');
+    const marker = container.querySelector('.rl-context-anchor');
+    if (!item || !marker) throw new Error('Geographic action or anchor marker did not open');
+    const rect = canvas.getBoundingClientRect(), before = item.getBoundingClientRect();
+    await browserDrag(rect.left + x, rect.top + y, rect.left + x + 60, rect.top + y + 25);
+    map.stop();
+    await until(() => {
+      const projected = map.project(original), bounds = marker.getBoundingClientRect();
+      return projected.x > x + 20 && Math.abs(bounds.left + bounds.width / 2 - rect.left - projected.x) < 2 &&
+        Math.abs(bounds.top + bounds.height / 2 - rect.top - projected.y) < 2;
+    }, 'the anchor follows the original location through native panning');
+    check(item.isConnected && document.activeElement === item && item.getBoundingClientRect().left > before.left + 20,
+      'Panning did not move the same focused action with the anchor');
+    await browserKey('Enter');
+    const [location] = selected;
+    const [opening] = openings;
+    check(openings.length === 1 && selected.length === 1 && location && opening && location.lng === opening.lng && location.lat === opening.lat,
+      'Action did not receive the original location');
+    check(!item.isConnected && !marker.isConnected, 'Selection left the geographic menu or anchor mounted');
+  },
   "Geographic context menu follows its original location and preserves actions": async ({ own, container, until }) => {
     const viewport = own(createViewport({ container, basemap: style(), camera: { center: [0, 0], zoom: 9 }, logger: () => {} }));
     await viewport.ready;
