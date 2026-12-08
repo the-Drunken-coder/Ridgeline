@@ -136,6 +136,7 @@ Give the container an explicit height and `position: relative`. This is a browse
 | `refreshStyles(ids?)` | Re-evaluate appearance from current stored features, for all IDs or a supplied subset, without replacing data or emitting `datachange`. Unknown IDs are ignored. |
 | `getFeature(id)` / `getFeatures()` | Return snapshots, not mutable internal objects. |
 | `queryFeatures([{ x, y }, { x, y }])` | Return interactive `{ features, attachments }` intersecting a rectangle in canvas CSS pixels, using displayed representations. |
+| `getVisibleFeatures()` | Return sorted IDs of all visible features in the viewport. |
 | `setSelection(ids)` | Show the application's chosen IDs. Unknown IDs are ignored. |
 | `setCamera(camera, { duration })` | Move immediately unless an animation duration is explicitly supplied. |
 | `fitBounds(bounds, { duration, padding })` | Frame coordinates, with 48 px padding by default. |
@@ -157,6 +158,14 @@ The `name` accessor defaults to `properties.name`, then the ID. The `style` acce
 For an icon-only point, return `{ icon: 'station', circleVisible: false, pickRadius: 20 }` from the style accessor. The 20 CSS pixel target follows the feature position even for an anchored or airborne icon. Visible artwork remains pickable beyond the radius. Artwork directly under the pointer takes priority over another point’s invisible margin, including through transparent corners. Rectangle selection ignores that margin. If the circle is hidden, a missing or zero-opacity icon contributes no extra target. Models retain their own picking behavior.
 
 Register icons with `registerIcon(id, { image, pixelRatio, url? })`; `image` is decoded `ImageData`, `ImageBitmap`, or an image element. Ridgeline does not fetch application icons. An optional URL lets DOM UI reuse the same picture. Registration replaces an existing icon ID. Keep the application's registered icon set bounded; unregistering individual icons is deferred.
+
+### Visible features
+
+`viewport.getVisibleFeatures()` reports features with any displayed part on screen and in front of the globe. It includes every feature group, airborne positions, models using their projected boxes, and features hidden behind terrain. Features whose resolved style draws nothing are excluded. The getter omits removed IDs immediately.
+
+Subscribe to `visiblechange` for live updates. The event carries `{ ids, entered, left }` with sorted feature IDs. It fires only when membership changes, at most once per frame, including during camera movement. Resize, projection, basemap, style, and data changes can also change the set.
+
+Read the getter for your initial list. Call the function returned by `viewport.on()` to unsubscribe. The viewport tracks visibility only while it has a `visiblechange` subscriber. The getter works on demand regardless of subscriptions.
 
 ### Feature groups
 

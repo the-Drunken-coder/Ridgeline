@@ -151,6 +151,8 @@ export type ViewportEvents<P extends Properties> = {
   datachange: { ids: string[]; removed: string[] };
   entitychange: { ids: string[] };
   camerachange: CameraOptions;
+  /** Sorted feature IDs and membership changes since the previous report. */
+  visiblechange: { ids: string[]; entered: string[]; left: string[] };
   /** Accepted configuration, independent of asynchronous basemap loading. */
   configurationchange: MapConfiguration;
   diagnostic: RidgelineError;
@@ -214,6 +216,8 @@ export interface Viewport<P extends Properties = Properties> {
   getFeatures(): MapFeature<P>[];
   /** Intersect displayed representations with a screen rectangle. Models use clipped projected boxes. */
   queryFeatures(bounds: ScreenBounds): FeatureQuery<P>;
+  /** Return sorted IDs of features visible in the viewport. */
+  getVisibleFeatures(): string[];
   getEntityState(id: string): EntityState | undefined;
   getName(feature: MapFeature<P>): string;
   getStyle(feature: MapFeature<P>): FeatureStyle;

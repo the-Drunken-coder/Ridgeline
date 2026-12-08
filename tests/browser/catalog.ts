@@ -8,6 +8,12 @@ export type BrowserCaseMetadata = {
 };
 
 export const browserCatalog = {
+  'Visible features are available on demand across all groups': {},
+  'Visible features exclude hidden paint and the far side of the globe': {},
+  'Visible features report camera and data transitions only when the set changes': {},
+  'Visible features follow resize, projection and basemap changes': {},
+  'Visible features stop tracking after the last subscriber leaves': {},
+  'Visible features use the displayed altitude and models': {},
   "Feature groups render with their own appearance and display names": {},
   "Non-interactive groups keep visible selection through basemap changes and clean up on destroy": {},
   "An open picker drops a choice moved into a non-interactive group": {},

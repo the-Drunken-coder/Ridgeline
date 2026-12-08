@@ -1,5 +1,5 @@
 import { Color } from '@maplibre/maplibre-gl-style-spec';
-import type { ExpressionSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, MapGeoJSONFeature } from 'maplibre-gl';
 import { modelAppearance } from './model-settings';
 import type { FeatureHighlight, FeatureStyle, LabelStyle, SymbolAnchor } from './types';
 
@@ -172,6 +172,34 @@ export function resolveNativeAppearance(style: FeatureStyle | undefined, selecte
 export function nativeVisibility(style: FeatureStyle | undefined, selected: boolean, hovered: boolean) {
   const appearance = resolveNativeAppearance(style, selected, hovered);
   return { icon: appearance.iconOpacity !== 0, fill: appearance.fillOpacity !== 0 && Color.parse(appearance.fillColor)?.a !== 0 };
+}
+
+// The query returns evaluated colors even though the layer type describes style inputs.
+function hasAlpha(color: unknown) {
+  return typeof color === 'string' ? Color.parse(color)?.a !== 0
+    : !(color && typeof color === 'object' && 'a' in color && color.a === 0);
+}
+
+/** MapLibre includes fully transparent paint in its rendered-feature queries. */
+export function hasVisiblePaint(layer: MapGeoJSONFeature['layer']): boolean {
+  switch (layer.type) {
+    case 'circle': {
+      const paint = layer.paint;
+      return paint?.['circle-radius'] !== 0 && paint?.['circle-opacity'] !== 0 && hasAlpha(paint?.['circle-color'])
+        || paint?.['circle-stroke-width'] !== 0 && paint?.['circle-stroke-opacity'] !== 0 && hasAlpha(paint?.['circle-stroke-color']);
+    }
+    case 'line':
+      return layer.paint?.['line-width'] !== 0 && layer.paint?.['line-opacity'] !== 0 && hasAlpha(layer.paint?.['line-color']);
+    case 'fill':
+      return layer.paint?.['fill-opacity'] !== 0 && hasAlpha(layer.paint?.['fill-color']);
+    case 'symbol': {
+      const paint = layer.paint;
+      return layer.id === 'rl:labels'
+        ? paint?.['text-opacity'] !== 0 && (hasAlpha(paint?.['text-color']) || paint?.['text-halo-width'] !== 0 && hasAlpha(paint?.['text-halo-color']))
+        : paint?.['icon-opacity'] !== 0 && hasAlpha(paint?.['icon-color']);
+    }
+    default: return false;
+  }
 }
 
 export function dashExpression(styles: Iterable<FeatureStyle>): ExpressionSpecification {
