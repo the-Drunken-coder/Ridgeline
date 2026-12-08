@@ -62,4 +62,3 @@ The viewport reports the set of **Visible features**. A feature is visible when 
 ## Further Notes
 
 - Implementation ticket: #152. Parent: #150.
-
