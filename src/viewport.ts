@@ -519,14 +519,12 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         // An accepted removal still takes effect while a source is loading.
         const canQuery = source && source === displaySource && map._camera.transform === displayTransform;
         const ids = canQuery ? getVisibleFeatures() : [...previous].filter(id => store.has(id));
-        if (!current()) return;
+        if (!current() || (ids.length === previous.size && ids.every(id => previous.has(id)))) return;
         const next = new Set(ids);
         const entered = ids.filter(id => !previous.has(id));
         const left = [...previous].filter(id => !next.has(id));
-        if (entered.length || left.length) {
-          previous = next;
-          emit('visiblechange', { ids, entered, left }, current);
-        }
+        previous = next;
+        emit('visiblechange', { ids, entered, left }, current);
       } catch (cause) {
         diagnostic(new RidgelineError('ASSET_FAILED', 'Unable to query visible features.',
           { operation: 'visiblechange', recoverable: true }, cause));
