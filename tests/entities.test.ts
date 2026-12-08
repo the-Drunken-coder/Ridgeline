@@ -200,6 +200,7 @@ test('unknown ground attachment reports unavailable independent of its camera', 
       basemap: { version: 8, sources: {}, layers: [] }, projection: 'flat', terrain: false,
       hillshade: false, hillshadeOptions: {}, exaggeration: 1,
       elevation: { tiles: [], encoding: 'terrarium', tileSize: 256 },
+      featureDoubleClickZoom: true,
       entityModels: DEFAULT_ENTITY_MODELS, entityVisibility: { footprints: true, zones: true, groundLines: false },
     };
     const feature: MapFeature = {

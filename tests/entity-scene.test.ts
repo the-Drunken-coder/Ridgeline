@@ -11,6 +11,7 @@ import type { AirbornePrimitive } from '../src/entity-primitives';
 const configuration: MapConfiguration = {
   basemap: { version: 8, sources: {}, layers: [] }, projection: 'flat', terrain: false,
   hillshade: false, hillshadeOptions: {}, exaggeration: 1, elevation: { tiles: [] },
+  featureDoubleClickZoom: true,
   entityModels: DEFAULT_ENTITY_MODELS, entityVisibility: DEFAULT_ENTITY_VISIBILITY,
 };
 const entity = (lng = 0): MapFeature => ({ type: 'Feature', id: 'aircraft', properties: {},

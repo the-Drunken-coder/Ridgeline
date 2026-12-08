@@ -57,11 +57,12 @@ function registerCase(name: string, metadata: BrowserCaseMetadata) {
       });
     }
     await page.exposeFunction('drawingPointer', async (action: string, x: number, y: number) => {
-      if (!['move', 'click'].includes(action) || ![x, y].every(Number.isFinite)) throw new Error('Invalid pointer action');
+      if (!['move', 'click', 'doubleclick'].includes(action) || ![x, y].every(Number.isFinite)) throw new Error('Invalid pointer action');
       await page.locator('#map canvas').first().scrollIntoViewIfNeeded();
       const box = await page.locator('#map canvas').first().boundingBox();
       if (!box) throw new Error('Map canvas is not visible');
       if (action === 'move') await page.mouse.move(box.x + x, box.y + y);
+      else if (action === 'doubleclick') await page.mouse.dblclick(box.x + x, box.y + y);
       else await page.mouse.click(box.x + x, box.y + y);
     });
     await page.exposeFunction('browserWheel', (deltaY: number) => page.mouse.wheel(0, deltaY));

@@ -2,7 +2,7 @@ export {};
 
 declare global {
   interface Window {
-    drawingPointer?: (action: 'move' | 'click', x: number, y: number) => Promise<void>;
+    drawingPointer?: (action: 'move' | 'click' | 'doubleclick', x: number, y: number) => Promise<void>;
     browserKey?: (key: string) => Promise<void>;
     browserKeyDown?: (key: string) => Promise<void>;
     browserKeyUp?: (key: string) => Promise<void>;

@@ -8,6 +8,12 @@ export type BrowserCaseMetadata = {
 };
 
 export const browserCatalog = {
+  "Viewport double-click on a feature emits immediate clicks and zooms by default": {},
+  "Viewport double-click on a feature emits both clicks without zoom when opted out": {},
+  "Viewport double-click zoom follows feature configuration changes": {},
+  "Viewport double-click on empty map emits no features and still zooms when opted out": {},
+  "Viewport double-click respects drawing ownership and restores native zoom": {},
+  "Viewport double-click over a non-interactive group still zooms when opted out": {},
   "Feature groups render with their own appearance and display names": {},
   "Non-interactive groups keep visible selection through basemap changes and clean up on destroy": {},
   "An open picker drops a choice moved into a non-interactive group": {},

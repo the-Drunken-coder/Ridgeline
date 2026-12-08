@@ -13,7 +13,7 @@ export async function until(predicate: () => boolean, description: string, timeo
   }
 }
 
-export async function pointer(action: 'move' | 'click', point: { x: number; y: number }) {
+export async function pointer(action: 'move' | 'click' | 'doubleclick', point: { x: number; y: number }) {
   const drawingPointer = window.drawingPointer;
   if (!drawingPointer) throw new Error('Playwright pointer bridge is unavailable.');
   await drawingPointer(action, point.x, point.y);
