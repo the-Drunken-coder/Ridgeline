@@ -1,6 +1,8 @@
 import type { FeatureCollection, MultiLineString, MultiPolygon, Polygon, Position } from 'geojson';
 import type { GeoJSONSource, Map as GLMap } from 'maplibre-gl';
 import type { GroundPrimitive } from './entity-primitives';
+import type { EntityQueryPurpose } from './entity-runtime';
+import { projectedVisibility } from './projected-visibility';
 import { rectangleBounds } from './screen-rectangle';
 import type { ScreenRectangle } from './screen-rectangle';
 
@@ -87,18 +89,28 @@ export class EntityGround {
   pick(x: number, y: number, tolerance: number) {
     return this.query({ minX: x - tolerance, minY: y - tolerance, maxX: x + tolerance, maxY: y + tolerance });
   }
-  query(rectangle: ScreenRectangle) {
+  query(rectangle: ScreenRectangle, purpose: EntityQueryPurpose = 'picking') {
     const layers = [FILL, LINE].filter((id) => this.map.getLayer(id));
     if (!layers.length) return [];
-    return this.map
+    const project = purpose === 'visibility' &&
+      (this.map._camera.transform.getClippingPlane() !== null || this.map.getTerrain());
+    const hits = project ? this.projectedHits(rectangle) : this.map
       .queryRenderedFeatures(
         rectangleBounds(rectangle),
         { layers },
-      )
-      .flatMap(({ properties }) =>
-        typeof properties.entityId === 'string' && typeof properties.attachmentId === 'string'
-          ? [{ entityId: properties.entityId, attachmentId: properties.attachmentId }]
-          : [],
       );
+    return hits.flatMap(({ properties }) =>
+      typeof properties.entityId === 'string' && typeof properties.attachmentId === 'string'
+        ? [{ entityId: properties.entityId, attachmentId: properties.attachmentId }]
+        : [],
+    );
+  }
+
+  private projectedHits(rectangle: ScreenRectangle) {
+    const intersects = projectedVisibility(this.map, rectangle);
+    return this.map.querySourceFeatures(SOURCE).filter(({ geometry, properties }) => {
+      const line = geometry.type === 'LineString' || geometry.type === 'MultiLineString';
+      return intersects(geometry, line ? { lineWidth: properties.width } : { fill: true });
+    });
   }
 }

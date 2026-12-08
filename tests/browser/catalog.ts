@@ -8,12 +8,22 @@ export type BrowserCaseMetadata = {
 };
 
 export const browserCatalog = {
+  'Visible features report renderer failures and can start tracking after recovery': {},
   'Visible features are available on demand across all groups': {},
+  'Visible features follow the globe across the antimeridian': {},
+  'Visible features retain a station behind a terrain ridge': {},
+  'Visible features follow resolved icon opacity through selection': {},
+  'Visible features retain a stationary icon through a background replacement': {},
+  'Visible features use icon artwork bounds at the canvas edge': {},
+  'Visible features follow the displayed geometry of an edited feature': {},
   'Visible features exclude hidden paint and the far side of the globe': {},
   'Visible features report camera and data transitions only when the set changes': {},
   'Visible features follow resize, projection and basemap changes': {},
   'Visible features stop tracking after the last subscriber leaves': {},
   'Visible features use the displayed altitude and models': {},
+  'Visible features include an airborne ground line without a marker': {},
+  'Visible features exclude far-side models airborne markers and ground attachments': {},
+  'Visible features exclude a far-side raster camera mask': {},
   "Feature groups render with their own appearance and display names": {},
   "Non-interactive groups keep visible selection through basemap changes and clean up on destroy": {},
   "An open picker drops a choice moved into a non-interactive group": {},

@@ -161,7 +161,7 @@ Register icons with `registerIcon(id, { image, pixelRatio, url? })`; `image` is 
 
 ### Visible features
 
-`viewport.getVisibleFeatures()` reports features with any displayed part on screen and in front of the globe. It includes every feature group, airborne positions, models using their projected boxes, and features hidden behind terrain. Features whose resolved style draws nothing are excluded. The getter omits removed IDs immediately.
+`viewport.getVisibleFeatures()` reports features with any displayed part on screen and in front of the globe. It includes every feature group, airborne positions and ground lines, models using their projected boxes, and features hidden behind terrain. Icons use their artwork bounds. An existing feature being edited follows its displayed draft geometry. Features whose resolved style draws nothing are excluded. The getter omits removed IDs immediately.
 
 Subscribe to `visiblechange` for live updates. The event carries `{ ids, entered, left }` with sorted feature IDs. It fires only when membership changes, at most once per frame, including during camera movement. Resize, projection, basemap, style, and data changes can also change the set.
 

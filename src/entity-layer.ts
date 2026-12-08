@@ -2,6 +2,7 @@ import { MercatorCoordinate, Point } from 'maplibre-gl';
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as GLMap } from 'maplibre-gl';
 import type { GeoPoint } from './entity-geometry';
 import type { AirbornePrimitive } from './entity-primitives';
+import type { EntityQueryPurpose } from './entity-runtime';
 import { EntityProjection, entityProjectionShader, entityVertex } from './entity-projection';
 import type { ProjectionOrigin, ScreenPoint } from './entity-projection';
 import { circleIntersectsRectangle, clipToRectangle, expandRectangle } from './screen-rectangle';
@@ -320,12 +321,12 @@ void main(){if(u_point){float radius=length((gl_PointCoord-vec2(.5))*u_point_sca
     }
     return hits.sort((a, b) => a.depth - b.depth);
   }
-  query(rectangle: ScreenRectangle) {
+  query(rectangle: ScreenRectangle, purpose: EntityQueryPurpose = 'picking') {
     const hits: { entityId: string; attachmentId?: string; depth: number }[] = [];
     const frame = this.completed;
     if (!frame) return hits;
     for (const draw of frame.draws) {
-      if (draw.mode === 'lines' && !draw.attachmentId) continue;
+      if (purpose === 'picking' && draw.mode === 'lines' && !draw.attachmentId) continue;
       let depth: number | undefined;
       if (draw.mode === 'points') {
         const point = this.project(draw.vertices[0]!, draw.origin);

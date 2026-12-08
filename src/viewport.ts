@@ -1,11 +1,11 @@
-import { dashExpression, featureStyle, fontExpression, hasVisiblePaint, labelOffsetExpression, nativeDefaults, nativeExpressions, nativeVisibility, needsLabelOffsetLiteral, resolveNativeAppearance, styleProperties } from './feature-style';
+import { dashExpression, featureStyle, fontExpression, labelOffsetExpression, nativeDefaults, nativeExpressions, nativeVisibility, needsLabelOffsetLiteral, resolveNativeAppearance, styleProperties } from './feature-style';
 import { iconPaintTest } from './icon-picking';
 import { NativeDisplayBook } from './native-presentation';
 import type { NativeRecord } from './native-presentation';
 import { rectangleBounds, screenRectangle } from './screen-rectangle';
 import { shapeGeometry } from './drawing-shapes';
 import { createArrowheads } from './arrowheads';
-import { Map as GLMap, GPUInitializationError, LngLat, Point } from 'maplibre-gl';
+import { Map as GLMap, GPUInitializationError } from 'maplibre-gl';
 import type { ExpressionSpecification, LayerSpecification, MapMouseEvent, ErrorEvent as GLErrorEvent } from 'maplibre-gl';
 import { createReporter, RidgelineError } from './errors';
 import { FeatureStore } from './features';
@@ -18,6 +18,7 @@ import { DEFAULT_ENTITY_MODELS, modelSettings } from './model-settings';
 import { DEFAULT_ENTITY_VISIBILITY } from './entity-defaults';
 import { createDetachedEntityRuntime } from './entity-runtime';
 import type { EntityRuntime } from './entity-runtime';
+import { createVisibleFeatures } from './visible-features';
 import { viewportAttachmentInternals } from './viewport-attachments';
 import type { EntityRuntimeInstaller, ViewInvalidation } from './viewport-attachments';
 import type { FeatureGroup, FeatureGroupOptions, FeatureQuery, FeatureStyle, IconDefinition, Interaction, MapConfiguration, MapFeature, Properties, ScreenBounds, Viewport, ViewportEvents, ViewportOptions } from './types';
@@ -62,7 +63,6 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   let hovered = '';
   let hoverInvalidated = false;
   const hoverNotified = new Set<(value: Interaction<P>) => void>();
-  let stopVisibleTracking: (() => void) | undefined;
   let configuration: MapConfiguration = {
     basemap: structuredClone(options.basemap ?? DEFAULT_BASEMAP),
     projection: options.projection ?? 'flat',
@@ -438,105 +438,23 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     }
     return true;
   }
-  function getVisibleFeatures() {
-    assertActive();
-    if (!prepared || contextLost) return [];
-    const ids = new Set<string>();
-    const globe = map._camera.transform.getClippingPlane() !== null;
-    const canvas = map.getCanvas();
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    if (!width || !height) return [];
-    const layers = layerIds.filter(id => map.getLayer(id));
-    const hits = globe ? queryGlobeFeatures(width, height, layers) : map.queryRenderedFeatures({ layers });
-    for (const hit of hits) {
-      const id = hit.properties?._rl_feature_id;
-      if (typeof id !== 'string' || ids.has(id) || !store.has(id) || !nativeHitIsDisplayed(hit, id) || !hasVisiblePaint(hit.layer)) continue;
-      // Native circle queries can include the far side. Give the horizon test the
-      // rendered elevation without passing a terrain surface for occlusion.
-      if (globe && hit.layer.type === 'circle' && hit.geometry.type === 'Point') {
-        const location = new LngLat(hit.geometry.coordinates[0]!, hit.geometry.coordinates[1]!);
-        if (map._camera.transform.isLocationOccluded(location, undefined, map.queryTerrainElevation(location) ?? 0)) continue;
-      }
-      ids.add(id);
-    }
-    if (entityRuntime.attached) {
-      const rectangle = { minX: 0, minY: 0, maxX: width, maxY: height };
-      for (const { entityId } of entityRuntime.query(rectangle)) if (store.has(entityId)) ids.add(entityId);
-    }
-    return [...ids].sort();
-  }
-  function queryGlobeFeatures(width: number, height: number, layers: string[]) {
-    // MapLibre projects query edges into tiles. Four corners can miss the
-    // globe's curved footprint or enclose its far side when they fall in sky.
-    const corners = [[0, 0], [width, 0], [width, height], [0, height], [0, 0]] as const;
-    const stepsPerEdge = 32;
-    const perimeter: Point[] = [];
-    for (let edge = 1; edge < corners.length; edge++) {
-      const [x, y] = corners[edge - 1]!, [endX, endY] = corners[edge]!;
-      for (let step = 0; step < stepsPerEdge; step++) {
-        const fraction = step / stepsPerEdge;
-        perimeter.push(new Point(x + (endX - x) * fraction, y + (endY - y) * fraction));
-      }
-    }
-    perimeter.push(new Point(0, 0));
-    return map.style.queryRenderedFeatures(perimeter, { layers }, map._camera.transform);
-  }
-  function startVisibleTracking() {
-    let previous = new Set<string>();
-    let displaySource = prepared ? map.getSource(SOURCE) : undefined;
-    let displayTransform = map._camera.transform;
-    let frame: number | undefined;
-    const current = () => stopVisibleTracking === stop;
-    const stop = () => {
-      stopVisibleTracking = undefined;
-      map.off('render', onRender);
-      listeners.datachange.delete(onData);
-      if (frame !== undefined) cancelAnimationFrame(frame);
-    };
-    function schedule() {
-      if (current() && frame === undefined) frame = requestAnimationFrame(reportVisibleChange);
-    }
-    function onRender() {
-      if (!current()) return;
-      const source = prepared && !contextLost ? map.getSource(SOURCE) : undefined;
-      const transform = map._camera.transform;
-      // A basemap or projection change rebuilds tiles. Keep the previous
-      // membership until the rebuilt source has drawn in the new scene.
-      if (source && (source !== displaySource || transform !== displayTransform) && map.isSourceLoaded(SOURCE)) {
-        displaySource = source;
-        displayTransform = transform;
-      }
-      schedule();
-    }
-    function onData({ removed }: ViewportEvents<P>['datachange']) {
-      if (removed.length) schedule();
-    }
-    function reportVisibleChange() {
-      frame = undefined;
-      if (!current()) return;
-      try {
-        const source = prepared && !contextLost ? map.getSource(SOURCE) : undefined;
-        // An accepted removal still takes effect while a source is loading.
-        const canQuery = source && source === displaySource && map._camera.transform === displayTransform;
-        const ids = canQuery ? getVisibleFeatures() : [...previous].filter(id => store.has(id));
-        if (!current() || (ids.length === previous.size && ids.every(id => previous.has(id)))) return;
-        const next = new Set(ids);
-        const entered = ids.filter(id => !previous.has(id));
-        const left = [...previous].filter(id => !next.has(id));
-        previous = next;
-        emit('visiblechange', { ids, entered, left }, current);
-      } catch (cause) {
-        diagnostic(new RidgelineError('ASSET_FAILED', 'Unable to query visible features.',
-          { operation: 'visiblechange', recoverable: true }, cause));
-      }
-    }
-    stopVisibleTracking = stop;
-    try { previous = new Set(getVisibleFeatures()); }
-    catch (cause) { if (current()) stop(); throw cause; }
-    if (!current()) return;
-    map.on('render', onRender);
-    listeners.datachange.add(onData);
-  }
+  const visibleFeatures = createVisibleFeatures({
+    map, layerIds, diagnostic, nativeHitIsDisplayed,
+    available: () => prepared && !contextLost,
+    editing: () => editingId,
+    has: id => store.has(id),
+    appearance(id) {
+      const style = native.get(id)?.style;
+      return { style, resolved: resolveNativeAppearance(style, selected.has(id), previewId === id) };
+    },
+    entities: () => entityRuntime,
+    onRemoval(listener) {
+      const onData = ({ removed }: ViewportEvents<P>['datachange']) => { if (removed.length) listener(); };
+      listeners.datachange.add(onData);
+      return () => { listeners.datachange.delete(onData); };
+    },
+    changed: (change, current) => emit('visiblechange', change, current),
+  });
   function interaction(event: Pick<Interaction<P>, 'point' | 'lngLat' | 'originalEvent'>, tolerance: number): Interaction<P> {
     const features: MapFeature<P>[] = [];
     const attachments: Interaction<P>['attachments'] = [];
@@ -622,7 +540,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       if (id === undefined || ids.has(id)) continue;
       ids.add(id);
     }
-    for (const hit of entityRuntime.query(rectangle)) {
+    for (const hit of entityRuntime.query(rectangle, 'picking')) {
       if (!isInteractive(hit.entityId)) continue;
       ids.add(hit.entityId);
       if ('attachmentId' in hit && typeof hit.attachmentId === 'string') {
@@ -860,7 +778,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       refreshStyles(ids);
     },
     getFeature: id => store.get(id), getFeatures: () => store.all(),
-    getVisibleFeatures,
+    getVisibleFeatures() { assertActive(); return visibleFeatures.query(); },
     queryFeatures(bounds) {
       try { return queryFeatures(bounds); }
       catch (cause) {
@@ -995,13 +913,13 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
     on(event, listener) {
       assertActive();
       listeners[event].add(listener);
-      if (event === 'visiblechange' && !stopVisibleTracking) {
-        try { startVisibleTracking(); }
+      if (event === 'visiblechange') {
+        try { visibleFeatures.start(); }
         catch (cause) { listeners[event].delete(listener); throw cause; }
       }
       return () => {
         const deleted = listeners[event].delete(listener);
-        if (deleted && event === 'visiblechange' && !listeners.visiblechange.size) stopVisibleTracking?.();
+        if (deleted && event === 'visiblechange' && !listeners.visiblechange.size) visibleFeatures.stop();
         return deleted;
       };
     },
@@ -1018,7 +936,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
       // container. Retire only our DOM before giving them that ownership.
       map._cleanupContainer = () => {};
       retire('destroy.container', () => cleanupContainer.call(map));
-      retire('destroy.visiblechange', () => stopVisibleTracking?.());
+      retire('destroy.visiblechange', () => visibleFeatures.stop());
       emit('destroy', undefined);
       retire('destroy.publication', () => publication.destroy());
       if (!readySettled) { readySettled = true; rejectReady(new RidgelineError('DESTROYED', 'Viewport was destroyed before initialization completed.', { operation: 'initialize', recoverable: false })); }

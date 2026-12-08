@@ -21,6 +21,7 @@ import { createGroundTargetResolver } from "./ground-target";
 import type { ScreenPoint } from "./ground-target";
 import { createGroundFeedback } from "./ground-feedback";
 import { nearbyLongitude } from "./longitude";
+import { DRAFT_ARROW_LAYER, DRAFT_GEOMETRY_LAYERS, DRAFT_LABEL_LAYER, DRAFT_SEGMENT_ARROW_LAYER, DRAFT_SOURCE as SOURCE } from "./drawing-display";
 import {
   shapeGeometry,
   shapeHandles,
@@ -31,14 +32,8 @@ import {
 } from "./drawing-shapes";
 
 const attached = new WeakSet<object>();
-const SOURCE = "rl:draft";
-const layers = [
-  "rl:draft-fill",
-  "rl:draft-line",
-  "rl:draft-points",
-  "rl:draft-label",
-  "rl:draft-active-segment",
-];
+const [fillLayer, lineLayer, pointLayer, segmentLayer] = DRAFT_GEOMETRY_LAYERS;
+const layers = [fillLayer, lineLayer, pointLayer, DRAFT_LABEL_LAYER, segmentLayer];
 
 /** Map gestures and draft rendering. Controls are optional and attach separately. */
 export function attachDrawing<P extends Properties>(
@@ -67,10 +62,10 @@ export function attachDrawing<P extends Properties>(
   const resolveGround = createGroundTargetResolver(map, () => viewport.getConfiguration().terrain,
     cause => attachmentInternals.reportTargetError(cause));
   const feedback = options.visualFeedback === false ? undefined : createGroundFeedback(viewport.container, map, resolveGround);
-  const draftArrowheads = createArrowheads(map, "rl:draft-arrows", "rl:draft-arrow");
+  const draftArrowheads = createArrowheads(map, "rl:draft-arrows", DRAFT_ARROW_LAYER);
   // Broader wings remain visible between endpoint and insertion handles on short
   // segments. MapLibre scales icon offsets by icon size, giving a 9px offset.
-  const segmentArrowheads = createArrowheads(map, "rl:draft-segment-arrows", "rl:draft-segment-arrow",
+  const segmentArrowheads = createArrowheads(map, "rl:draft-segment-arrows", DRAFT_SEGMENT_ARROW_LAYER,
     { offset: [0, 6], size: 1.5 });
   let activeSegment: Pick<DrawingSegment, "ring" | "index"> | undefined;
   let activeSegmentDraft: string | undefined;
@@ -365,14 +360,16 @@ export function attachDrawing<P extends Properties>(
       if (shape.kind === "arrow")
         arrow = { ...draft.feature, drawing: { version: 1, shape, style } };
       map.setPaintProperty(
-        "rl:draft-line",
+        lineLayer,
         "line-dasharray",
         style.dashed ? [3, 2] : [1, 0],
       );
     }
     const source = map.getSource(SOURCE);
-    if (source instanceof GeoJSONSource)
+    if (source instanceof GeoJSONSource) {
+      if (draft) for (const feature of features) feature.properties = { ...feature.properties, _rl_feature_id: draft.feature.id };
       source.setData({ type: "FeatureCollection", features });
+    }
     draftArrowheads.show(arrow ? [arrow] : []);
     segmentArrowheads.show(segmentArrow ? [segmentArrow] : []);
   }
@@ -383,9 +380,9 @@ export function attachDrawing<P extends Properties>(
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
-    if (!map.getLayer(layers[0]!)) {
+    if (!map.getLayer(fillLayer)) {
       map.addLayer({
-        id: layers[0]!,
+        id: fillLayer,
         type: "fill",
         source: SOURCE,
         filter: ["==", "$type", "Polygon"],
@@ -395,7 +392,7 @@ export function attachDrawing<P extends Properties>(
         },
       });
       map.addLayer({
-        id: layers[1]!,
+        id: lineLayer,
         type: "line",
         source: SOURCE,
         filter: ["all", ["in", "$type", "LineString", "Polygon"], ["!has", "activeSegment"]],
@@ -405,14 +402,14 @@ export function attachDrawing<P extends Properties>(
         },
       });
       map.addLayer({
-        id: layers[2]!,
+        id: pointLayer,
         type: "circle",
         source: SOURCE,
         filter: ["==", "$type", "Point"],
         paint: { "circle-radius": 4, "circle-color": ["get", "color"] },
       });
       map.addLayer({
-        id: layers[3]!,
+        id: DRAFT_LABEL_LAYER,
         type: "symbol",
         source: SOURCE,
         layout: {
@@ -428,8 +425,8 @@ export function attachDrawing<P extends Properties>(
         },
       });
     }
-    if (!map.getLayer("rl:draft-active-segment")) map.addLayer({
-      id: "rl:draft-active-segment", type: "line", source: SOURCE,
+    if (!map.getLayer(segmentLayer)) map.addLayer({
+      id: segmentLayer, type: "line", source: SOURCE,
       filter: ["==", "activeSegment", true],
       paint: { "line-color": ["get", "color"], "line-width": ["get", "width"], "line-opacity": 0.85 },
     });

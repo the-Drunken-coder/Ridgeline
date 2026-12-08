@@ -1,4 +1,4 @@
-import type { AirborneTarget } from './entity-runtime';
+import type { AirborneTarget, EntityQueryPurpose } from './entity-runtime';
 import type { ModelMeasurement } from './model-measurement';
 import { MercatorCoordinate, Point } from 'maplibre-gl';
 import { ModelFeedbackLayer } from './model-feedback-layer';
@@ -303,15 +303,15 @@ export class EntityScene<P extends Properties> {
   pickGround(x: number, y: number, tolerance: number) {
     return this.groundLayer.pick(x, y, tolerance);
   }
-  query(rectangle: ScreenRectangle) {
+  query(rectangle: ScreenRectangle, purpose: EntityQueryPurpose) {
     if (this.lost || this.destroyed) return [];
     const models = this.modelHits.flatMap(({ feature, polygons }) => {
       if (!this.features.has(feature.id)) return [];
       const intersections = polygons.flatMap(polygon => clipToRectangle(polygon, rectangle));
       return intersections.length ? [{ entityId: feature.id, depth: Math.min(...intersections.map(point => point.depth)) }] : [];
     });
-    return [...[...models, ...this.layer.query(rectangle)].sort((a, b) => a.depth - b.depth),
-      ...this.coverage.query(rectangle), ...this.groundLayer.query(rectangle)];
+    return [...[...models, ...this.layer.query(rectangle, purpose)].sort((a, b) => a.depth - b.depth),
+      ...this.coverage.query(rectangle, purpose), ...this.groundLayer.query(rectangle, purpose)];
   }
   attach() {
     this.iconTargets = [];
