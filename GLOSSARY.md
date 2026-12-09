@@ -86,6 +86,10 @@ _Avoid_: Feature (in the "product feature" sense), Pack, Plugin, Core (as a tier
 A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities. It replaces the **Playground** and the control lab.
 _Avoid_: Demo page, showcase
 
+**Capability entry**:
+The single written home for one **Capability**: what it does, its uses, how to adopt it, its full contract, its limits and its related capabilities. The **Capability catalog** shows it beside the live demonstration, and other documentation links to it instead of repeating it.
+_Avoid_: Capability doc, feature page
+
 ## Entities and attached geometry
 
 **Entity**:
