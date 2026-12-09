@@ -43,6 +43,14 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
 - [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
 
+### Drawing & measurement
+
+- [Drawing & editing](docs/capabilities/drawing-editing.md) Place shapes on the map and reshape existing features with draggable or keyboard-operated handles.
+- [Drawing toolbar & inspector](docs/capabilities/drawing-toolbar-inspector.md) Give map users a labeled tool rail, live measurements and editable shape fields.
+- [Headless drawing session](docs/capabilities/headless-drawing-session.md) Build, preview and submit an editable draft from geographic input without map gestures or controls.
+- [Shape geometry & measurement](docs/capabilities/shape-geometry-measurement.md) Convert drawing definitions to GeoJSON and measure horizontal lengths, areas and bearings.
+- [Coordinate helpers](docs/capabilities/coordinate-helpers.md) Parse and display longitude-first coordinates in decimal degrees, degrees and minutes, or degrees, minutes and seconds.
+
 ### Entities & sensors
 
 - [Entities with altitude](docs/capabilities/entities-with-altitude.md) Place a point above local ground or at a sea-level altitude and inspect its resolved height.
