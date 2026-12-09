@@ -37,7 +37,7 @@ The picker shows up to eight candidates per page with previous and next controls
 
 ## Limits and constraints
 
-The clicked candidate list stays fixed as features move. Names, icons and availability update in place. Removed choices become disabled and reintroducing the same ID enables its original slot. Opening another page or closing the picker releases the old content. Clicking outside or moving the camera dismisses the picker and preserves the applied selection. The attachment provides mouse and keyboard interaction.
+The clicked candidate list stays fixed as features move. Names, icons and availability update in place, retaining the button and its focus even when custom content is recreated. Removed choices become disabled and reintroducing the same ID enables its original slot. Opening another page or closing the picker releases the old content. Clicking outside or moving the camera dismisses the picker and preserves the applied selection. The attachment provides mouse and keyboard interaction.
 
 ## Related
 

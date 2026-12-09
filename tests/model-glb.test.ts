@@ -444,7 +444,7 @@ test('shared indices retain winding independently for mirrored and ordinary node
   assert.equal(model.triangles, 3);
 });
 
-test('all four supported playground models fit the cumulative allocation envelope', async () => {
+test('all four shared demo models fit the cumulative allocation envelope', async () => {
   for (const name of ['boat', 'drone', 'plane', 'tank']) {
     const bytes = await readFile(new URL(`../assets/entity-models/${name}.glb`, import.meta.url));
     const model = parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));

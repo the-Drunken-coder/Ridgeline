@@ -59,6 +59,8 @@ Create the viewport in a browser with WebGL after its container mounts. Configur
 
 Construction can throw if the renderer cannot start. An initial style failure or timeout rejects `ready`; the default timeout is 20 seconds and can be changed with `initializationTimeoutMs`. Fix the cause, destroy the failed viewport and create a new one. Readiness does not wait for every tile. Destruction immediately rejects further mutations. During a native render, final GPU cleanup finishes when that call returns.
 
+Destruction works before readiness, during renderer loss or restoration, and from a destroy listener. It emits `destroy` once, retires all viewport events, and rejects unfinished initialization. It attempts every independent cleanup and leaves a replacement viewport intact. Failures reach the logger with the original cause and `destroy.*` operation. Synchronous teardown throws the first `RidgelineError`. Deferred native cleanup logs failures without masking a render callback failure. A failed native release can be partial and is never retried.
+
 ## Related
 
 <!-- used-in:start -->

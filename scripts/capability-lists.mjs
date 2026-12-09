@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { marked } from 'marked';
-import { groups, orderEntries } from '../catalog/entries.ts';
+import { entryPath, groups, orderEntries } from '../catalog/entries.ts';
 
 function link(title, path) {
   const label = title.replace(/[\\[\]]/g, '\\$&');
@@ -13,7 +13,7 @@ function readmeList(entries) {
   for (const group of groups) {
     const members = entries.filter(entry => entry.group === group);
     if (!members.length) continue;
-    lines.push(`### ${group}`, '', ...members.map(entry => `- ${link(entry.title, entry.file)} ${entry.summary}`), '');
+    lines.push(`### ${group}`, '', ...members.map(entry => `- ${link(entry.title, entry.file)} ${entry.summary} [Live demo](https://ridgeline-blush.vercel.app${entryPath(entry)})`), '');
   }
   return lines.slice(0, -1);
 }

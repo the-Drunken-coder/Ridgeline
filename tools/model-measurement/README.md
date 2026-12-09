@@ -1,6 +1,6 @@
 # Entity-model measurements
 
-This is a dedicated consumer of the packed production library. It keeps measurement controls out of the playground and adds no public library export. Root is the integration owner for #90. Target-browser support, performance acceptance and the triangle/material guideline remain #80/#91.
+This is a dedicated consumer of the packed production library. It keeps measurement controls out of the catalog and adds no public library export. Root is the integration owner for #90. Target-browser support, performance acceptance and the triangle/material guideline remain #80/#91.
 
 Run from the repository root:
 

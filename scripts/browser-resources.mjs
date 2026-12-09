@@ -10,13 +10,11 @@ const retainedRuns = 3;
 const outputs = {
   catalog: ['.artifacts/catalog-tests'],
   packaged: ['.artifacts/playwright'],
-  playground: ['.artifacts/playground-tests'],
   measurement: ['.artifacts/model-measurement/verification.json'],
 };
 const destinations = {
   catalog: ['.artifacts', 'catalog-dist'],
   packaged: ['.artifacts/consumer', 'dist'],
-  playground: ['.artifacts', 'playground-dist', 'dist'],
   measurement: ['.artifacts/model-measurement/consumer', '.artifacts/model-measurement/assets', 'dist'],
 };
 
@@ -206,7 +204,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const [command, mode, ...extra] = process.argv.slice(2);
     if (!Object.hasOwn(destinations, command) || mode !== '--preflight' || extra.length) {
-      throw new Error('Usage: node scripts/browser-resources.mjs catalog|packaged|playground|measurement --preflight');
+      throw new Error('Usage: node scripts/browser-resources.mjs catalog|packaged|measurement --preflight');
     }
     const root = resolve(import.meta.dirname, '..');
     checkBrowserCapacity(root, `${command} browser validation`, [...destinations[command], ...outputs[command]]);

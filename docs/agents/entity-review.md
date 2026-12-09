@@ -1,6 +1,6 @@
 # Reviewing entity ownership and callback histories
 
-Use this reference when a change affects entity preparation, publication, callbacks, recovery, or disposal. It maps the owners to inspect and executable histories to attempt. Public contracts remain in [feature updates](../../README.md#features-and-updates), [entities](../../README.md#airborne-entities-and-attachments), [models](../../README.md#shared-models), and [readiness and diagnostics](../../README.md#readiness-and-diagnostics). Use the [glossary](../../GLOSSARY.md) for domain terms.
+Use this reference when a change affects entity preparation, publication, callbacks, recovery, or disposal. It maps the owners to inspect and executable histories to attempt. Public contracts remain in [feature updates](../capabilities/features-live-updates.md), [entities](../capabilities/entities-with-altitude.md), [models](../capabilities/3d-models.md), and [readiness and diagnostics](../capabilities/errors-diagnostics.md). Use the [glossary](../../GLOSSARY.md) for domain terms.
 
 ## Follow each result to its owner
 

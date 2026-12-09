@@ -54,7 +54,7 @@ Set `pickRadius` in a point's style to a finite, nonnegative radius in CSS pixel
 
 ## Limits and constraints
 
-Drawing suppresses double-click events while it owns interaction. Other active owners also suppress ordinary feature clicks and hover and take cursor priority. A double-click handler may already have received both clicks before it runs.
+Drawing suppresses double-click events while it owns interaction. Other active owners also suppress ordinary feature clicks and hover and take cursor priority. The interaction attachment supports mouse and keyboard. Drawing supplies its own touch gestures. Physical-device acceptance and a complete accessibility audit remain pending. A double-click handler may already have received both clicks before it runs.
 
 Non-interactive groups, the feature under edit and withheld representations are excluded. Independently visible parts can still be hit. A hidden circle with a missing or fully transparent icon adds no invisible target. Rectangle selection ignores the pick radius. Model hits use projected bounds and can include gaps in the artwork.
 

@@ -46,7 +46,7 @@ The two options work independently. A normal click still proposes the topmost fe
 
 Box selection requires a mouse on the map canvas and at least 3 CSS pixels of movement. The gesture takes interaction ownership until release. An existing owner (for example, drawing), a moving camera, or an unavailable renderer prevents it from starting. Escape, blur, pointer cancellation, loss of capture, a new owner, camera movement, resize, context loss, or a change to the basemap, projection, terrain or elevation cancels the box. Cancellation preserves selection. Releasing a box never triggers an extra click selection.
 
-Feature and entity updates can continue during the drag. Release queries the current displayed features and rechecks ownership and data before proposing IDs. An unavailable query cannot clear selection. Shift-drag without Alt retains native box zoom. For a click below the drag threshold, releasing Shift before mouseup makes it an ordinary click.
+Feature and entity updates can continue during the drag. Release queries the current displayed features and rechecks ownership and data before proposing IDs. An unavailable query cannot clear selection. A Shift press survives feature updates and cancels on camera, scene, focus or ownership loss. Shift-drag without Alt retains native box zoom at 3 CSS pixels. Shorter Shift presses suppress native box zoom and pick at release. For a click below the drag threshold, releasing Shift before mouseup makes it an ordinary click.
 
 ## Related
 

@@ -52,7 +52,7 @@ Selected labels have placement priority. Per-feature style rules control the app
 
 ## Limits and constraints
 
-An active interaction owner suppresses selection requests. Removing a feature clears its selection and preview. Consumers tracking removals can listen for `datachange`. Selected labels still compete for placement with other selected labels. Explicit selected appearance takes precedence over hover for the same style field.
+An active interaction owner suppresses selection requests. Removing a feature clears its selection and preview. Consumers tracking removals can listen for `datachange`. Selection changes update label priority without replacing features, including after basemap reload. Selected labels still compete for placement with other selected labels. Explicit selected appearance takes precedence over hover for the same style field.
 
 ## Related
 

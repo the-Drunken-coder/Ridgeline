@@ -54,7 +54,7 @@ Pass a complete feature with the same ID to update its position or altitude. The
 
 The geometry must be a Point with an entity descriptor. Unknown ground elevation withholds dependent airborne geometry. An altitude below local ground reports `BELOW_TERRAIN` and shows the ground marker. The submitted altitude stays available on the feature.
 
-A custom `elevationSampler` supplies raw unexaggerated meters or `null` for unknown terrain. Its optional `prepare(positions, signal)` loads missing samples. Longitudes are normalized to [-180, 180) and latitudes are in degrees. Keep the sampler aligned with the displayed elevation data. Call `retryUpdates()` after external changes to already-loaded samples.
+A custom `elevationSampler` supplies raw unexaggerated meters or `null` for unknown terrain. Its optional `prepare(positions, signal)` loads missing samples. Known heights skip preparation, overlapping requests can share it, and newly prepared data refreshes incomplete patches. Known terrain stays cached during movement. Longitudes are normalized to [-180, 180) and latitudes are in degrees. Keep the sampler aligned with the displayed elevation data. Call `retryUpdates()` after external changes to already-loaded samples or after loading data without `prepare`.
 
 ## Related
 

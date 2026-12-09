@@ -52,13 +52,13 @@ viewport.upsert([{ ...patrol, geometry: { type: 'Point', coordinates: [6.877, 45
 
 Use a stable, nonempty string ID and a GeoJSON Point, LineString or Polygon. Positions are two-dimensional longitude and latitude in degrees within geographic bounds. A line needs at least two positions and polygon rings must close. Ordinary features follow displayed terrain. Use an entity for point altitude.
 
-Properties must be structured-cloneable. Reads and callback inputs are detached from the store. Shared buffers are copied independently of the input, preserving aliases and view types within a snapshot. Growable shared-buffer views keep their current extent. Shared WebAssembly memory snapshots retain their current size as their growth limit. Distinct wrappers over shared storage are copied independently.
+Properties must be structured-cloneable. Reads and callback inputs are detached from the store. Shared buffers are copied independently of the input, preserving aliases and view types within a snapshot. Growable shared-buffer views keep their current extent. Shared WebAssembly memory snapshots retain their type and bytes with growth capped at their current page count. Repeated references to a memory and its current buffer remain aliases. Distinct wrappers over shared storage are copied independently.
 
 ## Limits and constraints
 
 The application owns source data, transport, report timing, history, interpolation, retention, replay and camera following. Supply all fields that should survive each replacement. Submit a separate LineString to show a track.
 
-Renderer updates coalesce by ID each animation frame, with one submission in flight. Store reads can lead the display. If styling one feature fails, its last working representation can remain visible while other updates and removals proceed. `UPDATE_FAILED` identifies a failing feature when known. Failed updates stay pending until a retry or replacement. After fixing the cause, retry with the latest data. A basemap rebuild restores features whose styling succeeds.
+Renderer updates coalesce by ID each animation frame, with one submission in flight. Store reads can lead the display. If styling one feature fails, its last working representation can remain visible while other updates and removals proceed. `UPDATE_FAILED` identifies a failing feature when known. Renderer rejections and source errors retain the submitted IDs, including removals. Failed updates stay pending until a retry or replacement. After fixing the cause, retry with the latest data. A basemap rebuild restores features whose styling succeeds.
 
 ## Related
 

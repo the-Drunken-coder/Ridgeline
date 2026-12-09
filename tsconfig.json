@@ -14,5 +14,5 @@
     "types": ["node", "vite/client"],
     "paths": { "ridgeline-map/entities": ["./src/attach-entities.ts"], "ridgeline-map": ["./src/index.ts"] }
   },
-  "include": ["src", "playground", "catalog", "docs/capabilities/**/*.ts", "tests", "examples/starter/*.ts", "vite*.ts"]
+  "include": ["src", "catalog", "docs/capabilities/**/*.ts", "tests", "examples/starter/*.ts", "vite*.ts"]
 }

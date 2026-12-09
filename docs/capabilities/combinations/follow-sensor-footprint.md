@@ -14,7 +14,7 @@ Show a rescue-training class how a survey image fits onto a relief map as the ai
 
 ## Adopt
 
-Start with a ready viewport, a registered aircraft icon and the [fictional valley elevation tile](/training-valley/relief.png). Install entity rendering once. Publish each scripted position under the same feature ID, with its altitude and camera together. The Code tab includes the aircraft artwork, circuit and timer cleanup.
+Start with a ready viewport, a registered aircraft icon and the [fictional valley elevation tile](https://ridgeline-blush.vercel.app/training-valley/relief.png). Install entity rendering once. Publish each scripted position under the same feature ID, with its altitude and camera together. The Code tab includes the aircraft artwork, circuit and timer cleanup.
 
 ```ts
 import { attachEntities } from 'ridgeline-map/entities';

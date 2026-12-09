@@ -31,11 +31,11 @@ For example, a late-terrain test must settle its held preparation before asserti
 ## Parser allocation bounds
 
 - For parser changes, trace external counts and their multiplication into actual allocations, including implicit zero-filled values, derived arrays, and repeated decoding. Identify the enforced bound before each allocation and account for cumulative expansion when data is reused. A bound on stored bytes or one array does not establish a bound on total decoded output. Record the count-to-bound reasoning, pinned source revision, attempted failure histories, and outcomes, distinguishing executed reproductions from inspection and untested hypotheses.
-- Exercise parser rejection through existing interfaces with moderate malformed fixtures or safely intercepted resource requests; never create a genuine billion-element allocation. Retain the [GLB allocation and supported-asset regressions](../../tests/model-glb.test.ts), and add a behavioral regression only for a newly demonstrated gap. Use the public model-registration path when proving diagnostics or recovery. Preserve the [supported model contract](../../README.md#shared-models) and merged allocation bound; the measured triangle guideline remains pending.
+- Exercise parser rejection through existing interfaces with moderate malformed fixtures or safely intercepted resource requests; never create a genuine billion-element allocation. Retain the [GLB allocation and supported-asset regressions](../../tests/model-glb.test.ts), and add a behavioral regression only for a newly demonstrated gap. Use the public model-registration path when proving diagnostics or recovery. Preserve the [supported model contract](../capabilities/3d-models.md) and merged allocation bound; the measured triangle guideline remains pending.
 
 ## Choose and report verification
 
-- Run type checking and the checks covering changed behavior. Validate affected consumers as well, including the playground for playground integration. Broaden testing when the change crosses shared boundaries.
+- Run type checking and the checks covering changed behavior. Validate affected consumers as well, including the catalog for demo integration. Broaden testing when the change crosses shared boundaries.
 - Documentation-only changes need link, configuration where affected, and diff checks rather than the runtime suite.
 - Distinguish completed checks from manual observations and unverified behavior. Keep historical measurements dated rather than presenting them as current guarantees.
 

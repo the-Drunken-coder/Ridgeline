@@ -64,8 +64,8 @@ test('local full validation executes all ordinary checks and measurement exactly
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(await fixture.commands(), [
-    'check', 'test', 'test:browser', 'test:support', 'test:playground:browser',
-    'build:playground', 'test:measurement',
+    'check', 'test', 'test:browser', 'test:support', 'test:catalog:browser',
+    'build:catalog', 'test:measurement',
   ]);
 });
 
@@ -139,10 +139,10 @@ test('actual Playwright shard reports cover every case and preserve failures', a
     retried[0].suites[0].specs[0].tests[0].results.push({ status: 'passed', retry: 1 });
     assert.throws(() => checkShards(expected, retried), /exactly once/);
 
-    await t.test('unsharded consumer reports retain both suites and their results', async () => {
+    await t.test('merged browser reports retain results from different suites', async () => {
       const consumerBlobs = `${directory}/consumer-blobs`;
       await mkdir(consumerBlobs);
-      for (const name of ['catalog', 'playground']) {
+      for (const name of ['catalog', 'packaged']) {
         const consumer = `${directory}/${name}`;
         await mkdir(consumer);
         await writeFile(`${consumer}/playwright.config.mjs`, `export default { testDir: '.', workers: 1, retries: 0, outputDir: './results' };`);
@@ -155,7 +155,7 @@ test('actual Playwright shard reports cover every case and preserve failures', a
         assert.equal(result.status, name === 'catalog' ? 0 : 1, result.stderr);
         await cp(`${consumer}/blob-report`, consumerBlobs, { recursive: true });
       }
-      assert.deepEqual((await readdir(consumerBlobs)).sort(), ['report-catalog.zip', 'report-playground.zip']);
+      assert.deepEqual((await readdir(consumerBlobs)).sort(), ['report-catalog.zip', 'report-packaged.zip']);
 
       const mergeArgs = ['merge-reports', '--config', 'scripts/playwright-merge.config.mjs', consumerBlobs];
       const htmlDirectory = `${directory}/consumer-html`;
@@ -175,7 +175,7 @@ test('actual Playwright shard reports cover every case and preserve failures', a
       }));
       assert.deepEqual(results.sort((a, b) => a.title.localeCompare(b.title)), [
         { title: 'catalog result', results: ['passed'] },
-        { title: 'playground result', results: ['failed'] },
+        { title: 'packaged result', results: ['failed'] },
       ]);
       completed = true;
     });

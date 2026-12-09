@@ -17,7 +17,7 @@ A search-and-rescue training drone looks down into a fictional mountain valley. 
 
 ## Adopt
 
-On a viewport with [entities enabled](entities-with-altitude.md), add a camera to a point. These coordinates use the demo’s fictional valley. The Code tab includes the configuration for its [sample elevation tile](/training-valley/relief.png).
+On a viewport with [entities enabled](entities-with-altitude.md), add a camera to a point. These coordinates use the demo’s fictional valley. The Code tab includes the configuration for its [sample elevation tile](https://ridgeline-blush.vercel.app/training-valley/relief.png).
 
 ```ts
 import type { CameraAttachment } from 'ridgeline-map';
@@ -50,8 +50,8 @@ The viewport’s `entityVisibility.footprints` switch hides both the footprint a
 ## Limits and constraints
 
 - The plain footprint ignores intervening hills. An above-horizon corner uses the horizontal position of its range endpoint. A wholly skyward camera has no plain ground footprint.
-- The terrain estimate requires elevation data and WebGL2 floating-point color targets. Cached terrain and mask resolution limit the detail. The estimate can miss small ridges. It uses heights from the elevation source alone and omits separately drawn buildings or trees. Terrain exaggeration changes the display while physical coverage uses unexaggerated heights.
-- During an update, the previous completed mask and matching geometry stay together until another result is ready. Missing samples remain unknown. Check `getEntityState(id)?.coverage` for loading, ready or unavailable. A confirmed rendering failure removes the affected output and emits a diagnostic. After correcting the cause, call `retryUpdates()` to retry.
+- The terrain estimate requires elevation data and WebGL2 floating-point color targets. Cached terrain and mask resolution limit the detail. The mask drapes over flat and globe terrain and uses the cached elevation resolution. It can miss small ridges. The renderer does not fetch finer data or fall back to CPU visibility on failure. It uses heights from the elevation source alone and omits separately drawn buildings or trees. Terrain exaggeration changes the display while physical coverage uses unexaggerated heights.
+- During an update, the previous completed mask and matching geometry stay together until another result is ready. Missing samples remain unknown. An incomplete patch reports loading while preparation is pending and unavailable if required samples are still missing afterward. A failure elsewhere leaves that camera’s status intact. Check `getEntityState(id)?.coverage` for loading, ready or unavailable. A confirmed rendering failure removes the affected output and emits a diagnostic. After correcting the cause, call `retryUpdates()` to retry.
 
 ## Related
 

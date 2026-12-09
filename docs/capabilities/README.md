@@ -41,4 +41,4 @@ Put the same Markdown and demo pair in `combinations/` for a job that needs two 
 
 Run `pnpm capabilities:sync` to refresh the grouped list in the root README and the Used in links in Related. Commit those generated changes with the two files.
 
-Run `pnpm check:capabilities` to check entries and generated content against the compiler's public surface. During catalog rollout this command runs separately from `pnpm check` and reports every name still awaiting an entry.
+Run `pnpm check:capabilities` to check entries and generated content against the compiler's public surface. `pnpm check` runs this check alongside ticket validation and type checking.
