@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { checkValidation, requiredJobs } from './check-validation.mjs';
@@ -64,8 +64,8 @@ test('local full validation executes all ordinary checks and measurement exactly
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(await fixture.commands(), [
-    'check', 'test', '--dir control-lab typecheck', 'test:controls', 'test:browser', 'test:support', 'test:playground:browser', 'test:controls:browser',
-    'build:playground', 'build:controls', 'test:measurement',
+    'check', 'test', 'test:browser', 'test:support', 'test:playground:browser',
+    'build:playground', 'test:measurement',
   ]);
 });
 
@@ -139,25 +139,20 @@ test('actual Playwright shard reports cover every case and preserve failures', a
     retried[0].suites[0].specs[0].tests[0].results.push({ status: 'passed', retry: 1 });
     assert.throws(() => checkShards(expected, retried), /exactly once/);
 
-    await t.test('unsharded consumer reports retain both suites and their results', async () => {
-      const consumerBlobs = `${directory}/consumer-blobs`;
-      await mkdir(consumerBlobs);
-      for (const name of ['control', 'playground']) {
-        const consumer = `${directory}/${name}`;
-        await mkdir(consumer);
-        await writeFile(`${consumer}/playwright.config.mjs`, `export default { testDir: '.', workers: 1, retries: 0, outputDir: './results' };`);
-        await writeFile(`${consumer}/consumer.spec.mjs`, `import { test, expect } from 'playwright/test';
-          test('${name} result', () => expect('${name}').toBe('control'));`);
-        const result = await run(name, ['test', '-c', `${consumer}/playwright.config.mjs`, '--reporter=blob'], {
-          PLAYWRIGHT_BLOB_OUTPUT_DIR: `${consumer}/blob-report`,
-          PLAYWRIGHT_BLOB_OUTPUT_NAME: `report-${name}.zip`,
-        });
-        assert.equal(result.status, name === 'control' ? 0 : 1, result.stderr);
-        await cp(`${consumer}/blob-report`, consumerBlobs, { recursive: true });
-      }
-      assert.deepEqual((await readdir(consumerBlobs)).sort(), ['report-control.zip', 'report-playground.zip']);
+    await t.test('merged browser reports include the playground result alongside the packaged shards', async () => {
+      const playground = `${directory}/playground`;
+      await mkdir(playground);
+      await writeFile(`${playground}/playwright.config.mjs`, `export default { testDir: '.', workers: 1, retries: 0, outputDir: './results' };`);
+      await writeFile(`${playground}/playground.spec.mjs`, `import { test } from 'playwright/test';
+        test('playground result', () => {});`);
+      const result = await run('playground', ['test', '-c', `${playground}/playwright.config.mjs`, '--reporter=blob'], {
+        PLAYWRIGHT_BLOB_OUTPUT_DIR: `${playground}/blob-report`,
+        PLAYWRIGHT_BLOB_OUTPUT_NAME: 'report-playground.zip',
+      });
+      assert.equal(result.status, 0, result.stderr);
+      await cp(`${playground}/blob-report/report-playground.zip`, `${directory}/combined/report-playground.zip`);
 
-      const mergeArgs = ['merge-reports', '--config', 'scripts/playwright-merge.config.mjs', consumerBlobs];
+      const mergeArgs = ['merge-reports', '--config', 'scripts/playwright-merge.config.mjs', `${directory}/combined`];
       const htmlDirectory = `${directory}/consumer-html`;
       const html = await run('consumer-html', mergeArgs, { PLAYWRIGHT_HTML_OUTPUT_DIR: htmlDirectory });
       assert.equal(html.status, 0, html.stderr);
@@ -167,16 +162,14 @@ test('actual Playwright shard reports cover every case and preserve failures', a
       const json = await run('consumer-json', [...mergeArgs, '--reporter=json'], { PLAYWRIGHT_JSON_OUTPUT_FILE: consumerJson });
       assert.equal(json.status, 0, json.stderr);
       const consumerReport = JSON.parse(await readFile(consumerJson, 'utf8'));
-      assert.equal(consumerReport.stats.expected, 1);
+      assert.equal(consumerReport.stats.expected, 8);
       assert.equal(consumerReport.stats.unexpected, 1);
       const results = consumerReport.suites.flatMap(suite => suite.specs).map(spec => ({
         title: spec.title,
         results: spec.tests.flatMap(test => test.results.map(result => result.status)),
       }));
-      assert.deepEqual(results.sort((a, b) => a.title.localeCompare(b.title)), [
-        { title: 'control result', results: ['passed'] },
-        { title: 'playground result', results: ['failed'] },
-      ]);
+      assert.deepEqual(results.find(spec => spec.title === 'playground result'), { title: 'playground result', results: ['passed'] });
+      assert.deepEqual(results.find(spec => spec.title === 'case 0'), { title: 'case 0', results: ['failed'] });
       completed = true;
     });
   } finally {

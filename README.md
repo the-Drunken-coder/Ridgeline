@@ -55,13 +55,12 @@ pnpm check
 pnpm test
 pnpm test:browser
 pnpm test:playground:browser
-pnpm test:controls:browser
 pnpm validate
 pnpm build:playground
 pnpm measure
 ```
 
-`pnpm test` runs the fast library module tests. Control-lab type checking and state tests stay on `pnpm --dir control-lab typecheck` and `pnpm test:controls`. `pnpm validate` runs type checking, those library tests, the control-lab checks, the packaged consumer, support, playground and control-lab browser suites, both application builds, and model measurement verification. See [verification](#verification) for browser installation and the scope of each check.
+`pnpm test` runs the module and validation-script tests. `pnpm validate` runs type checking, those tests, the packaged consumer, support and playground browser suites, the playground build, and model measurement verification. See [verification](#verification) for browser installation and the scope of each check.
 
 `pnpm build` produces the importable ESM library and declarations in `dist`. `pnpm build:playground` also builds the playground against those exports, without development source aliases. Install the published package from npm:
 
@@ -79,12 +78,6 @@ pnpm add /absolute/path/to/Ridgeline/.artifacts/ridgeline-map.tgz maplibre-gl@6.
 ```
 
 The shipped [starter application](examples/starter/README.md) builds against that packed package. It contains plain TypeScript/Vite recipes for selection and styling, and drawing acceptance with application-owned browser storage. It restores complete drawing metadata after reload and demonstrates rejection with a retained draft and retry. See the [viewport tools guide](docs/viewport-tools.md) for the public contracts and the [support matrix](docs/support.md) for recorded browser and device evidence.
-
-## Everyday map control lab
-
-Run `pnpm dev:controls` for the separate [control lab](https://github.com/the-Drunken-coder/Ridgeline/blob/cbef055b14fe218aa24611031c4ba1a9aa0ed540/control-lab/README.md). It demonstrates the everyday map controls: pan, zoom, select simulated units, and move them to a clicked destination. `pnpm test:controls` checks its state transitions; `pnpm test:controls:browser` exercises its controls with real browser input. `pnpm build:controls` checks the application build.
-
-The control lab uses simulated units and a fixed SVG street sample. It is an interaction experiment, not an integration with the Ridgeline viewport. Its React dependencies remain in its own private workspace package; the map library and existing playground are unchanged.
 
 ## First viewport in Vite
 
@@ -458,7 +451,6 @@ pnpm exec playwright install --with-deps chromium firefox webkit
 pnpm test:browser
 pnpm test:support
 pnpm test:playground:browser
-pnpm test:controls:browser
 ```
 
 `pnpm test:browser` builds and packs the library, installs it in a fresh separate consumer, checks its declarations, builds that consumer, then runs independent Playwright cases in headless Chromium with software WebGL. The consumer imports package exports and styles without a source alias and uses local map resources. Each case starts with a fresh page, and failures keep a screenshot and trace in `.artifacts/playwright/`. Package setup and failing cases return a nonzero exit status. Use `pnpm test:browser -- --grep 'Picker'` to run matching cases after the same package preparation.
@@ -466,8 +458,6 @@ pnpm test:controls:browser
 `pnpm test:support` runs targeted packed-package workflows in Chromium, Firefox and WebKit, including the starter recipes and input/accessibility checks. The [support matrix](docs/support.md) records actual results, commands and remaining device checks. The command's existence does not certify an engine or physical hardware.
 
 Both packaged browser commands require the generated consumer build, a separate fresh install and production build of the starter with its own unchanged configuration, and final package file-inventory and Markdown file/heading-link validation. Failure of any stage fails the command before browser execution.
-
-`pnpm test:controls:browser` builds and previews the separate control lab and uses real mouse, keyboard, and wheel input. Its failure artifacts are in `control-lab/test-results/`. Run one case with `pnpm exec playwright test -c control-lab/playwright.config.ts -g 'dragging an armed map'`.
 
 `pnpm test:playground:browser` builds and previews the real playground against package exports. It verifies applied drawing selection, accepted drawings, clearing, and scenario changes with real input and deterministic map resources. Its failure screenshots and traces are in `.artifacts/playground-tests/`.
 
@@ -548,4 +538,4 @@ Distances and areas use a spherical Earth radius of 6,371,008.8 m, independent o
 
 `createDrawingSession` supports the same preview without a map. Call `setCursor(position)` to preview the next placement, `getPreview()` to read its shape, or `setCursor(undefined)` to clear it. Both session and attached editor expose `getMeasurements()` and `onPreview()`: live measurements include the pointer preview, while `getState().measurements` excludes it. `onPreview()` fires for cursor movement and draft changes; `onChange()` reports draft state, history, and submission status.
 
-`viewport.acquireInteraction(owner)` reserves feature clicks, hover, context menus, and selection requests while leaving camera navigation available. It returns an idempotent release function. `interactionchange` lets other tools close their UI; `selectionchange` reports consumer-applied selection. Only one drawing adapter may attach to a viewport. Forwarding wrappers around a Ridgeline viewport are supported when they expose the same MapLibre map; they share that attachment limit. Integrations that listen directly to MapLibre events must honor `getInteractionOwner()`; the separate control lab does not run in the playground.
+`viewport.acquireInteraction(owner)` reserves feature clicks, hover, context menus, and selection requests while leaving camera navigation available. It returns an idempotent release function. `interactionchange` lets other tools close their UI; `selectionchange` reports consumer-applied selection. Only one drawing adapter may attach to a viewport. Forwarding wrappers around a Ridgeline viewport are supported when they expose the same MapLibre map; they share that attachment limit. Integrations that listen directly to MapLibre events must honor `getInteractionOwner()`.

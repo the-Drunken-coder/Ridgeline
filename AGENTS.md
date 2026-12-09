@@ -18,7 +18,7 @@ Read the relevant project context before planning, changing, or reviewing work:
 - [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md) and its applicable topic files for coding standards.
 - [GLOSSARY.md](GLOSSARY.md) and relevant [ADRs](docs/adr/) for domain terms and accepted decisions.
 - Existing `.scratch/<feature>/spec.md` files and linked tickets for feature requirements and approval evidence.
-- The relevant `package.json` for current commands. The separate control lab is documented in [control-lab/README.md](control-lab/README.md).
+- The relevant `package.json` for current commands. For the future action-request map, see the [archived select-and-move-order flow](https://github.com/the-Drunken-coder/Ridgeline/tree/d7006b136c599f10f879c673770b172757b7f13a/control-lab).
 
 Every worker and reviewer brief must identify the applicable document paths and sections above, tracker links, protected guarantees, and required verification. Each agent must read that context before acting.
 

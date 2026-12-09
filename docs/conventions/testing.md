@@ -35,7 +35,7 @@ For example, a late-terrain test must settle its held preparation before asserti
 
 ## Choose and report verification
 
-- Run type checking and the checks covering changed behavior. Validate affected consumers as well: the playground for playground integration and the control lab for its own changes. Broaden testing when the change crosses shared boundaries.
+- Run type checking and the checks covering changed behavior. Validate affected consumers as well, including the playground for playground integration. Broaden testing when the change crosses shared boundaries.
 - Documentation-only changes need link, configuration where affected, and diff checks rather than the runtime suite.
 - Distinguish completed checks from manual observations and unverified behavior. Keep historical measurements dated rather than presenting them as current guarantees.
 
