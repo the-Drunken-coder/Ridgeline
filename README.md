@@ -32,6 +32,12 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Feature styling & icons](docs/capabilities/feature-styling-icons.md) Style points, routes and areas, register icon artwork, and refresh a palette without replacing data.
 - [Feature groups](docs/capabilities/feature-groups.md) Manage independent sets of features on one map with a name, style and interaction policy for each group.
 
+### Selection & interaction
+
+- [Multi-selection](docs/capabilities/multi-selection.md) Toggle individual features with Shift-click or select a group with an Alt-drag rectangle.
+- [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
+- [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
+
 ### Foundations
 
 - [Errors & diagnostics](docs/capabilities/errors-diagnostics.md) Observe a real elevation failure, inspect its structured diagnostic, and switch back to the default provider.
