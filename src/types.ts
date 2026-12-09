@@ -124,12 +124,19 @@ export type HillshadeOptions = {
   accentColor?: string;
 };
 export type MapConfiguration = {
+  /** Basemap style. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   basemap: string | StyleSpecification;
+  /** Map projection. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   projection: 'flat' | 'globe';
+  /** Ground relief. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   terrain: boolean;
+  /** Shaded relief. See [Hillshade](../docs/capabilities/hillshade.md). */
   hillshade: boolean;
+  /** Hillshade lighting. See [Hillshade](../docs/capabilities/hillshade.md). */
   hillshadeOptions: HillshadeOptions;
+  /** Vertical terrain scale. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   exaggeration: number;
+  /** Raster elevation source. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   elevation: ElevationProvider;
   /** Zoom on a feature double-click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   featureDoubleClickZoom: boolean;
@@ -164,10 +171,11 @@ export type ViewportEvents<P extends Properties> = {
   datachange: { ids: string[]; removed: string[] };
   /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   entitychange: { ids: string[] };
+  /** Completed camera move. See [Camera control](../docs/capabilities/camera-control.md). */
   camerachange: CameraOptions;
   /** Reports changes in on-screen membership. See [Visible features](../docs/capabilities/visible-features.md). */
   visiblechange: { ids: string[]; entered: string[]; left: string[] };
-  /** Accepted configuration, independent of asynchronous basemap loading. */
+  /** Accepted map configuration. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configurationchange: MapConfiguration;
   /** A structured viewport error. See [Errors & diagnostics](../docs/capabilities/errors-diagnostics.md). */
   diagnostic: RidgelineError;
@@ -265,9 +273,13 @@ export interface Viewport<P extends Properties = Properties> {
   preview(id: string | null): void;
   /** Propose a selection to the application. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   requestSelection(ids: string[], attachments?: Interaction<P>['attachments']): void;
+  /** Update map settings. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configure(configuration: Partial<MapConfiguration>): void;
+  /** Read accepted map settings. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   getConfiguration(): MapConfiguration;
+  /** Move the map camera. See [Camera control](../docs/capabilities/camera-control.md). */
   setCamera(camera: CameraOptions, options?: { duration?: number }): void;
+  /** Frame a geographic extent. See [Camera control](../docs/capabilities/camera-control.md). */
   fitBounds(bounds: LngLatBoundsLike, options?: { duration?: number; padding?: number }): void;
   /** Subscribe to a viewport event. See [Map viewport](../docs/capabilities/map-viewport.md). */
   on<K extends keyof ViewportEvents<P>>(event: K, listener: (value: ViewportEvents<P>[K]) => void): () => void;
