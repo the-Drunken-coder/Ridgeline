@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0007
 supersedes: ADR-0001 in part
 ---
 
@@ -33,3 +33,7 @@ Superseded: ADR-0001's 2026-10-11 clarification gave interpolation and camera-fo
 - **Stay a general viewport.** Rejected because it misdescribes the audience and the built features, and keeps tactical work in an awkward, uncertain scope.
 - **Become an off-the-shelf operator application.** Rejected because business workflows differ between applications and would make the library heavy and hard to adopt.
 - **Publish today's private viewport internals as the extension API.** Rejected because they were shaped by implementation, not by what packs need.
+
+## Superseded
+
+Superseded 2026-12-09 by [ADR-0007](0007-tactical-map-package-for-atlas.md): Ridgeline is built for Atlas and Atlas-like C2 applications. The domain-neutral core, the pack split, the public extension API and per-pack size reporting are dropped. SIDC symbology becomes a first-party capability. Display-and-interact, application-owned data and time, display-side motion and configure-then-compose carry over. The text above is preserved as originally recorded.

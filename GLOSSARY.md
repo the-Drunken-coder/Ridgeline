@@ -1,19 +1,11 @@
 # Ridgeline
 
-Ridgeline is a tactical mapping toolkit: a domain-neutral core plus optional packs. It displays geospatial information and lets users interact with it; consumers supply the data and own the surrounding application workflows.
+Ridgeline is the tactical map package for Atlas and Atlas-like command-and-control applications. It displays geospatial information and lets users interact with it; consumers supply the data and own the surrounding application workflows.
 
 ## Language
 
-**Core**:
-The domain-neutral part of Ridgeline: the viewport, features, styling, selection, events and camera. Entities, models, sensors and military symbols belong to packs, not the core.
-
-**Pack**:
-An optional add-on, tactical or not. First-party and third-party packs have the same access.
-_Avoid_: Plugin, module
-
-**Extension API**:
-The public interface packs use to work with the core. It is distinct from direct access to the underlying map renderer.
-_Avoid_: Plugin API, hooks
+**Atlas**:
+The primary **Consumer** of Ridgeline: a tactical command-and-control application whose needs set Ridgeline's priorities.
 
 **Action request**:
 An output describing what the user asked to happen to features, such as moving an asset to a chosen point. The consumer decides whether and how to act, and draws any preview of what it plans to do.
@@ -87,8 +79,8 @@ A standalone application for developing and testing map experiences through the 
 A selectable playground example with sample features and interactions intended to exercise particular viewport capabilities.
 
 **Capability**:
-Something Ridgeline lets a **Consumer** do or show, such as the **Radial picker** or **Terrain visibility**. It is the unit a developer evaluates and adopts, distinct from a **Feature**, which is map data.
-_Avoid_: Feature (in the "product feature" sense)
+Something Ridgeline lets a **Consumer** do or show, such as the **Radial picker** or **Terrain visibility**. It is the unit a developer evaluates and adopts, distinct from a **Feature**, which is map data. Every capability is first-party; Ridgeline has no core/pack split.
+_Avoid_: Feature (in the "product feature" sense), Pack, Plugin, Core (as a tier)
 
 **Capability catalog**:
 A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities. It replaces the **Playground** and the control lab.

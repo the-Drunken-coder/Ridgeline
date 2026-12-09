@@ -1,6 +1,6 @@
 # Ridgeline
 
-A tactical mapping toolkit for TypeScript, built on MapLibre GL JS. It has a low barrier to entry: a working viewport takes [a few lines](#first-viewport-in-vite). Add optional capabilities such as drawing and entities with sensor cameras, and customize as far as you need. Ridgeline displays geospatial information and lets users interact with it; your application owns the data and decides what happens. Mapterhorn supplies the default elevation data.
+The tactical map package for Atlas and Atlas-like command-and-control applications, written in TypeScript and built on MapLibre GL JS. A working viewport takes [a few lines](#first-viewport-in-vite); capabilities such as drawing, entities with sensor cameras and terrain visibility go further, and you can customize as far as you need. Ridgeline displays geospatial information and lets users interact with it; your application owns the data and decides what happens. Mapterhorn supplies the default elevation data.
 
 ## Standout features
 
@@ -20,18 +20,19 @@ A tactical mapping toolkit for TypeScript, built on MapLibre GL JS. It has a low
 
 ## Core design decisions
 
-Ridgeline is for developers building operator, command-and-control, public-safety, search-and-rescue and drone-operations applications. [ADR-0004](docs/adr/0004-tactical-mapping-toolkit.md) records this direction. These bullets describe the target shape; the code is still moving to it (see the note below).
+Ridgeline is built for Atlas first, then for other tactical, Atlas-like and command-and-control applications. [ADR-0007](docs/adr/0007-tactical-map-package-for-atlas.md) records this direction and supersedes [ADR-0004](docs/adr/0004-tactical-mapping-toolkit.md).
 
-- **Display and interact, never decide.** Ridgeline shows located things in 3D space over terrain and turns user gestures into outputs. A gesture such as "send this asset there" is meant to produce an action request; your application decides and acts. A pack draws the draft the user is editing; your application draws what it plans to do.
-- **Domain-neutral core.** Viewport, features, styling, selection, events and camera. The core knows nothing about entities, models, sensors or military symbols.
-- **Optional capabilities ship as packs.** Drawing, interactions, controls and entities become optional packs, tactical or not, imported from their own subpaths. Each uses only public interfaces (the extension API and MapLibre access), so you can build your own packs the same way. Direct MapLibre access remains available for advanced rendering ([ADR-0002](docs/adr/0002-maplibre-extension-access.md)). New first-party packs are built for real demand.
-- **Configure, then compose.** Adjust a pack through its options, or combine core building blocks with pack outputs. Copying a pack's source is a last resort, not a supported path.
-- **Applications own data and time.** Authentication, networking, persistence, business workflows, the clock, source history, retention and replay controls stay in your application. Packs may interpolate the samples you supply for display, draw track trails and follow entities with the camera, keeping only the recent display positions they need.
-- **Simple to adopt before small.** Sizes of the core and each pack will be reported, not capped.
+- **Display and interact, never decide.** Ridgeline shows located things in 3D space over terrain and turns user gestures into outputs; your application decides and acts. Ridgeline draws the draft the user is editing; your application draws what it plans to do.
+- **Atlas sets priority; the C2 audience sets shape.** Atlas's needs decide what gets built and when. Capabilities use general tactical terms and options, with no Atlas names, types or defaults.
+- **Capability over lightness.** Extensive capability matters more than a small bundle. `pnpm measure` reports sizes on demand.
+- **First-party capabilities, one package.** Every capability ships in `ridgeline-map`, with subpaths only where a heavy dependency justifies one. There is no pack split or public extension API; direct MapLibre access remains available for advanced rendering ([ADR-0002](docs/adr/0002-maplibre-extension-access.md)).
+- **SIDC symbology is first-party.** Ridgeline will render military symbols through [SIDC Kit](https://github.com/the-Drunken-coder/sidc-kit) and makes no military-standard compliance claim of its own.
+- **Configure, then compose.** Adjust a capability through its options, or combine capabilities and their outputs. Copying a capability's source is a gap to fix, not a supported path.
+- **Applications own data and time.** Authentication, networking, persistence, business workflows, the clock, source history, retention and replay controls stay in your application. Ridgeline may interpolate the samples you supply for display, draw track trails and follow entities with the camera, keeping only the recent display positions it needs.
 
-The playground and Atlas are ordinary consumers: the library must work without their code, sample data or workflows, and the playground and control lab do not establish an operational Atlas operator interface. Verify package usability in a separate consuming application as well as the playground.
+Ridgeline never depends on Atlas: it must work without Atlas's code, sample data or workflows. Verify package usability in a separate consuming application as well as the playground.
 
-The code is still moving to this shape. Entities already load from `ridgeline-map/entities`, but drawing, interactions and controls still ship from the main entry, most packs still use private viewport internals, and core types and main-entry exports still include entity, model and drawing members. There is no public extension API, action request, or interpolation, trail or follow-camera pack yet. `pnpm measure` reports only the main entry, its CSS and the playground, and CI does not run it.
+The code has not fully caught up. SIDC symbology is still a playground-only demo, and there is no action request or interpolation, trail or follow-camera capability yet.
 
 ## Run locally
 
