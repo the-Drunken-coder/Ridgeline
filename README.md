@@ -26,6 +26,12 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 
 - [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
 
+### Selection & interaction
+
+- [Multi-selection](docs/capabilities/multi-selection.md) Toggle individual features with Shift-click or select a group with an Alt-drag rectangle.
+- [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
+- [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
+
 ### Drawing & measurement
 
 - [Drawing & editing](docs/capabilities/drawing-editing.md) Place shapes on the map and reshape existing features with draggable or keyboard-operated handles.
