@@ -27,6 +27,8 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "build:playground": "pnpm build && vite build --config vite.playground.config.ts",
     "check": "pnpm check:tickets && tsc --noEmit",
+    "check:capabilities": "node scripts/check-capabilities.mjs",
+    "capabilities:sync": "node scripts/capabilities-sync.mjs",
     "check:tickets": "node scripts/check-tickets.mjs",
     "test": "node --import tsx --test tests/*.test.ts scripts/*.test.mjs catalog/*.test.ts",
     "test:browser": "node scripts/test-browser.mjs",

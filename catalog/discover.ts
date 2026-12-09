@@ -3,7 +3,8 @@ import { orderEntries } from './entries';
 import type { Entry } from './entries';
 
 const documents = import.meta.glob<Entry>([
-  '../docs/capabilities/*.md', '../docs/capabilities/combinations/*.md', '!**/README.md',
+  '../docs/capabilities/*.md', '../docs/capabilities/combinations/*.md',
+  '!../docs/capabilities/README.md', '!../docs/capabilities/combinations/README.md',
 ], { query: '?catalog-entry', import: 'default', eager: true });
 
 const demos = import.meta.glob<CapabilityDemo>([

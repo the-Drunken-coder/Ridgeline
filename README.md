@@ -18,6 +18,16 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Flat and globe projections, 3D terrain, and configurable hillshade](#maps-terrain-and-network-access). Swap basemaps or elevation providers while retaining features and selection.
 - [Custom hover content and context menus](#interaction-and-application-ui), themeable interaction UI, and direct MapLibre access for application-specific extensions.
 
+## Capability catalog
+
+<!-- capabilities:start -->
+
+### Map & terrain
+
+- [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
+
+<!-- capabilities:end -->
+
 ## Core design decisions
 
 Ridgeline is built for Atlas first, then for other tactical, Atlas-like and command-and-control applications. [ADR-0007](docs/adr/0007-tactical-map-package-for-atlas.md) records this direction and supersedes [ADR-0004](docs/adr/0004-tactical-mapping-toolkit.md).
