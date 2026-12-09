@@ -1,11 +1,11 @@
 # Spec: Capability catalog
 
-**Status: draft, pending owner approval.** The owner approves this spec by merging the PR that adds it. Until then it authorizes no implementation.
+**Status: approved.** The owner approved this spec by merging [PR #179](https://github.com/the-Drunken-coder/Ridgeline/pull/179) on 2026-12-09. It authorizes the work it describes.
 
 **Kind:** spec
 
 Map: [Capability catalog and Ridgeline for Atlas (#163)](https://github.com/the-Drunken-coder/Ridgeline/issues/163)
-Decision record: [ADR-0007](https://github.com/the-Drunken-coder/Ridgeline/blob/d7006b1/docs/adr/0007-tactical-map-package-for-atlas.md). Glossary terms: **Capability**, **Capability catalog**, **Capability entry** ([GLOSSARY.md](https://github.com/the-Drunken-coder/Ridgeline/blob/d7006b1/GLOSSARY.md)); **Combination** is recorded in the glossary on an unmerged branch (see Open questions).
+Decision record: [ADR-0007](https://github.com/the-Drunken-coder/Ridgeline/blob/d7006b1/docs/adr/0007-tactical-map-package-for-atlas.md). Glossary terms: **Capability**, **Capability catalog**, **Capability entry** ([GLOSSARY.md](https://github.com/the-Drunken-coder/Ridgeline/blob/d7006b1/GLOSSARY.md)), **Combination**.
 Research: [capability inventory](https://github.com/the-Drunken-coder/Ridgeline/blob/a97c1ad5b677bdc16ecdecb46040653fde85d266/.scratch/capability-catalog/research/capability-inventory.md) (branch `research/capability-inventory`).
 
 Every requirement below restates a resolved child ticket of the map. The source ticket is named on each section. Decisions made by the coordinating agent under the owner's overnight delegation are listed under [Owner review](#owner-review).
