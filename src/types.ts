@@ -124,12 +124,19 @@ export type HillshadeOptions = {
   accentColor?: string;
 };
 export type MapConfiguration = {
+  /** Basemap style. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   basemap: string | StyleSpecification;
+  /** Map projection. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   projection: 'flat' | 'globe';
+  /** Ground relief. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   terrain: boolean;
+  /** Shaded relief. See [Hillshade](../docs/capabilities/hillshade.md). */
   hillshade: boolean;
+  /** Hillshade lighting. See [Hillshade](../docs/capabilities/hillshade.md). */
   hillshadeOptions: HillshadeOptions;
+  /** Vertical terrain scale. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   exaggeration: number;
+  /** Raster elevation source. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   elevation: ElevationProvider;
   featureDoubleClickZoom: boolean;
   entityVisibility: EntityVisibility;
@@ -152,10 +159,11 @@ export type ViewportEvents<P extends Properties> = {
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
   datachange: { ids: string[]; removed: string[] };
   entitychange: { ids: string[] };
+  /** Completed camera move. See [Camera control](../docs/capabilities/camera-control.md). */
   camerachange: CameraOptions;
   /** Sorted feature IDs and membership changes since the previous report. */
   visiblechange: { ids: string[]; entered: string[]; left: string[] };
-  /** Accepted configuration, independent of asynchronous basemap loading. */
+  /** Accepted map configuration. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configurationchange: MapConfiguration;
   diagnostic: RidgelineError;
   /** Final viewport notification. See [Map viewport](../docs/capabilities/map-viewport.md). */
@@ -234,9 +242,13 @@ export interface Viewport<P extends Properties = Properties> {
   getSelection(): string[];
   preview(id: string | null): void;
   requestSelection(ids: string[], attachments?: Interaction<P>['attachments']): void;
+  /** Update map settings. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configure(configuration: Partial<MapConfiguration>): void;
+  /** Read accepted map settings. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   getConfiguration(): MapConfiguration;
+  /** Move the map camera. See [Camera control](../docs/capabilities/camera-control.md). */
   setCamera(camera: CameraOptions, options?: { duration?: number }): void;
+  /** Frame a geographic extent. See [Camera control](../docs/capabilities/camera-control.md). */
   fitBounds(bounds: LngLatBoundsLike, options?: { duration?: number; padding?: number }): void;
   /** Subscribe to a viewport event. See [Map viewport](../docs/capabilities/map-viewport.md). */
   on<K extends keyof ViewportEvents<P>>(event: K, listener: (value: ViewportEvents<P>[K]) => void): () => void;

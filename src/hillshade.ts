@@ -3,6 +3,7 @@ import type { HillshadeLayerSpecification } from 'maplibre-gl';
 import { RidgelineError } from './errors';
 import type { HillshadeOptions } from './types';
 
+/** See [Hillshade](../docs/capabilities/hillshade.md). */
 export const DEFAULT_HILLSHADE: Readonly<Required<HillshadeOptions>> = Object.freeze({
   method: 'standard', direction: 335, altitude: 45, anchor: 'viewport', intensity: 0.35,
   shadowColor: '#000000', highlightColor: '#ffffff', accentColor: '#000000',

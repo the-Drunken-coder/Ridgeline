@@ -25,6 +25,11 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 ### Map & terrain
 
 - [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
+- [Basemaps & globe projection](docs/capabilities/basemaps-globe-projection.md) Switch map styles and explore the same features on a flat map or a globe.
+- [3D terrain](docs/capabilities/3d-terrain.md) Raise the ground from elevation tiles and adjust the vertical scale.
+- [Hillshade](docs/capabilities/hillshade.md) Reveal ridges and valleys by shading slopes from an elevation source.
+- [Camera control](docs/capabilities/camera-control.md) Move to a named view or frame a geographic extent with padding.
+- [Map controls](docs/capabilities/map-controls.md) Add navigation, scale, fullscreen, geolocation, center coordinates and a basemap selector.
 
 <!-- capabilities:end -->
 

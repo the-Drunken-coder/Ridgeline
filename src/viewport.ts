@@ -29,7 +29,9 @@ const pickLayer = 'rl:pick-radius';
 const clickTolerance = 12;
 const layerIds = ['rl:fill', 'rl:line', 'rl:dashed', 'rl:arrowheads', 'rl:points', 'rl:icons', 'rl:map-icons', 'rl:labels'];
 
+/** See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
 export const DEFAULT_BASEMAP = 'https://tiles.openfreemap.org/styles/liberty';
+/** See [3D terrain](../docs/capabilities/3d-terrain.md). */
 export const DEFAULT_ELEVATION = {
   url: 'https://tiles.mapterhorn.com/tilejson.json',
   encoding: 'terrarium',
