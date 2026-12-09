@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d35">
+  <title>Capability catalog · Ridgeline</title>
+</head>
+<body>
+  <header class="masthead">
+    <span class="brand"><i aria-hidden="true"></i>Ridgeline</span>
+    <span class="catalog-title">Capability catalog</span>
+    <button id="open-switcher">Quick switcher <kbd>/</kbd></button>
+  </header>
+  <main class="workbench">
+    <aside class="index" aria-label="Capability index">
+      <label class="search"><span aria-hidden="true"></span><input id="filter" type="search" placeholder="Find a capability" aria-label="Find a capability"></label>
+      <nav id="index" aria-label="Catalog entries"></nav>
+    </aside>
+    <section class="stage" aria-label="Live demonstration">
+      <header class="stage-head"><strong>Live viewport</strong><span id="coordinates"></span></header>
+      <div id="map"></div>
+      <div id="options" aria-label="Demo options" role="group"></div>
+      <div id="status" role="status">Loading map…</div>
+    </section>
+    <article class="inspector" aria-labelledby="entry-title">
+      <header class="entry-head"><p id="group"></p><h1 id="entry-title">Capability catalog</h1><p id="summary"></p></header>
+      <div role="tablist" aria-label="Entry details">
+        <button id="tab-guide" role="tab" aria-selected="true" aria-controls="guide">Guide</button>
+        <button id="tab-code" role="tab" aria-selected="false" aria-controls="code" tabindex="-1">Code</button>
+        <button id="tab-events" role="tab" aria-selected="false" aria-controls="events" tabindex="-1">Events</button>
+      </div>
+      <section id="guide" class="panel" role="tabpanel" aria-labelledby="tab-guide" tabindex="0"></section>
+      <section id="code" class="panel" role="tabpanel" aria-labelledby="tab-code" tabindex="0" hidden>
+        <div class="panel-heading"><h2>TypeScript</h2><button id="copy" disabled>Copy code</button></div>
+        <pre><code id="snippet"></code></pre>
+      </section>
+      <section id="events" class="panel" role="tabpanel" aria-labelledby="tab-events" tabindex="0" hidden>
+        <div class="panel-heading"><h2>Event log</h2><span id="event-count"></span></div>
+        <p id="subscriptions"></p><p id="empty-events">Waiting for a viewport event.</p><ol id="log"></ol>
+      </section>
+    </article>
+  </main>
+  <dialog id="switcher" aria-labelledby="switcher-title">
+    <div class="dialog-head"><h2 id="switcher-title">Switch entry</h2><button id="close-switcher" aria-label="Close quick switcher">Esc</button></div>
+    <label class="search"><span aria-hidden="true"></span><input id="query" type="search" placeholder="Search the catalog" aria-label="Search the catalog" autofocus></label>
+    <div id="matches"></div>
+    <footer><kbd>Enter</kbd> Open first match</footer>
+  </dialog>
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>

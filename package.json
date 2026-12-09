@@ -19,11 +19,13 @@
   "publishConfig": { "access": "public" },
   "scripts": {
     "dev": "vite --config vite.playground.config.ts --host 127.0.0.1",
+    "dev:catalog": "vite --config vite.catalog.config.ts --host 127.0.0.1",
+    "build:catalog": "vite build --config vite.catalog.config.ts",
     "build": "vite build && tsc -p tsconfig.build.json",
     "build:playground": "pnpm build && vite build --config vite.playground.config.ts",
     "check": "pnpm check:tickets && tsc --noEmit",
     "check:tickets": "node scripts/check-tickets.mjs",
-    "test": "node --import tsx --test tests/*.test.ts scripts/*.test.mjs",
+    "test": "node --import tsx --test tests/*.test.ts scripts/*.test.mjs catalog/*.test.ts",
     "test:browser": "node scripts/test-browser.mjs",
     "test:support": "node scripts/test-browser.mjs --support",
     "test:playground:browser": "node scripts/test-browser-app.mjs playground",
@@ -36,6 +38,8 @@
   "dependencies": { "maplibre-gl": "6.11.0", "@maplibre/maplibre-gl-style-spec": "26.4.4", "@types/geojson": "7946.0.16" },
   "devDependencies": {
     "@types/node": "^25.0.0",
+    "marked": "^17.0.6",
+    "yaml": "^2.9.1",
     "mdast-util-from-markdown": "2.0.2",
     "sidc-kit": "0.3.2",
     "playwright": "^1.63.0",
