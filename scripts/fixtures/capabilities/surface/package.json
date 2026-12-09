@@ -1,0 +1,8 @@
+{
+  "name": "fixture-map",
+  "exports": {
+    ".": { "import": "./dist/index.js" },
+    "./entities": { "import": "./dist/entities.js" },
+    "./style.css": "./dist/style.css"
+  }
+}
