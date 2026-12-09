@@ -15,6 +15,7 @@ Project-specific requirements, accepted decisions, and authority boundaries over
 Read the relevant project context before planning, changing, or reviewing work:
 
 - [README.md](README.md) for public contracts and package/playground validation.
+- [Capability contributor guide](docs/capabilities/README.md) for adding entries, pairing demos and checking coverage.
 - [CODE_CONVENTIONS.md](CODE_CONVENTIONS.md) and its applicable topic files for coding standards.
 - [GLOSSARY.md](GLOSSARY.md) and relevant [ADRs](docs/adr/) for domain terms and accepted decisions.
 - Existing `.scratch/<feature>/spec.md` files and linked tickets for feature requirements and approval evidence.
