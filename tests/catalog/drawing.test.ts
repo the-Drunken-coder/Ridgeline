@@ -5,7 +5,7 @@ test('finishing a line selects it and clicking empty map clears the selection', 
   await stubMapResources(page);
   await page.goto('/drawing-editing');
   const demo = page.getByRole('region', { name: 'Live demonstration' });
-  await expect(demo.getByRole('status')).toHaveText('Drawing & editing demo ready', { timeout: 30_000 });
+  await expect(demo.getByRole('status', { name: 'Demo status' })).toHaveText('Drawing & editing demo ready', { timeout: 30_000 });
   await page.getByRole('tab', { name: 'Events' }).click();
   const events = page.getByRole('tabpanel', { name: 'Events' });
   const selections = events.getByRole('listitem').filter({ hasText: /^selectionchange/ });
