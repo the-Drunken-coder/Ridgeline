@@ -36,7 +36,7 @@ export const DEFAULT_ELEVATION = {
   tileSize: 512,
 } satisfies MapConfiguration['elevation'];
 
-/** Creates one viewport. Data may precede ready; destroy tolerates partial setup and repeated calls. */
+/** Creates a map viewport. See the [Map viewport guide](../docs/capabilities/map-viewport.md). */
 export function createViewport<P extends Properties = Properties>(options: ViewportOptions<P>): Viewport<P> {
   const store = new FeatureStore<P>();
   const native = new NativeDisplayBook<P>();

@@ -158,6 +158,7 @@ export type ViewportEvents<P extends Properties> = {
   /** Accepted configuration, independent of asynchronous basemap loading. */
   configurationchange: MapConfiguration;
   diagnostic: RidgelineError;
+  /** Final viewport notification. See [Map viewport](../docs/capabilities/map-viewport.md). */
   destroy: undefined;
 };
 export type ViewportOptions<P extends Properties> = Partial<MapConfiguration> & {
@@ -237,6 +238,8 @@ export interface Viewport<P extends Properties = Properties> {
   getConfiguration(): MapConfiguration;
   setCamera(camera: CameraOptions, options?: { duration?: number }): void;
   fitBounds(bounds: LngLatBoundsLike, options?: { duration?: number; padding?: number }): void;
+  /** Subscribe to a viewport event. See [Map viewport](../docs/capabilities/map-viewport.md). */
   on<K extends keyof ViewportEvents<P>>(event: K, listener: (value: ViewportEvents<P>[K]) => void): () => void;
+  /** Dispose the viewport. See [Map viewport](../docs/capabilities/map-viewport.md). */
   destroy(): void;
 }
