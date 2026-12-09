@@ -86,6 +86,14 @@ A standalone application for developing and testing map experiences through the 
 **Test scenario**:
 A selectable playground example with sample features and interactions intended to exercise particular viewport capabilities.
 
+**Capability**:
+Something Ridgeline lets a **Consumer** do or show, such as the **Radial picker** or **Terrain visibility**. It is the unit a developer evaluates and adopts, distinct from a **Feature**, which is map data.
+_Avoid_: Feature (in the "product feature" sense)
+
+**Capability catalog**:
+A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities. It replaces the **Playground** and the control lab.
+_Avoid_: Demo page, showcase
+
 ## Entities and attached geometry
 
 **Entity**:
