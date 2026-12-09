@@ -8,7 +8,7 @@ import { delimiter, join } from 'node:path';
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'ridgeline-measurement-cleanup-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const directory of ['scripts', 'bin', 'tools/model-measurement', 'playground/public/entity-models']) {
+  for (const directory of ['scripts', 'bin', 'tools/model-measurement', 'assets/entity-models']) {
     await mkdir(join(root, directory), { recursive: true });
   }
   for (const script of ['measure-models.mjs', 'browser-resources.mjs']) {
@@ -20,7 +20,7 @@ async function fixture(t) {
     dependencies: { 'maplibre-gl': 'fixture' }, devDependencies: { vite: 'fixture', typescript: 'fixture' },
   }));
   await writeFile(join(root, 'tools/model-measurement/consumer.ts'), '// fixture consumer\n');
-  await writeFile(join(root, 'playground/public/entity-models/drone.glb'), 'fixture original asset');
+  await writeFile(join(root, 'assets/entity-models/drone.glb'), 'fixture original asset');
   for (const args of [['init', '--quiet'], ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '--allow-empty', '-m', 'fixture']]) {
     const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);

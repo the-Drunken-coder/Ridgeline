@@ -144,7 +144,7 @@ function sourceMetadata(value: unknown) {
 }
 
 /** Generate measurement-consumer assets outside the library package, with complete source and derived hashes. */
-export async function writeModelWorkloads(sourceDir = 'playground/public/entity-models', outputDir = '.artifacts/model-measurement/assets') {
+export async function writeModelWorkloads(sourceDir = 'assets/entity-models', outputDir = '.artifacts/model-measurement/assets') {
   const provenanceBytes = await readFile(resolve(sourceDir, 'sources.json'));
   const provenance: unknown = JSON.parse(provenanceBytes.toString('utf8'));
   if (!object(provenance) || !Array.isArray(provenance.sources)) throw new Error('MODEL_SOURCE_METADATA_INVALID');

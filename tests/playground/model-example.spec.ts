@@ -145,7 +145,7 @@ test('leaving the model example cancels pending consumer fetches', async ({ page
   await page.route('**/entity-models/drone.glb', async route => {
     requested = true;
     await delayed;
-    await route.fulfill({ path: 'playground/public/entity-models/drone.glb' });
+    await route.fulfill({ path: 'assets/entity-models/drone.glb' });
   });
   await page.goto('/?scenario=models');
   await expect.poll(() => requested).toBe(true);
@@ -177,12 +177,12 @@ test.describe('Shared model reset ownership', () => {
     const pendingBoat = new Promise<void>(resolve => { boatStarted = resolve; });
     await page.route('**/entity-models/drone.glb', async route => {
       if (firstDrone) { firstDrone = false; await pendingBoat; return route.fulfill({ status: 500, body: 'Temporary sample fetch failure' }); }
-      return route.fulfill({ path: 'playground/public/entity-models/drone.glb' });
+      return route.fulfill({ path: 'assets/entity-models/drone.glb' });
     });
     await page.route('**/entity-models/boat.glb', async route => {
       const old = firstBoat; firstBoat = false;
       if (old) { oldBoatRequested = true; boatStarted(); await delayedBoat; }
-      await route.fulfill({ path: 'playground/public/entity-models/boat.glb' });
+      await route.fulfill({ path: 'assets/entity-models/boat.glb' });
       if (old) oldBoatDelivered = true;
     });
     await page.goto('/?scenario=models');

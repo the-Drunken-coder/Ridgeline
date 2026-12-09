@@ -27,7 +27,7 @@ test('feature worker accepts owned snapshots and rejects shared geometry and coo
   await mkdir(join(sourceRoot, 'src'));
   await writeFile(join(sourceRoot, 'package.json'), '{"type":"module"}');
   const run = source => spawnSync(process.execPath,
-    ['--import', loader, 'scripts/cpu-workloads.ts', source, join(root, 'playground/public/entity-models'), 'feature-snapshot'],
+    ['--import', loader, 'scripts/cpu-workloads.ts', source, join(root, 'assets/entity-models'), 'feature-snapshot'],
     { cwd: root, encoding: 'utf8', timeout: 30_000 });
   const owned = run(root);
   assert.ifError(owned.error);
