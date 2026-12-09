@@ -143,6 +143,7 @@ export type Interaction<P extends Properties> = {
   attachments: { entityId: string; attachmentId: string }[];
 };
 export type ViewportEvents<P extends Properties> = {
+  /** A tool acquired or released feature interactions. See [Interaction ownership](../docs/capabilities/interaction-ownership.md). */
   interactionchange: { owner: string | null };
   selectionchange: { ids: string[] };
   click: Interaction<P>;
@@ -150,6 +151,7 @@ export type ViewportEvents<P extends Properties> = {
   hover: Interaction<P>;
   contextmenu: Interaction<P>;
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
+  /** Accepted and removed feature IDs. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   datachange: { ids: string[]; removed: string[] };
   entitychange: { ids: string[] };
   camerachange: CameraOptions;
@@ -157,6 +159,7 @@ export type ViewportEvents<P extends Properties> = {
   visiblechange: { ids: string[]; entered: string[]; left: string[] };
   /** Accepted configuration, independent of asynchronous basemap loading. */
   configurationchange: MapConfiguration;
+  /** A structured viewport error. See [Errors & diagnostics](../docs/capabilities/errors-diagnostics.md). */
   diagnostic: RidgelineError;
   /** Final viewport notification. See [Map viewport](../docs/capabilities/map-viewport.md). */
   destroy: undefined;
@@ -200,35 +203,46 @@ export type IconDefinition = {
 export interface Viewport<P extends Properties = Properties> {
   readonly ready: Promise<void>;
   readonly container: HTMLElement;
-  /** Direct renderer access. The rl: prefix is reserved for Ridgeline resources. */
+  /** Access the underlying MapLibre map. See [Direct MapLibre access](../docs/capabilities/direct-maplibre-access.md). */
   readonly map: MapLibreMap;
-  /** Exclusively own feature interactions while leaving camera navigation available. */
+  /** Reserve feature interactions for a tool. See [Interaction ownership](../docs/capabilities/interaction-ownership.md). */
   acquireInteraction(owner: string): () => void;
+  /** Read the current tool owner. See [Interaction ownership](../docs/capabilities/interaction-ownership.md). */
   getInteractionOwner(): string | null;
+  /** Create a named feature group. See [Feature groups](../docs/capabilities/feature-groups.md). */
   addGroup<Q extends P = P>(name: string, options?: FeatureGroupOptions<Q>): FeatureGroup<Q>;
-  /** Return null for the default group and undefined for an unknown feature. */
+  /** Look up a feature’s group. See [Feature groups](../docs/capabilities/feature-groups.md). */
   getGroupName(featureId: string): string | null | undefined;
+  /** Add or replace default-group features. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   upsert(features: readonly MapFeature<P>[]): void;
+  /** Remove default-group features by ID. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   remove(ids: readonly string[]): void;
+  /** Empty the default group. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   clear(): void;
-  /** Retry failed feature updates once, using the latest stored data. */
+  /** Retry pending failed updates. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   retryUpdates(): void;
-  /** Re-evaluate appearance using current stored features, without replacing feature data. */
+  /** Apply current style rules. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   refreshStyles(ids?: readonly string[]): void;
+  /** Read a feature snapshot. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   getFeature(id: string): MapFeature<P> | undefined;
+  /** Read feature snapshots across groups. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   getFeatures(): MapFeature<P>[];
   /** Intersect displayed representations with a screen rectangle. Models use clipped projected boxes. */
   queryFeatures(bounds: ScreenBounds): FeatureQuery<P>;
   /** Return sorted IDs of features visible in the viewport. */
   getVisibleFeatures(): string[];
   getEntityState(id: string): EntityState | undefined;
+  /** Resolve a feature’s display name. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   getName(feature: MapFeature<P>): string;
+  /** Resolve a feature’s appearance. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   getStyle(feature: MapFeature<P>): FeatureStyle;
-  /** Report a failure in a consumer callback used by an attached UI. */
+  /** Report an attached UI callback failure. See [Errors & diagnostics](../docs/capabilities/errors-diagnostics.md). */
   reportCallbackError(cause: unknown, operation: string, featureId?: string): void;
+  /** Read a registered icon. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   getIcon(id: string): IconDefinition | undefined;
   registerModel(id: string, definition: ModelDefinition): Promise<void>;
   unregisterModel(id: string): void;
+  /** Register decoded icon artwork. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   registerIcon(id: string, definition: IconDefinition): void;
   setSelection(ids: readonly string[]): void;
   getSelection(): string[];

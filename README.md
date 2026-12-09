@@ -26,6 +26,18 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 
 - [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
 
+### Data on the map
+
+- [Features & live updates](docs/capabilities/features-live-updates.md) Submit a position report, replace a feature by ID, or retire it while keeping the same map.
+- [Feature styling & icons](docs/capabilities/feature-styling-icons.md) Style points, routes and areas, register icon artwork, and refresh a palette without replacing data.
+- [Feature groups](docs/capabilities/feature-groups.md) Manage independent sets of features on one map with a name, style and interaction policy for each group.
+
+### Foundations
+
+- [Errors & diagnostics](docs/capabilities/errors-diagnostics.md) Observe a real elevation failure, inspect its structured diagnostic, and switch back to the default provider.
+- [Interaction ownership](docs/capabilities/interaction-ownership.md) Give one tool exclusive use of feature interactions while the user can still navigate the map.
+- [Direct MapLibre access](docs/capabilities/direct-maplibre-access.md) Add an application-owned renderer layer and change its paint on the existing map.
+
 <!-- capabilities:end -->
 
 ## Core design decisions
