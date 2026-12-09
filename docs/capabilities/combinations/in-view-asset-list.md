@@ -26,6 +26,9 @@ function bindRoster(viewport: Viewport,
     const teams = viewport.getVisibleFeatures().filter(id => viewport.getGroupName(id) === 'field-teams');
     render(teams, viewport.getSelection(), hovered);
   }
+  const canvas = viewport.map.getCanvas();
+  const clearHover = () => { hovered = undefined; refresh(); };
+  canvas.addEventListener('mouseleave', clearHover);
   const listeners = [
     viewport.on('visiblechange', refresh),
     viewport.on('selectionchange', refresh),
@@ -40,7 +43,10 @@ function bindRoster(viewport: Viewport,
       viewport.setSelection([id]);
       viewport.setCamera({ center: [lng!, lat!], zoom: 16 }, { duration: 650 });
     },
-    dispose() { for (const off of listeners) off(); },
+    dispose() {
+      canvas.removeEventListener('mouseleave', clearHover);
+      for (const off of listeners) off();
+    },
   };
 }
 ```

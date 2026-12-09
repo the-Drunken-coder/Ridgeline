@@ -6,6 +6,7 @@ export default {
   events: ['contextmenu', 'datachange'],
   mount(viewport, { values, signal, onChange }) {
     const notes = viewport.addGroup('field-notes');
+    signal.addEventListener('abort', () => notes.destroy(), { once: true });
     let geographic = Boolean(values.geographic);
     const interactions = attachInteractions(viewport, {
       contextMenu: ({ lngLat }) => ({
@@ -16,14 +17,16 @@ export default {
         }]) }],
       }),
     });
+    signal.addEventListener('abort', () => interactions.destroy(), { once: true });
     onChange(next => {
       interactions.close();
       geographic = Boolean(next.geographic);
     });
-    signal.addEventListener('abort', () => { interactions.destroy(); notes.destroy(); }, { once: true });
     return next => `import { attachInteractions } from 'ridgeline-map';
 
+// Use the owning view's AbortSignal.
 const notes = viewport.addGroup('field-notes');
+signal.addEventListener('abort', () => notes.destroy(), { once: true });
 const interactions = attachInteractions(viewport, {
   contextMenu: ({ lngLat }) => ({
     ${next.geographic ? "anchor: 'geographic',\n    " : ''}items: [{ label: 'Mark this location', onSelect: () => notes.set([{
@@ -33,6 +36,6 @@ const interactions = attachInteractions(viewport, {
   }),
 });
 
-// On unmount: interactions.destroy(); notes.destroy();`;
+signal.addEventListener('abort', () => interactions.destroy(), { once: true });`;
   },
 } satisfies CapabilityDemo;

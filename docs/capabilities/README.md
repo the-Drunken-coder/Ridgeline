@@ -1,6 +1,6 @@
 # Contributing a capability
 
-Add two files here for each shipped capability. The catalog discovers them by filename.
+Add two files here for each shipped capability. The catalog discovers them by filename. Use lowercase kebab-case for capability and combination ids such as `3d-models`. Each segment contains ASCII lowercase letters or digits, with one hyphen between segments.
 
 - `<id>.md` owns the written guide and public contract. Use the filename without its extension as the capability id.
 - `<id>.demo.ts` default-exports a [CapabilityDemo](../../catalog/demo.ts). Use the public package API and clean up resources when the demo's signal aborts. The [map viewport guide](map-viewport.md) and [demo](map-viewport.demo.ts) are a working pair.

@@ -1,3 +1,4 @@
+import { restoreCameraOnExit } from './map-demo-view';
 import type { Viewport } from 'ridgeline-map';
 import type { CapabilityDemo, OptionValues } from '../../catalog/demo';
 
@@ -11,9 +12,7 @@ export default {
     choices: [['chamonix', 'Chamonix valley'], ['geneva', 'Geneva lakefront']] }],
   events: ['camerachange', 'click'],
   mount(viewport, { values, signal, onChange }) {
-    const previous = viewport.map.getCenter();
-    const previousCamera = { center: previous, zoom: viewport.map.getZoom(), pitch: viewport.map.getPitch(), bearing: viewport.map.getBearing() };
-    signal.addEventListener('abort', () => viewport.setCamera(previousCamera), { once: true });
+    restoreCameraOnExit(viewport, signal);
     viewport.setCamera(camera(values));
     onChange(next => viewport.setCamera(camera(next)));
     return next => `import { createViewport } from 'ridgeline-map';

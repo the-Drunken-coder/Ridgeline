@@ -11,7 +11,6 @@ export function bindUnitActions(viewport: Viewport, checkIn: (ids: string[]) => 
     viewport.setCamera({ center: [lng!, lat!] });
   });
   const actions = attachInteractions(viewport, {
-    additiveSelection: true,
     contextMenu: ({ features }) => {
       const unit = features[0];
       if (!unit) return null;

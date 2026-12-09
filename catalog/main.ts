@@ -55,11 +55,11 @@ function showLocation() {
     else if (!ready) announce(failure || `Loading ${entry.title}…`, !!failure);
     else mount(warning);
   }
-  drawIndex();
+  markCurrent();
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'nearest' });
 }
 
-const drawIndex = setupNavigation(path => {
+const markCurrent = setupNavigation(path => {
   if (location.pathname + location.hash !== path) history.pushState(null, '', path);
   showLocation();
 });

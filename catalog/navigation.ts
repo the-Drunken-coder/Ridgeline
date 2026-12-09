@@ -16,6 +16,14 @@ export function setupNavigation(openEntry: (path: string) => void) {
   const query = dialog.querySelector<HTMLInputElement>('#query')!;
   const matches = dialog.querySelector<HTMLElement>('#matches')!;
 
+  function markCurrent() {
+    const path = location.pathname.replace(/\/$/, '');
+    for (const anchor of index.querySelectorAll('a')) {
+      if (anchor.pathname === path) anchor.setAttribute('aria-current', 'page');
+      else anchor.removeAttribute('aria-current');
+    }
+  }
+
   function drawIndex() {
     const found = searchEntries(entries, filter.value);
     index.replaceChildren();
@@ -27,13 +35,12 @@ export function setupNavigation(openEntry: (path: string) => void) {
       heading.textContent = group;
       section.append(heading);
       for (const entry of members) {
-        const anchor = link(entry);
-        if (entryPath(entry) === location.pathname.replace(/\/$/, '')) anchor.setAttribute('aria-current', 'page');
-        section.append(anchor);
+        section.append(link(entry));
       }
       index.append(section);
     }
     if (!found.length) index.textContent = 'No matching entries.';
+    markCurrent();
   }
 
   function drawMatches() {
@@ -88,5 +95,5 @@ export function setupNavigation(openEntry: (path: string) => void) {
     openEntry(anchor.pathname + anchor.hash);
   });
   drawIndex();
-  return drawIndex;
+  return markCurrent;
 }

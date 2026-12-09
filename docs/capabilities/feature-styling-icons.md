@@ -13,7 +13,7 @@ covers:
 
 ## What it does
 
-Change the lookout's marker color while its coordinates and name stay fixed. The label uses the feature's display name. Hover or click the marker to inspect the original feature in Events.
+Toggle the lookout's summit icon or change its marker color while its coordinates and name stay fixed. The label uses the feature's display name. Hover or click the marker to inspect the original feature in Events.
 
 ## Uses
 
@@ -64,7 +64,7 @@ Set `style(feature)` and `name(feature)` on viewport creation for the default gr
 
 ## Limits and constraints
 
-The application fetches and decodes icons. Registrations last for the viewport lifetime. Reuse a bounded set of IDs. The pick radius follows the projected position even for anchored or airborne icons. Artwork remains pickable beyond the pointer radius and takes priority over another feature's invisible margin. The radius applies to click, hover and context menu. Rectangle queries ignore the margin. With a hidden circle, missing or fully transparent icon representations provide no added pointer target.
+The application fetches and decodes icons. Registrations last for the viewport lifetime. Reuse a bounded set of IDs. Check `viewport.getIcon(id)` before registering the same artwork on a later visit. The pick radius follows the projected position even for anchored or airborne icons. Artwork remains pickable beyond the pointer radius and takes priority over another feature's invisible margin. The radius applies to click, hover and context menu. Rectangle queries ignore the margin. With a hidden circle, missing or fully transparent icon representations provide no added pointer target.
 
 Use MapLibre-supported CSS colors, finite sizes, two finite label offsets and 1–16 nonempty font names available through the basemap glyph source or local font configuration. Invalid style results raise `INVALID_FEATURE` from `getStyle`, with operation `style` and the feature ID. Failed incremental publication retains the last working display and reports `UPDATE_FAILED` with the validation error as its cause. Entity preparation reports the validation error directly. A callback that throws follows the callback-failure path. Repair the accessor before refreshing or retrying.
 

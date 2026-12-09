@@ -6,11 +6,11 @@ uses: [clicking-hovering-features, context-menus, selection-hover-state, camera-
 
 ## What it does
 
-Double-click a field team to center it at the current scale. Click one team and Shift-click another to select both. Right-click either selected team and choose **Check in selected teams**. The receipt names both teams. Right-click a different team to select it before opening its menu.
+Double-click a field team to center it at the current scale. Click a team to select it. Right-click it and choose **Check in selected teams**. The receipt names the team. Right-click a different team to select it before opening its menu.
 
 ## Uses
 
-Record a local check-in for one or several field teams while keeping the surrounding area in view.
+Record a local check-in for the current selection while keeping the surrounding area in view.
 
 ## Adopt
 
@@ -30,7 +30,6 @@ function mountCheckIn(viewport: Viewport, checkIn: (ids: string[]) => void) {
     viewport.setCamera({ center: [lng!, lat!] });
   });
   const actions = attachInteractions(viewport, {
-    additiveSelection: true,
     contextMenu: ({ features }) => {
       const team = features[0];
       if (!team) return null;
@@ -52,7 +51,7 @@ function mountCheckIn(viewport: Viewport, checkIn: (ids: string[]) => void) {
 
 - Set `featureDoubleClickZoom` to false and listen for [feature double-clicks](../clicking-hovering-features.md#options-and-contract).
 - Return action items from [the context menu callback](../context-menus.md#options-and-contract).
-- Accept selection requests, retain a selected team set and read it when the action runs with [Selection & hover state](../selection-hover-state.md#options-and-contract). The demo enables [Shift-click](../multi-selection.md#options-and-contract).
+- Accept selection requests, retain a selected team set and read it when the action runs with [Selection & hover state](../selection-hover-state.md#options-and-contract).
 - Set only the center with [Camera control](../camera-control.md#options-and-contract).
 
 ## Limits and constraints

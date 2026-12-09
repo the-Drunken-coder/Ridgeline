@@ -23,23 +23,32 @@ import type { Viewport } from 'ridgeline-map';
 
 async function addRoute(viewport: Viewport) {
   await viewport.ready;
-  viewport.map.addLayer({
-    id: 'approach-line', type: 'line',
-    source: { type: 'geojson', data: {
-      type: 'LineString', coordinates: [[6.847, 45.916], [6.879, 45.929]],
-    } },
-    paint: { 'line-color': '#aa4426', 'line-width': 8 },
-  });
+  const map = viewport.map;
+  function install() {
+    if (map.getLayer('approach-line')) return;
+    map.addLayer({
+      id: 'approach-line', type: 'line',
+      source: { type: 'geojson', data: {
+        type: 'LineString', coordinates: [[6.847, 45.916], [6.879, 45.929]],
+      } },
+      paint: { 'line-color': '#aa4426', 'line-width': 8 },
+    });
+  }
+  const styles = map.on('style.load', install);
+  if (map.isStyleLoaded()) install();
+  else map.once('idle', install);
   return () => {
-    if (viewport.map.getLayer('approach-line')) viewport.map.removeLayer('approach-line');
-    if (viewport.map.getSource('approach-line')) viewport.map.removeSource('approach-line');
+    styles.unsubscribe();
+    map.off('idle', install);
+    if (map.getLayer('approach-line')) map.removeLayer('approach-line');
+    if (map.getSource('approach-line')) map.removeSource('approach-line');
   };
 }
 ```
 
 ## Options and contract
 
-The read-only `viewport.map` property exposes the live MapLibre map. Wait for `viewport.ready` before adding style resources. Choose distinct IDs for your own sources, layers and images. Change a layer in place with `map.setPaintProperty(layerId, property, value)`.
+The read-only `viewport.map` property exposes the live MapLibre map. Wait for `viewport.ready`. If a basemap switch is underway, install the overlay when the new style loads. Choose distinct IDs for your own sources, layers and images. Change a layer in place with `map.setPaintProperty(layerId, property, value)`.
 
 Use `viewport.configure({ basemap })` to replace the style while preserving Ridgeline's features and selection. If a style change removes your overlay, reinstall it on `style.load`. The Code tab shows a listener for the route. Unsubscribe and remove your layers before their sources when the integration ends.
 
