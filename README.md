@@ -25,6 +25,17 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 ### Map & terrain
 
 - [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
+- [Basemaps & globe projection](docs/capabilities/basemaps-globe-projection.md) Switch map styles and explore the same features on a flat map or a globe.
+- [3D terrain](docs/capabilities/3d-terrain.md) Raise the ground from elevation tiles and adjust the vertical scale.
+- [Hillshade](docs/capabilities/hillshade.md) Reveal ridges and valleys by shading slopes from an elevation source.
+- [Camera control](docs/capabilities/camera-control.md) Move to a named view or frame a geographic extent with padding.
+- [Map controls](docs/capabilities/map-controls.md) Add navigation, scale, fullscreen, geolocation, center coordinates and a basemap selector.
+
+### Data on the map
+
+- [Features & live updates](docs/capabilities/features-live-updates.md) Submit a position report, replace a feature by ID, or retire it while keeping the same map.
+- [Feature styling & icons](docs/capabilities/feature-styling-icons.md) Style points, routes and areas, register icon artwork, and refresh a palette without replacing data.
+- [Feature groups](docs/capabilities/feature-groups.md) Manage independent sets of features on one map with a name, style and interaction policy for each group.
 
 ### Selection & interaction
 
@@ -37,12 +48,26 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
 - [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
 
+### Drawing & measurement
+
+- [Drawing & editing](docs/capabilities/drawing-editing.md) Place shapes on the map and reshape existing features with draggable or keyboard-operated handles.
+- [Drawing toolbar & inspector](docs/capabilities/drawing-toolbar-inspector.md) Give map users a labeled tool rail, live measurements and editable shape fields.
+- [Headless drawing session](docs/capabilities/headless-drawing-session.md) Build, preview and submit an editable draft from geographic input without map gestures or controls.
+- [Shape geometry & measurement](docs/capabilities/shape-geometry-measurement.md) Convert drawing definitions to GeoJSON and measure horizontal lengths, areas and bearings.
+- [Coordinate helpers](docs/capabilities/coordinate-helpers.md) Parse and display longitude-first coordinates in decimal degrees, degrees and minutes, or degrees, minutes and seconds.
+
 ### Entities & sensors
 
 - [Entities with altitude](docs/capabilities/entities-with-altitude.md) Place a point above local ground or at a sea-level altitude and inspect its resolved height.
 - [3D models](docs/capabilities/3d-models.md) Register a GLB once and display it on point entities with independent pose and appearance.
 - [Ground areas & airborne volumes](docs/capabilities/ground-areas-airborne-volumes.md) Attach a ground circle or polygon, sphere or cylinder to a moving point.
 - [Sensor cameras & terrain visibility](docs/capabilities/sensor-cameras-terrain-visibility.md) Explore a camera’s viewing volume and see where hills interrupt its view of the ground.
+
+### Foundations
+
+- [Errors & diagnostics](docs/capabilities/errors-diagnostics.md) Observe a real elevation failure, inspect its structured diagnostic, and switch back to the default provider.
+- [Interaction ownership](docs/capabilities/interaction-ownership.md) Give one tool exclusive use of feature interactions while the user can still navigate the map.
+- [Direct MapLibre access](docs/capabilities/direct-maplibre-access.md) Add an application-owned renderer layer and change its paint on the existing map.
 
 <!-- capabilities:end -->
 

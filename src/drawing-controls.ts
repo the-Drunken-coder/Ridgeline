@@ -24,7 +24,7 @@ const names = {
   point: "Point",
 };
 
-/** Optional labeled tool rail and fixed inspector, mounted in consumer-owned containers. */
+/** Mount a tool rail and inspector for an attached editor. See [Drawing toolbar & inspector](../docs/capabilities/drawing-toolbar-inspector.md). */
 export function attachDrawingControls<P extends Properties>(
   viewport: Viewport<P>,
   editor: DrawingEditor<P>,

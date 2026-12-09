@@ -4,6 +4,7 @@ export type ErrorCode =
   | 'MODEL_INVALID' | 'MODEL_UNSUPPORTED' | 'MODEL_LOAD_FAILED' | 'MODEL_LOAD_CANCELLED' | 'MODEL_UNAVAILABLE' | 'MODEL_HEADING_MISSING' | 'MODEL_RENDERER_FAILED'
   | 'ICON_FAILED' | 'DESTROYED' | 'CALLBACK_FAILED' | 'ALTITUDE_MISSING' | 'BELOW_TERRAIN';
 
+/** A structured map error. See [Errors & diagnostics](../docs/capabilities/errors-diagnostics.md). */
 export class RidgelineError extends Error {
   override readonly name = 'RidgelineError';
   constructor(
