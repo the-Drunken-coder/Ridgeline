@@ -50,7 +50,7 @@ The viewport’s `entityVisibility.footprints` switch hides both the footprint a
 ## Limits and constraints
 
 - The plain footprint ignores intervening hills. An above-horizon corner uses the horizontal position of its range endpoint. A wholly skyward camera has no plain ground footprint.
-- The terrain estimate requires elevation data and WebGL2 floating-point color targets. Cached terrain and mask resolution limit the detail. Small terrain features can disappear, and the estimate excludes buildings and vegetation. Terrain exaggeration changes the display while physical coverage uses unexaggerated heights.
+- The terrain estimate requires elevation data and WebGL2 floating-point color targets. Cached terrain and mask resolution limit the detail. The estimate can miss small ridges. It uses heights from the elevation source alone and omits separately drawn buildings or trees. Terrain exaggeration changes the display while physical coverage uses unexaggerated heights.
 - During an update, the previous completed mask and matching geometry stay together until another result is ready. Missing samples remain unknown. Check `getEntityState(id)?.coverage` for loading, ready or unavailable. A confirmed rendering failure removes the affected output and emits a diagnostic. After correcting the cause, call `retryUpdates()` to retry.
 
 ## Related

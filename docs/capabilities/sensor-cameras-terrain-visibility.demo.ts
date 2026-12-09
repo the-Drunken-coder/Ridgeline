@@ -43,11 +43,11 @@ export default {
   events: ['entitychange', 'datachange', 'diagnostic'],
   mount(viewport, { values, signal, onChange }) {
     const { basemap, terrain, hillshade, exaggeration, elevation } = viewport.getConfiguration();
-    openEntityView(viewport, signal, 15.8, valleyCenter);
     signal.addEventListener('abort', () => {
       viewport.remove(['rescue-drone']);
       viewport.configure({ basemap, terrain, hillshade, exaggeration, elevation });
     }, { once: true });
+    openEntityView(viewport, signal, 15.8, valleyCenter);
     viewport.configure(trainingValley);
     const apply = (next: OptionValues) => viewport.upsert([drone(next)]);
     apply(values);
