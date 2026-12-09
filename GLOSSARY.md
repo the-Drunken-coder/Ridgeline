@@ -83,7 +83,7 @@ Something Ridgeline lets a **Consumer** do or show, such as the **Radial picker*
 _Avoid_: Feature (in the "product feature" sense), Pack, Plugin, Core (as a tier)
 
 **Capability catalog**:
-A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities. It replaces the **Playground** and the control lab.
+A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities. It replaces the **Playground**.
 _Avoid_: Demo page, showcase
 
 **Capability entry**:

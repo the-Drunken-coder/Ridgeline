@@ -65,7 +65,7 @@ jobs:
         with:
           node-version: '24'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build:playground && pnpm build:controls
+      - run: pnpm build:playground
 
   model-measurement:
     runs-on: ubuntu-latest
@@ -168,39 +168,6 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
 
-  control-browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.0.9
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-      - run: node scripts/browser-resources.mjs controls --preflight
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir control-lab typecheck
-      - run: pnpm test:controls
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:controls:browser --reporter=list,blob
-        env:
-          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
-          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-control.zip
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: blob-control
-          path: blob-report/
-          if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: failures-control
-          path: control-lab/test-results/
-          if-no-files-found: warn
-
   playground-browser:
     runs-on: ubuntu-latest
     # Reserve five minutes for setup and uploads beyond the runner's 30-minute limit.
@@ -269,7 +236,7 @@ jobs:
 
   browser-reports:
     if: ${{ !cancelled() }}
-    needs: [packaged-browser, control-browser, playground-browser, catalog-browser]
+    needs: [packaged-browser, playground-browser, catalog-browser]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -312,7 +279,7 @@ jobs:
     # A skipped required job permits merging. Always evaluate the short gate,
     # including cancelled prerequisites, instead of skipping it on cancellation.
     if: always()
-    needs: [typecheck, module-tests, packaged-browser, browser-support, control-browser, playground-browser, catalog-browser, consumer-builds, browser-reports, model-measurement]
+    needs: [typecheck, module-tests, packaged-browser, browser-support, playground-browser, catalog-browser, consumer-builds, browser-reports, model-measurement]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

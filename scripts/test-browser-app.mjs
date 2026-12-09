@@ -5,11 +5,11 @@ const root = resolve(import.meta.dirname, '..');
 const app = process.argv[2];
 let owner;
 try {
-  if (!['catalog', 'playground', 'controls'].includes(app)) throw new Error('Choose catalog, playground or controls.');
+  if (!['catalog', 'playground'].includes(app)) throw new Error('Choose catalog or playground.');
   owner = claimBrowserRun(root, app);
   const forwarded = process.argv.slice(3);
   if (forwarded[0] === '--') forwarded.shift();
-  owner.run('pnpm', ['exec', 'playwright', 'test', '-c', app === 'controls' ? 'control-lab/playwright.config.ts' : `playwright.${app}.config.mjs`, ...forwarded], root, 1_800_000);
+  owner.run('pnpm', ['exec', 'playwright', 'test', '-c', `playwright.${app}.config.mjs`, ...forwarded], root, 1_800_000);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

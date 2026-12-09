@@ -10,7 +10,7 @@ async function fixture(t) {
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, 'scripts'));
   await mkdir(join(root, 'bin'));
-  await writeFile(join(root, '.gitignore'), '.artifacts/\ncontrol-lab/test-results/\n');
+  await writeFile(join(root, '.gitignore'), '.artifacts/\n');
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: root }).status, 0);
   await copyFile(new URL('./test-browser.mjs', import.meta.url), join(root, 'scripts/test-browser.mjs'));
   await copyFile(new URL('./browser-resources.mjs', import.meta.url), join(root, 'scripts/browser-resources.mjs'));
@@ -158,7 +158,7 @@ test('every browser entrypoint refuses unreadable or insufficient capacity befor
   }
   const entrypoints = [
     ['test-browser.mjs'], ['test-browser-app.mjs', 'playground'],
-    ['test-browser-app.mjs', 'controls'], ['measure-models.mjs', '--verify'],
+    ['test-browser-app.mjs', 'catalog'], ['measure-models.mjs', '--verify'],
   ];
   for (const entrypoint of entrypoints) {
     for (const capacity of ['47', 'unreadable']) {
@@ -196,7 +196,7 @@ test('repeated runs retain three disposable records and keep pinned browser fail
 
 test('hosted setup can run the same read-only preflight before dependency installation', async t => {
   const f = await fixture(t);
-  for (const suite of ['packaged', 'playground', 'controls', 'measurement']) {
+  for (const suite of ['packaged', 'playground', 'catalog', 'measurement']) {
     const result = spawnSync(process.execPath, [join(f.root, 'scripts/browser-resources.mjs'), suite, '--preflight'], {
       cwd: f.root, encoding: 'utf8', env: { ...f.env, FIXTURE_CAPACITY: '47', NODE_OPTIONS: `--import=${join(f.root, 'capacity.mjs')}` },
     });
@@ -431,7 +431,7 @@ test('a protected failed producer retains its lock until evidence is preserved a
 test('explicit per-run capacity overrides and app arguments reach the normal command', async t => {
   const f = await fixture(t);
   await copyFile(new URL('./test-browser-app.mjs', import.meta.url), join(f.root, 'scripts/test-browser-app.mjs'));
-  for (const app of ['playground', 'controls']) {
+  for (const app of ['playground', 'catalog']) {
     const result = spawnSync(process.execPath, [join(f.root, 'scripts/test-browser-app.mjs'), app, '--', '--grep=focused case'], {
       cwd: f.root, encoding: 'utf8', env: { ...f.env, FIXTURE_CAPACITY: '0', NODE_OPTIONS: `--import=${join(f.root, 'capacity.mjs')}`, RIDGELINE_BROWSER_MIN_FREE_BYTES: '0' },
     });

@@ -36,7 +36,7 @@ Prioritize these qualities over being lightweight for its own sake. Bundle size,
 - Prefer deep modules that hide complex behavior behind a small interface. Test each module's behavior through that interface.
 - Keep the map library framework-neutral. Playground scenarios, sample data, and application workflows belong to consumers. Keep Atlas names, types and defaults out of the library; express each capability in general tactical terms. Evaluate library additions against [ADR-0007](docs/adr/0007-tactical-map-package-for-atlas.md).
 - Keep public exports deliberate in `src/index.ts`. Expose a small interface that hides rendering and lifecycle machinery; exporting an internal helper solely to reach it from a test expands the wrong boundary.
-- Keep the playground on the public library API. The separate control lab owns its framework dependencies and experiments.
+- Keep the playground on the public library API.
 - Use the explicit MapLibre integration allowed by [ADR-0002](docs/adr/0002-maplibre-extension-access.md). Add abstractions for concrete needs rather than hypothetical renderer replacement.
 
 ## TypeScript and data boundaries

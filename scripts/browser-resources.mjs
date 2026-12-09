@@ -11,14 +11,12 @@ const outputs = {
   catalog: ['.artifacts/catalog-tests'],
   packaged: ['.artifacts/playwright'],
   playground: ['.artifacts/playground-tests'],
-  controls: ['control-lab/test-results'],
   measurement: ['.artifacts/model-measurement/verification.json'],
 };
 const destinations = {
   catalog: ['.artifacts', 'catalog-dist'],
   packaged: ['.artifacts/consumer', 'dist'],
   playground: ['.artifacts', 'playground-dist', 'dist'],
-  controls: ['.artifacts', 'control-lab/dist'],
   measurement: ['.artifacts/model-measurement/consumer', '.artifacts/model-measurement/assets', 'dist'],
 };
 
@@ -37,8 +35,7 @@ function hasSymlink(path) {
 function isIgnoredAndUntracked(root, path) {
   const pathspec = relative(root, path);
   const tracked = spawnSync('git', ['ls-files', '-z', '--', pathspec], { cwd: root, encoding: 'utf8' });
-  // A missing directory still matches directory-only ignore rules. Omitting the
-  // slash would reject a fresh control-lab checkout before its first run.
+  // Include the slash so directory-only ignore rules match before the first run.
   const ignoredPath = statIfPresent(path)?.isFile() ? pathspec : `${pathspec}/`;
   const ignored = spawnSync('git', ['check-ignore', '--quiet', '--', ignoredPath], { cwd: root });
   return tracked.status === 0 && tracked.stdout === '' && ignored.status === 0;
@@ -209,7 +206,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const [command, mode, ...extra] = process.argv.slice(2);
     if (!Object.hasOwn(destinations, command) || mode !== '--preflight' || extra.length) {
-      throw new Error('Usage: node scripts/browser-resources.mjs catalog|packaged|playground|controls|measurement --preflight');
+      throw new Error('Usage: node scripts/browser-resources.mjs catalog|packaged|playground|measurement --preflight');
     }
     const root = resolve(import.meta.dirname, '..');
     checkBrowserCapacity(root, `${command} browser validation`, [...destinations[command], ...outputs[command]]);
