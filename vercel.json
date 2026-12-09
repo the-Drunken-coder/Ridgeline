@@ -2,7 +2,7 @@
   "buildCommand": "pnpm build:catalog",
   "outputDirectory": "catalog-dist",
   "rewrites": [
-    { "source": "/:id([a-z0-9-]+)", "destination": "/index.html" },
-    { "source": "/combinations/:id([a-z0-9-]+)", "destination": "/index.html" }
+    { "source": "/:id([^/.]+)", "destination": "/index.html" },
+    { "source": "/combinations/:id([^/.]+)", "destination": "/index.html" }
   ]
 }
