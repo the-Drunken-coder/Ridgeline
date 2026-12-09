@@ -15,7 +15,6 @@ function registerSurveyIcon(viewport: Viewport) {
   viewport.registerIcon('survey-aircraft', { image: pen.getImageData(0, 0, 64, 64), pixelRatio: 2 });
 }
 
-// The training flight circles the same fictional meadow on each pass.
 export function mountSurvey(viewport: Viewport, signal: AbortSignal) {
   registerSurveyIcon(viewport);
   const flight = viewport.addGroup('survey-flight', {

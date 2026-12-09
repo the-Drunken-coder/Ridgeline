@@ -33,7 +33,6 @@ export function showGuide(entry: Entry | undefined) {
   guide.replaceChildren();
   for (const section of entry?.sections ?? []) {
     const block = document.createElement('section');
-    // HTML compiled from the repository's Markdown during the Vite build.
     block.innerHTML = section.html;
     const heading = document.createElement('h2');
     heading.textContent = section.title;

@@ -18,15 +18,13 @@ function readmeList(entries) {
   return lines.slice(0, -1);
 }
 
-// Both inputs to this function are tokenized through the end of the file:
-// the whole README, or the final Related section of an entry.
-function replaceBlock(source, tokens, marker, content) {
+function replaceBlock(source, tokensToEndOfSource, marker, content) {
   const lines = source.split('\n');
   let line = lines.length - 1;
   const opening = `<!-- ${marker}:start -->`;
   const closing = `<!-- ${marker}:end -->`;
   const markers = [];
-  for (const token of tokens.toReversed()) {
+  for (const token of tokensToEndOfSource.toReversed()) {
     line -= token.raw.split('\n').length - 1;
     if (token.type === 'html' && [opening, closing].includes(token.raw.trim())) {
       markers.unshift(line);

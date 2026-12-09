@@ -21,7 +21,7 @@ test('every catalog demo mounts and releases the persistent map when leaving', a
   page.on('requestfinished', request => pending.delete(request));
   page.on('requestfailed', request => pending.delete(request));
 
-  // Returning to an empty entry gives late requests no incoming demo to hide behind.
+  const surveyPlaybackTickMs = 250;
   const empty = '/missing-catalog-entry';
   let inFlightAtExit: Request[] = [];
   page.on('framenavigated', frame => {
@@ -67,8 +67,7 @@ test('every catalog demo mounts and releases the persistent map when leaving', a
 
       await page.goBack();
       await expect(status).toHaveText('Entry not found');
-      // Span two ticks of the catalog's 250 ms playback timer. Keep completed requests in the evidence.
-      await delay(500);
+      await delay(2 * surveyPlaybackTickMs);
       expect(started.map(request => request.url()), 'Requests started after demo exit').toEqual([]);
       expect(inFlightAtExit.filter(request => !request.failure()?.errorText.includes('ABORTED')).map(request => request.url()),
         'Outgoing requests survived demo exit').toEqual([]);

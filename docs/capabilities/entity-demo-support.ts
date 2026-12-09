@@ -2,14 +2,13 @@ import type { Entity, MapFeature, Viewport } from 'ridgeline-map';
 import { attachEntities } from 'ridgeline-map/entities';
 import { restoreCameraOnExit } from './map-demo-view';
 
-// Entity rendering lives until viewport destruction. The catalog keeps its viewport across entries.
-const attached = new WeakSet<Viewport>();
+const viewportsWithEntityRendering = new WeakSet<Viewport>();
 const lakeCenter: [number, number] = [-122.335, 47.634];
 
 export function openEntityView(viewport: Viewport, signal: AbortSignal, zoom: number, center = lakeCenter) {
-  if (!attached.has(viewport)) {
+  if (!viewportsWithEntityRendering.has(viewport)) {
     attachEntities(viewport);
-    attached.add(viewport);
+    viewportsWithEntityRendering.add(viewport);
   }
   restoreCameraOnExit(viewport, signal);
   viewport.setCamera({ center, zoom, pitch: 50, bearing: -15 });

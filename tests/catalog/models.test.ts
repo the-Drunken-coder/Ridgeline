@@ -19,7 +19,6 @@ async function boatPixel(page: Page, timeout: number) {
     const reader = canvas.getContext('2d')!;
     reader.drawImage(image, 0, 0);
     const { data } = reader.getImageData(0, 0, canvas.width, canvas.height);
-    // Only the boat has a purple material. Require three adjacent interior pixels.
     const purple = (offset: number) => data[offset]! > data[offset + 1]! + 45
       && data[offset + 2]! > data[offset + 1]! + 45;
     for (let y = 1; y < image.height - 1; y++) {
@@ -40,8 +39,7 @@ async function holdNextBoat(page: Page) {
   return held;
 }
 
-// Deliver a response even when the browser transport loses the cancellation race.
-async function deliverLateBoat(page: Page, destination: string, response: Parameters<Route['fulfill']>[0]) {
+async function forceDeliverBoatAfterCancel(page: Page, destination: string, response: Parameters<Route['fulfill']>[0]) {
   await page.evaluate(() => {
     const fetch = window.fetch;
     window.fetch = (input, init) => {
@@ -90,15 +88,13 @@ test('a rendered boat can be inspected and selected, and leaving cancels a pendi
   }
   expect((await cancelled).failure()?.errorText).toContain('ABORTED');
 
-  // The balloon shares the harbor camera, so a late boat would still draw in frame.
-  await deliverLateBoat(page, 'Entities with altitude', { path: 'assets/entity-models/boat.glb' });
+  await forceDeliverBoatAfterCancel(page, 'Entities with altitude', { path: 'assets/entity-models/boat.glb' });
   const until = Date.now() + 1000;
   do {
     expect(await boatPixel(page, 30_000)).toBeNull();
   } while (Date.now() < until);
 
-  // Registering even an invisible model with these bytes emits a parser diagnostic.
-  await deliverLateBoat(page, 'Sensor cameras & terrain visibility', { body: 'invalid GLB' });
+  await forceDeliverBoatAfterCancel(page, 'Sensor cameras & terrain visibility', { body: 'invalid GLB' });
   const events = page.getByRole('tabpanel', { name: 'Events' });
   await expect(events).toContainText('diagnostic');
   const diagnostics = events.getByRole('listitem').filter({ hasText: /^diagnostic/ });

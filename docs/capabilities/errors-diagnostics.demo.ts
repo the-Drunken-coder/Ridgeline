@@ -2,8 +2,7 @@ import { DEFAULT_ELEVATION } from 'ridgeline-map';
 import type { CapabilityDemo, OptionValues } from '../../catalog/demo';
 import { showValley, station } from './valley-scene';
 
-// Malformed TileJSON exercises the renderer's elevation error path without an external outage.
-const unreadable = { url: 'data:application/json,%7B' };
+const malformedElevationTileJson = { url: 'data:application/json,%7B' };
 const post = station('elevation-post', 'Elevation station', [6.864, 45.921]);
 
 export default {
@@ -33,7 +32,7 @@ export default {
     function update(next: OptionValues) {
       unavailable = false;
       posts.refreshStyles();
-      viewport.configure({ hillshade: true, elevation: next.provider === 'unreadable' ? unreadable : DEFAULT_ELEVATION });
+      viewport.configure({ hillshade: true, elevation: next.provider === 'unreadable' ? malformedElevationTileJson : DEFAULT_ELEVATION });
     }
     update(values);
     onChange(update);
@@ -47,7 +46,7 @@ const unsubscribe = viewport.on('diagnostic', error => {
 
 viewport.configure({
   hillshade: true,
-  elevation: ${next.provider === 'unreadable' ? JSON.stringify(unreadable) : 'DEFAULT_ELEVATION'},
+  elevation: ${next.provider === 'unreadable' ? JSON.stringify(malformedElevationTileJson) : 'DEFAULT_ELEVATION'},
 });
 
 // On teardown:
