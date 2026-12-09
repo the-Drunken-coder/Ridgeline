@@ -131,6 +131,7 @@ export type MapConfiguration = {
   hillshadeOptions: HillshadeOptions;
   exaggeration: number;
   elevation: ElevationProvider;
+  /** Zoom on a feature double-click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   featureDoubleClickZoom: boolean;
   entityVisibility: EntityVisibility;
   entityModels: EntityModelSettings;
@@ -144,11 +145,17 @@ export type Interaction<P extends Properties> = {
 };
 export type ViewportEvents<P extends Properties> = {
   interactionchange: { owner: string | null };
+  /** Applied selection IDs. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   selectionchange: { ids: string[] };
+  /** Feature hits at a click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   click: Interaction<P>;
+  /** Feature hits at a double-click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   doubleclick: Interaction<P>;
+  /** Feature hits under the pointer. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   hover: Interaction<P>;
+  /** Feature hits and location of a context gesture. See [Context menus](../docs/capabilities/context-menus.md). */
   contextmenu: Interaction<P>;
+  /** Proposed selection and attachment hits. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
   datachange: { ids: string[]; removed: string[] };
   entitychange: { ids: string[] };
@@ -230,9 +237,13 @@ export interface Viewport<P extends Properties = Properties> {
   registerModel(id: string, definition: ModelDefinition): Promise<void>;
   unregisterModel(id: string): void;
   registerIcon(id: string, definition: IconDefinition): void;
+  /** Apply selected feature IDs. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   setSelection(ids: readonly string[]): void;
+  /** Read the applied selection. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   getSelection(): string[];
+  /** Preview a feature or clear the highlight. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   preview(id: string | null): void;
+  /** Propose a selection to the application. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   requestSelection(ids: string[], attachments?: Interaction<P>['attachments']): void;
   configure(configuration: Partial<MapConfiguration>): void;
   getConfiguration(): MapConfiguration;

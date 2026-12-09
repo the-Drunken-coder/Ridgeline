@@ -26,6 +26,14 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 
 - [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
 
+### Selection & interaction
+
+- [Selection & hover state](docs/capabilities/selection-hover-state.md) Apply selected feature IDs and preview one feature independently.
+- [Clicking & hovering features](docs/capabilities/clicking-hovering-features.md) Find the features under the pointer and control what a double-click does to the camera.
+- [Hover cards](docs/capabilities/hover-cards.md) Show a feature's name and icon or render live application content beside the pointer.
+- [Radial picker](docs/capabilities/radial-picker.md) Choose one of several features that share a pointer hit.
+- [Context menus](docs/capabilities/context-menus.md) Offer application actions at a screen point or pin a menu to a geographic location.
+
 <!-- capabilities:end -->
 
 ## Core design decisions
