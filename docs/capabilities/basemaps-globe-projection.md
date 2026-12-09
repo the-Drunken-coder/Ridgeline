@@ -32,7 +32,7 @@ const viewport = createViewport({
   container: document.querySelector<HTMLElement>('#map')!,
   basemap: DEFAULT_BASEMAP,
   projection: 'globe',
-  camera: { center: [7, 46], zoom: 0.5 },
+  camera: { center: [7, 46], zoom: 1.5 },
 });
 await viewport.ready;
 ```

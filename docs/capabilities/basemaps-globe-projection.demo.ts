@@ -22,14 +22,14 @@ export default {
     const { basemap, projection } = viewport.getConfiguration();
     signal.addEventListener('abort', () => viewport.configure({ basemap, projection }), { once: true });
     restoreCameraOnExit(viewport, signal);
-    viewport.setCamera({ center: [7, 46], zoom: 0.5, pitch: 0, bearing: 0 });
     const apply = (next: OptionValues) => viewport.configure(settings(next));
     apply(values);
+    viewport.setCamera({ center: [7, 46], zoom: 1.5, pitch: 0, bearing: 0 });
     onChange(apply);
-    return next => `viewport.setCamera({ center: [7, 46], zoom: 0.5, pitch: 0, bearing: 0 });
-viewport.configure({
+    return next => `viewport.configure({
   basemap: '${settings(next).basemap}',
   projection: '${settings(next).projection}',
-});`;
+});
+viewport.setCamera({ center: [7, 46], zoom: 1.5, pitch: 0, bearing: 0 });`;
   },
 } satisfies CapabilityDemo;
