@@ -33,7 +33,7 @@ try {
   await mkdir(resolve(consumer, 'public'), { recursive: true });
   await cp(resolve(artifacts, 'assets'), resolve(consumer, 'public/assets'), { recursive: true });
   // The focused probe deliberately re-registers original bytes without generator normalization.
-  await cp(resolve(root, 'playground/public/entity-models/drone.glb'), resolve(consumer, 'public/assets/drone.glb'));
+  await cp(resolve(root, 'assets/entity-models/drone.glb'), resolve(consumer, 'public/assets/drone.glb'));
   const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
   const archive = resolve(artifacts, `ridgeline-map-${pkg.version}.tgz`);
   const provenance = { date: new Date().toISOString(), revision: git('rev-parse', 'HEAD'), status: git('status', '--short'),

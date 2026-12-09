@@ -101,7 +101,7 @@ test('generated GLBs retain embedded images, independent samplers, material alph
 test('offline workflow writes four licensed vehicles and separate material cases with verifiable provenance', async () => {
   const output = await mkdtemp(resolve(tmpdir(), 'ridgeline-workloads-'));
   try {
-    const manifest = await writeModelWorkloads(resolve(import.meta.dirname, '../playground/public/entity-models'), output);
+    const manifest = await writeModelWorkloads(resolve(import.meta.dirname, '../assets/entity-models'), output);
     assert.deepEqual(JSON.parse(await readFile(resolve(output, 'manifest.json'), 'utf8')), manifest);
     assert.deepEqual(manifest.assets.map(asset => asset.id), ['drone', 'tank', 'plane', 'boat']);
     for (const [i, asset] of manifest.assets.entries()) {

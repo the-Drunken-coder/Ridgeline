@@ -169,7 +169,7 @@ async function compare(options) {
     }
     const fixtureRoot = join(options.out, 'fixtures');
     await mkdir(fixtureRoot);
-    for (const name of fixtureNames) await copyFile(join(harnessRoot, 'playground/public/entity-models', name), join(fixtureRoot, name));
+    for (const name of fixtureNames) await copyFile(join(harnessRoot, 'assets/entity-models', name), join(fixtureRoot, name));
     const inputs = await prepareInputs(fixtureRoot);
     context.fixtures = inputs.fixtures;
     context.featuresSha256 = inputs.featuresSha256;
