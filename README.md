@@ -26,6 +26,14 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 
 - [Map viewport](docs/capabilities/map-viewport.md) Mount an interactive map in your application and choose its starting view.
 
+### Drawing & measurement
+
+- [Drawing & editing](docs/capabilities/drawing-editing.md) Place shapes on the map and reshape existing features with draggable or keyboard-operated handles.
+- [Drawing toolbar & inspector](docs/capabilities/drawing-toolbar-inspector.md) Give map users a labeled tool rail, live measurements and editable shape fields.
+- [Headless drawing session](docs/capabilities/headless-drawing-session.md) Build, preview and submit an editable draft from geographic input without map gestures or controls.
+- [Shape geometry & measurement](docs/capabilities/shape-geometry-measurement.md) Convert drawing definitions to GeoJSON and measure horizontal lengths, areas and bearings.
+- [Coordinate helpers](docs/capabilities/coordinate-helpers.md) Parse and display longitude-first coordinates in decimal degrees, degrees and minutes, or degrees, minutes and seconds.
+
 <!-- capabilities:end -->
 
 ## Core design decisions

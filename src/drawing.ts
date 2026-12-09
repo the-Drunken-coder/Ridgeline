@@ -43,7 +43,7 @@ const attached = new WeakSet<object>();
 const [fillLayer, lineLayer, pointLayer, segmentLayer] = DRAFT_GEOMETRY_LAYERS;
 const layers = [fillLayer, lineLayer, pointLayer, DRAFT_LABEL_LAYER, segmentLayer];
 
-/** Map gestures and draft rendering. Controls are optional and attach separately. */
+/** Attach ground drawing gestures and draft rendering. See [Drawing & editing](../docs/capabilities/drawing-editing.md). */
 export function attachDrawing<P extends Properties>(
   viewport: Viewport<P>,
   options: DrawingOptions<P>,

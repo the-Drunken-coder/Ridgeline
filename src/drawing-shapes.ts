@@ -353,6 +353,7 @@ function renderPolygonRings(shape: Extract<DrawingShape, { kind: "polygon" }>): 
     return shifted(preferred);
   })];
 }
+/** Convert a drawing definition to GeoJSON. See [Shape geometry & measurement](../docs/capabilities/shape-geometry-measurement.md). */
 export function shapeGeometry(
   shape: DrawingShape,
   render = false,
@@ -385,6 +386,7 @@ function signedArea(points: readonly DrawingPosition[]) {
   }
   return (sum * R * R) / 2;
 }
+/** Measure horizontal length and area. See [Shape geometry & measurement](../docs/capabilities/shape-geometry-measurement.md). */
 export function measurements(shape: DrawingShape): { length: number; area?: number } {
   if (shape.kind === "polygon" && shape.holes?.length) {
     const rings = shapeRings(shape).map(vertices => measurements({ kind: "polygon", vertices }));
