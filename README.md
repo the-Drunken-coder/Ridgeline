@@ -33,6 +33,9 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Hover cards](docs/capabilities/hover-cards.md) Show a feature's name and icon or render live application content beside the pointer.
 - [Radial picker](docs/capabilities/radial-picker.md) Choose one of several features that share a pointer hit.
 - [Context menus](docs/capabilities/context-menus.md) Offer application actions at a screen point or pin a menu to a geographic location.
+- [Multi-selection](docs/capabilities/multi-selection.md) Toggle individual features with Shift-click or select a group with an Alt-drag rectangle.
+- [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
+- [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
 
 <!-- capabilities:end -->
 

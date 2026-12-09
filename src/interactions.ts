@@ -17,9 +17,9 @@ export type InteractionOptions<P extends Properties> = {
   hover?: boolean;
   /** Show navigation and feature cursors. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   visualFeedback?: boolean;
-  /** Shift-click toggles a candidate against the consumer's current selection. */
+  /** Enable Shift-click toggling. See [Multi-selection](../docs/capabilities/multi-selection.md). */
   additiveSelection?: boolean;
-  /** Alt-left drag replaces selection; Alt-Shift-left drag adds. Native Shift box zoom is retained. */
+  /** Enable rectangle selection gestures. See [Multi-selection](../docs/capabilities/multi-selection.md). */
   boxSelection?: boolean;
   /** Render custom hover and picker content. See [Hover cards](../docs/capabilities/hover-cards.md). */
   renderFeature?: FeatureContentRenderer<P>;
