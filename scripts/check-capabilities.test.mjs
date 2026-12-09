@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { checkCapabilities, parseCatalog, readCatalog } from './capability-catalog.mjs';
+import { checkCapabilities, readCatalog } from './capability-catalog.mjs';
 import { readPublicNames } from './capability-surface.mjs';
 
 const surface = fileURLToPath(new URL('./fixtures/capabilities/surface/', import.meta.url));
@@ -57,7 +57,7 @@ for (const [name, file, rule, detail] of [
 ]) {
   test(`reports ${name} with the entry file and rule`, async t => {
     const { root } = await fixture(t, name);
-    const errors = checkCapabilities(parseCatalog(await readCatalog(root)), names);
+    const errors = checkCapabilities(await readCatalog(root), names);
     assert.ok(errors.some(error => error.file === `docs/capabilities/${file}`
       && error.rule === rule && error.message.includes(detail)), JSON.stringify(errors));
   });
@@ -71,7 +71,7 @@ test('capability and combination filenames use lowercase kebab-case', async t =>
     const original = id.startsWith('combinations/') ? 'combinations/select' : 'map';
     await cp(join(base, original + '.md'), join(base, id + '.md'));
   }
-  const errors = checkCapabilities(parseCatalog(await readCatalog(root)), names);
+  const errors = checkCapabilities(await readCatalog(root), names);
   assert.deepEqual(errors.filter(error => error.rule === 'id').map(error => error.file).sort(),
     invalid.map(id => 'docs/capabilities/' + id + '.md').sort());
 });
@@ -81,7 +81,7 @@ test('a longer member path does not document the claimed public name', async t =
   const file = 'docs/capabilities/map.md';
   const source = (await files.read(file)).replace('`Viewport.destroy`', '`Viewport.destroy.extra`');
   await writeFile(join(files.root, file), source);
-  const errors = checkCapabilities(parseCatalog(await readCatalog(files.root)), names);
+  const errors = checkCapabilities(await readCatalog(files.root), names);
   assert.ok(errors.some(error => error.rule === 'contract' && error.message.includes('Viewport.destroy')));
 });
 
@@ -89,7 +89,7 @@ test('a combination cannot repeat an id even when it has two distinct uses', asy
   const files = await fixture(t);
   const file = 'docs/capabilities/combinations/select.md';
   await writeFile(join(files.root, file), (await files.read(file)).replace('[map, select]', '[map, select, map]'));
-  const errors = checkCapabilities(parseCatalog(await readCatalog(files.root)), names);
+  const errors = checkCapabilities(await readCatalog(files.root), names);
   assert.ok(errors.some(error => error.file === file && error.rule === 'uses'));
 });
 

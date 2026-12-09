@@ -1,7 +1,7 @@
-import { checkCapabilities, parseCatalog, readCatalog, reportErrors } from './capability-catalog.mjs';
+import { checkCapabilities, readCatalog, reportErrors } from './capability-catalog.mjs';
 import { readPublicNames } from './capability-surface.mjs';
 
-const catalog = parseCatalog(await readCatalog());
+const catalog = await readCatalog();
 const names = readPublicNames(process.cwd());
 const errors = checkCapabilities(catalog, names);
 reportErrors(errors);

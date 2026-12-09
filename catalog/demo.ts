@@ -1,13 +1,13 @@
 import type { Properties, Viewport, ViewportEvents } from 'ridgeline-map';
 
-type Option = { id: string; label: string } & (
+export type DemoOption = { id: string; label: string } & (
   | { kind: 'select'; initial: string; choices: readonly (readonly [value: string, label: string])[] }
   | { kind: 'toggle'; initial: boolean }
   | { kind: 'range'; initial: number; min: number; max: number; step: number }
 );
 export type OptionValues = Readonly<Record<string, string | number | boolean>>;
 export type CapabilityDemo = {
-  options: readonly Option[];
+  options: readonly DemoOption[];
   events: readonly (keyof ViewportEvents<Properties>)[];
   mount(viewport: Viewport, context: {
     values: OptionValues;

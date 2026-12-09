@@ -6,17 +6,24 @@ import { parseEntryDocument } from '../catalog/parse-entry.ts';
 
 export async function readCatalog(root = process.cwd()) {
   const base = 'docs/capabilities';
-  const documents = [];
-  for await (const file of glob([`${base}/*.md`, `${base}/combinations/*.md`], { cwd: root, exclude: ['**/README.md'] })) {
-    const id = file.slice(base.length + 1, -3).split(sep).join('/');
+  const entries = [];
+  const errors = [];
+  const paths = glob([`${base}/*.md`, `${base}/combinations/*.md`], { cwd: root, exclude: ['**/README.md'] });
+  const files = await Array.fromAsync(paths, path => path.split(sep).join('/'));
+  for (const file of files.sort((a, b) => a.localeCompare(b))) {
+    const id = file.slice(base.length + 1, -3);
     const demo = file.slice(0, -3) + '.demo.ts';
     const info = await stat(join(root, demo)).catch(error => {
       if (error.code !== 'ENOENT') throw error;
     });
-    documents.push({ id, file: posix.join(base, id + '.md'), source: await readFile(join(root, file), 'utf8'), hasDemo: !!info?.isFile() });
+    const source = await readFile(join(root, file), 'utf8');
+    try {
+      entries.push({ ...parseEntryDocument(id, source), file, source, hasDemo: !!info?.isFile() });
+    } catch (error) {
+      errors.push({ file, rule: error.rule ?? 'frontmatter', message: error.message });
+    }
   }
-  documents.sort((a, b) => a.file.localeCompare(b.file));
-  return { documents, readme: await readFile(join(root, 'README.md'), 'utf8') };
+  return { entries, errors, readme: await readFile(join(root, 'README.md'), 'utf8') };
 }
 
 function contractText(entry) {
@@ -26,19 +33,6 @@ function contractText(entry) {
     if (['text', 'codespan', 'code', 'escape'].includes(token.type) && !token.tokens?.length) words.push(token.text);
   });
   return words.join(' ');
-}
-
-export function parseCatalog({ documents, readme }) {
-  const entries = [];
-  const errors = [];
-  for (const document of documents) {
-    try {
-      entries.push({ ...document, ...parseEntryDocument(document.id, document.source) });
-    } catch (error) {
-      errors.push({ file: document.file, rule: error.rule ?? 'frontmatter', message: error.message });
-    }
-  }
-  return { entries, readme, errors };
 }
 
 export function checkCapabilities(catalog, publicNames) {

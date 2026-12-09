@@ -4,7 +4,7 @@ import { entryPath } from './entries';
 const guide = document.querySelector<HTMLElement>('#guide')!;
 const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
 
-export function selectTab(tab: HTMLButtonElement = tabs[0]!) {
+function selectTab(tab: HTMLButtonElement = tabs[0]!) {
   for (const button of tabs) {
     const selected = button === tab;
     button.setAttribute('aria-selected', String(selected));

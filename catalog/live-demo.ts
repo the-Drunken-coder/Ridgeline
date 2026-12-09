@@ -1,5 +1,5 @@
 import type { Viewport } from 'ridgeline-map';
-import type { CapabilityDemo, OptionValues } from './demo';
+import type { CapabilityDemo, DemoOption, OptionValues } from './demo';
 
 const options = document.querySelector<HTMLElement>('#options')!;
 const log = document.querySelector<HTMLOListElement>('#log')!;
@@ -47,6 +47,23 @@ function record(name: string, payload: unknown) {
   count.textContent = String(log.childElementCount);
 }
 
+function createControl(option: DemoOption) {
+  if (option.kind === 'select') {
+    const select = document.createElement('select');
+    for (const [value, text] of option.choices) select.add(new Option(text, value));
+    select.value = option.initial;
+    return select;
+  }
+  const input = document.createElement('input');
+  if (option.kind === 'range') {
+    Object.assign(input, { type: 'range', min: option.min, max: option.max, step: option.step, value: option.initial });
+  } else {
+    input.type = 'checkbox';
+    input.checked = option.initial;
+  }
+  return input;
+}
+
 export function mountDemo(viewport: Viewport, demo: CapabilityDemo, signal: AbortSignal) {
   const changes: ((values: OptionValues) => void)[] = [];
   const values: Record<string, string | number | boolean> = Object.fromEntries(demo.options.map(option => [option.id, option.initial]));
@@ -65,16 +82,7 @@ export function mountDemo(viewport: Viewport, demo: CapabilityDemo, signal: Abor
     const label = document.createElement('label');
     const caption = document.createElement('span');
     caption.textContent = option.label;
-    const control = option.kind === 'select' ? document.createElement('select') : document.createElement('input');
-    if (control instanceof HTMLSelectElement && option.kind === 'select') {
-      for (const [value, text] of option.choices) control.add(new Option(text, value));
-      control.value = option.initial;
-    } else if (control instanceof HTMLInputElement && option.kind === 'range') {
-      Object.assign(control, { type: 'range', min: option.min, max: option.max, step: option.step, value: option.initial });
-    } else if (control instanceof HTMLInputElement && option.kind === 'toggle') {
-      control.type = 'checkbox';
-      control.checked = option.initial;
-    }
+    const control = createControl(option);
     control.addEventListener('input', () => {
       values[option.id] = control instanceof HTMLSelectElement ? control.value :
         control.type === 'checkbox' ? control.checked : control.valueAsNumber;

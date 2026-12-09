@@ -1,4 +1,5 @@
 import type { MapFeature, Viewport } from 'ridgeline-map';
+import { captureCamera } from './map-demo-view';
 
 export const valleyCenter: [number, number] = [6.869, 45.924];
 const stations: MapFeature[] = [
@@ -8,8 +9,7 @@ const stations: MapFeature[] = [
 ];
 
 export function mountTrailStations(viewport: Viewport, signal: AbortSignal, zoom = 13) {
-  const { map } = viewport;
-  const previous = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+  const previous = captureCamera(viewport);
   const readout = document.createElement('div');
   readout.style.cssText = 'position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);padding:6px 10px;border-radius:4px;background:#fff;color:#183c32;font:500 14px system-ui;pointer-events:none';
   signal.addEventListener('abort', () => {

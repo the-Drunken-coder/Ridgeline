@@ -1,8 +1,7 @@
 import { restoreCameraOnExit } from './map-demo-view';
-import type { Viewport } from 'ridgeline-map';
 import type { CapabilityDemo, OptionValues } from '../../catalog/demo';
 
-function camera(values: OptionValues): Parameters<Viewport['setCamera']>[0] {
+function camera(values: OptionValues) {
   const center: [number, number] = values.location === 'geneva' ? [6.153, 46.207] : [6.869, 45.924];
   return { center, zoom: 14, pitch: 0, bearing: 0 };
 }

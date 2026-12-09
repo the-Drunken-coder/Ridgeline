@@ -1,4 +1,5 @@
 import type { FeatureStyle, MapFeature, Viewport } from 'ridgeline-map';
+import { captureCamera } from './map-demo-view';
 
 const center: [number, number] = [6.869, 45.924];
 
@@ -12,8 +13,7 @@ export const bridgeSensors = ['Water level', 'Water temperature', 'Rainfall'].ma
   station(`sensor-${index + 1}`, name, center[0]));
 
 export function mountStations(viewport: Viewport, signal: AbortSignal, stations: MapFeature[], style?: (feature: MapFeature) => FeatureStyle) {
-  const map = viewport.map;
-  const camera = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  const camera = captureCamera(viewport);
   const group = viewport.addGroup('stations', { style });
   signal.addEventListener('abort', () => {
     group.destroy();
@@ -24,7 +24,6 @@ export function mountStations(viewport: Viewport, signal: AbortSignal, stations:
   return group;
 }
 
-// The snippets run against the same mounted viewport and station data as the demo.
 export function stationCode(stations: MapFeature[], style?: string) {
   const features = stations.map(({ id, geometry, properties }) =>
     `  { type: 'Feature', id: ${JSON.stringify(id)}, geometry: ${JSON.stringify(geometry)}, properties: ${JSON.stringify(properties)} }`);
