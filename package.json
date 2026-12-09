@@ -31,6 +31,7 @@
     "test": "node --import tsx --test tests/*.test.ts scripts/*.test.mjs catalog/*.test.ts",
     "test:browser": "node scripts/test-browser.mjs",
     "test:support": "node scripts/test-browser.mjs --support",
+    "test:catalog:browser": "node scripts/test-browser-app.mjs catalog",
     "test:playground:browser": "node scripts/test-browser-app.mjs playground",
     "test:controls:browser": "node scripts/test-browser-app.mjs controls",
     "validate": "pnpm check && pnpm test && pnpm --dir control-lab typecheck && pnpm test:controls && pnpm test:browser && pnpm test:support && pnpm test:playground:browser && pnpm test:controls:browser && pnpm build:playground && pnpm build:controls && pnpm test:measurement",

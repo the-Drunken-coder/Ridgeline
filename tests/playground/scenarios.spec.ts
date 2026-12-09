@@ -1,4 +1,5 @@
 import { expect, test } from 'playwright/test';
+import { stubMapResources } from '../browser-map-stubs';
 
 for (const [scenario, count, terrain] of [
   ['moving', '1,002 features', 'delayed'],
@@ -14,18 +15,9 @@ for (const [scenario, count, terrain] of [
     page.on('pageerror', error => errors.push(error.message));
     const clockStart = Date.UTC(2026, 0, 1);
     await page.clock.install({ time: clockStart });
-    await page.route('https://tiles.openfreemap.org/styles/*', route => route.fulfill({
-      json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e9efea' } }] },
-    }));
-    await page.route('https://tiles.mapterhorn.com/tilejson.json', route => route.fulfill({
-      json: { tilejson: '3.0.0', tiles: ['https://tiles.mapterhorn.com/flat/{z}/{x}/{y}.png'], minzoom: 0, maxzoom: 12, encoding: 'terrarium' },
-    }));
     let releaseTerrain = () => {};
     const terrainReady = new Promise<void>(resolve => { releaseTerrain = resolve; });
-    await page.route('https://tiles.mapterhorn.com/flat/**', async route => {
-      await terrainReady;
-      await route.fulfill({ path: 'tests/fixtures/flat-terrain.png', contentType: 'image/png' });
-    });
+    await stubMapResources(page, { terrainReady, glyphs: false });
     try {
       await page.goto('/?scenario=moving');
       await expect(page.locator('#map-status')).toHaveText('Ready');

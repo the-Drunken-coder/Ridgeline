@@ -234,9 +234,42 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
 
+  catalog-browser:
+    runs-on: ubuntu-latest
+    # Reserve five minutes for setup and uploads beyond the runner's 30-minute limit.
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.0.9
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: node scripts/browser-resources.mjs catalog --preflight
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:catalog:browser --reporter=list,blob
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-catalog.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-catalog
+          path: blob-report/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('.artifacts/catalog-tests/**') != '' }}
+        with:
+          name: failures-catalog
+          path: .artifacts/catalog-tests/
+          include-hidden-files: true
+          if-no-files-found: warn
+
   browser-reports:
     if: ${{ !cancelled() }}
-    needs: [packaged-browser, control-browser, playground-browser]
+    needs: [packaged-browser, control-browser, playground-browser, catalog-browser]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -279,7 +312,7 @@ jobs:
     # A skipped required job permits merging. Always evaluate the short gate,
     # including cancelled prerequisites, instead of skipping it on cancellation.
     if: always()
-    needs: [typecheck, module-tests, packaged-browser, browser-support, control-browser, playground-browser, consumer-builds, browser-reports, model-measurement]
+    needs: [typecheck, module-tests, packaged-browser, browser-support, control-browser, playground-browser, catalog-browser, consumer-builds, browser-reports, model-measurement]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
