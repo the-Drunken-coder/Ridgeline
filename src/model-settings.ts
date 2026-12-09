@@ -1,6 +1,7 @@
 import { Color } from '@maplibre/maplibre-gl-style-spec';
 import type { EntityModel, EntityModelSettings, ModelAppearance, ModelDefinition } from './types';
 
+/** See [3D models](../docs/capabilities/3d-models.md). */
 export const DEFAULT_ENTITY_MODELS: Readonly<EntityModelSettings> = Object.freeze({ switchDistanceMeters: 2000, deadZoneMeters: 200, minimumSizePixels: 40 });
 export function modelSettings(defaults: EntityModelSettings, overrides?: Partial<EntityModelSettings>): EntityModelSettings {
   const next = { ...defaults };

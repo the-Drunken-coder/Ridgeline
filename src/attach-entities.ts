@@ -95,7 +95,7 @@ function createAttachedRuntime<P extends Properties>(hooks: EntityInstallHooks<P
   };
 }
 
-/** Opt-in models and GPU camera coverage for a viewport created by createViewport. */
+/** Install entity rendering. See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
 export function attachEntities<P extends Properties>(viewport: Viewport<P>) {
   if (attached.has(viewport.map))
     throw new Error('Entities are already attached to this viewport.');

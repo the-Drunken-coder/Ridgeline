@@ -132,7 +132,9 @@ export type MapConfiguration = {
   exaggeration: number;
   elevation: ElevationProvider;
   featureDoubleClickZoom: boolean;
+  /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   entityVisibility: EntityVisibility;
+  /** See [3D models](../docs/capabilities/3d-models.md). */
   entityModels: EntityModelSettings;
 };
 export type Interaction<P extends Properties> = {
@@ -151,6 +153,7 @@ export type ViewportEvents<P extends Properties> = {
   contextmenu: Interaction<P>;
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
   datachange: { ids: string[]; removed: string[] };
+  /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   entitychange: { ids: string[] };
   camerachange: CameraOptions;
   /** Sorted feature IDs and membership changes since the previous report. */
@@ -221,13 +224,16 @@ export interface Viewport<P extends Properties = Properties> {
   queryFeatures(bounds: ScreenBounds): FeatureQuery<P>;
   /** Return sorted IDs of features visible in the viewport. */
   getVisibleFeatures(): string[];
+  /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   getEntityState(id: string): EntityState | undefined;
   getName(feature: MapFeature<P>): string;
   getStyle(feature: MapFeature<P>): FeatureStyle;
   /** Report a failure in a consumer callback used by an attached UI. */
   reportCallbackError(cause: unknown, operation: string, featureId?: string): void;
   getIcon(id: string): IconDefinition | undefined;
+  /** See [3D models](../docs/capabilities/3d-models.md). */
   registerModel(id: string, definition: ModelDefinition): Promise<void>;
+  /** See [3D models](../docs/capabilities/3d-models.md). */
   unregisterModel(id: string): void;
   registerIcon(id: string, definition: IconDefinition): void;
   setSelection(ids: readonly string[]): void;
