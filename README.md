@@ -37,6 +37,12 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
 - [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
 
+### Entities & sensors
+
+- [Entities with altitude](docs/capabilities/entities-with-altitude.md) Place a point above local ground or at a sea-level altitude and inspect its resolved height.
+- [3D models](docs/capabilities/3d-models.md) Register a GLB once and display it on point entities with independent pose and appearance.
+- [Ground areas & airborne volumes](docs/capabilities/ground-areas-airborne-volumes.md) Attach a ground circle or polygon, sphere or cylinder to a moving point.
+
 <!-- capabilities:end -->
 
 ## Core design decisions
