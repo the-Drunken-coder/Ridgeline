@@ -1,18 +1,10 @@
 import { expect, test } from 'playwright/test';
+import { stubMapResources } from '../browser-map-stubs';
 
 test('applied drawing selection updates the production sidebar and actions', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  // Replace network map resources, keeping the production application and viewport intact.
-  await page.route('https://tiles.openfreemap.org/styles/*', route => route.fulfill({
-    json: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e9efea' } }] },
-  }));
-  await page.route('https://tiles.mapterhorn.com/tilejson.json', route => route.fulfill({
-    json: { tilejson: '3.0.0', tiles: ['https://tiles.mapterhorn.com/flat/{z}/{x}/{y}.png'], minzoom: 0, maxzoom: 12, encoding: 'terrarium' },
-  }));
-  await page.route('https://tiles.mapterhorn.com/flat/**', route => route.fulfill({
-    path: 'tests/fixtures/flat-terrain.png', contentType: 'image/png',
-  }));
+  await stubMapResources(page, { glyphs: false });
   await page.goto('/?scenario=drawing');
   await expect(page.locator('#map-status')).toHaveText('Ready');
   const selected = page.locator('#selected-name');

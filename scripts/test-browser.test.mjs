@@ -158,7 +158,7 @@ test('every browser entrypoint refuses unreadable or insufficient capacity befor
   }
   const entrypoints = [
     ['test-browser.mjs'], ['test-browser-app.mjs', 'playground'],
-    ['measure-models.mjs', '--verify'],
+    ['test-browser-app.mjs', 'catalog'], ['measure-models.mjs', '--verify'],
   ];
   for (const entrypoint of entrypoints) {
     for (const capacity of ['47', 'unreadable']) {
@@ -196,7 +196,7 @@ test('repeated runs retain three disposable records and keep pinned browser fail
 
 test('hosted setup can run the same read-only preflight before dependency installation', async t => {
   const f = await fixture(t);
-  for (const suite of ['packaged', 'playground', 'measurement']) {
+  for (const suite of ['packaged', 'playground', 'catalog', 'measurement']) {
     const result = spawnSync(process.execPath, [join(f.root, 'scripts/browser-resources.mjs'), suite, '--preflight'], {
       cwd: f.root, encoding: 'utf8', env: { ...f.env, FIXTURE_CAPACITY: '47', NODE_OPTIONS: `--import=${join(f.root, 'capacity.mjs')}` },
     });
@@ -431,10 +431,12 @@ test('a protected failed producer retains its lock until evidence is preserved a
 test('explicit per-run capacity overrides and app arguments reach the normal command', async t => {
   const f = await fixture(t);
   await copyFile(new URL('./test-browser-app.mjs', import.meta.url), join(f.root, 'scripts/test-browser-app.mjs'));
-  const result = spawnSync(process.execPath, [join(f.root, 'scripts/test-browser-app.mjs'), 'playground', '--', '--grep=focused case'], {
-    cwd: f.root, encoding: 'utf8', env: { ...f.env, FIXTURE_CAPACITY: '0', NODE_OPTIONS: `--import=${join(f.root, 'capacity.mjs')}`, RIDGELINE_BROWSER_MIN_FREE_BYTES: '0' },
-  });
-  assert.equal(result.status, 0, result.stderr);
+  for (const app of ['playground', 'catalog']) {
+    const result = spawnSync(process.execPath, [join(f.root, 'scripts/test-browser-app.mjs'), app, '--', '--grep=focused case'], {
+      cwd: f.root, encoding: 'utf8', env: { ...f.env, FIXTURE_CAPACITY: '0', NODE_OPTIONS: `--import=${join(f.root, 'capacity.mjs')}`, RIDGELINE_BROWSER_MIN_FREE_BYTES: '0' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+  }
   assert.match(await readFile(join(f.root, 'commands'), 'utf8'), /"--grep=focused case"/);
   const invalid = f.run({ RIDGELINE_BROWSER_MIN_FREE_BYTES: '-1' });
   assert.equal(invalid.status, 1);

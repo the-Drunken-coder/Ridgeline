@@ -30,6 +30,7 @@
     "test": "node --import tsx --test tests/*.test.ts scripts/*.test.mjs catalog/*.test.ts",
     "test:browser": "node scripts/test-browser.mjs",
     "test:support": "node scripts/test-browser.mjs --support",
+    "test:catalog:browser": "node scripts/test-browser-app.mjs catalog",
     "test:playground:browser": "node scripts/test-browser-app.mjs playground",
     "validate": "pnpm check && pnpm test && pnpm test:browser && pnpm test:support && pnpm test:playground:browser && pnpm build:playground && pnpm test:measurement",
     "measure": "node scripts/bundle-size.mjs",

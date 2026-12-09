@@ -11,20 +11,23 @@ import type { Interaction, MapFeature, Properties, Viewport } from './types';
 export type { OverlayContent } from './feature-content';
 type ContextMenuContent = (OverlayContent | { items: ContextMenuEntry[] }) & { anchor?: 'geographic' };
 export type InteractionOptions<P extends Properties> = {
+  /** Offer choices for overlapping features. See [Radial picker](../docs/capabilities/radial-picker.md). */
   picker?: boolean;
+  /** Show hover UI for the top feature. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   hover?: boolean;
-  /** Show navigation and selectable-feature cursor feedback. */
+  /** Show navigation and feature cursors. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   visualFeedback?: boolean;
-  /** Shift-click toggles a candidate against the consumer's current selection. */
+  /** Enable Shift-click toggling. See [Multi-selection](../docs/capabilities/multi-selection.md). */
   additiveSelection?: boolean;
-  /** Alt-left drag replaces selection; Alt-Shift-left drag adds. Native Shift box zoom is retained. */
+  /** Enable rectangle selection gestures. See [Multi-selection](../docs/capabilities/multi-selection.md). */
   boxSelection?: boolean;
-  /** Own the markup while Ridgeline owns placement and lifetime. */
+  /** Render custom hover and picker content. See [Hover cards](../docs/capabilities/hover-cards.md). */
   renderFeature?: FeatureContentRenderer<P>;
+  /** Supply actions or markup for a map context menu. See [Context menus](../docs/capabilities/context-menus.md). */
   contextMenu?: (interaction: Interaction<P>, close: () => void) => HTMLElement | ContextMenuContent | null;
 };
 
-/** Optional DOM UI. Attaching it does not take ownership of application selection. */
+/** Attach pointer interaction UI. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
 export function attachInteractions<P extends Properties>(viewport: Viewport<P>, options: InteractionOptions<P> = {}) {
   const root = document.createElement('div');
   root.className = 'rl-ui';

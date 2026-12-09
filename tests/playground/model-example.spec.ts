@@ -1,4 +1,5 @@
 import { errors, expect, test } from 'playwright/test';
+import { stubMapResources } from '../browser-map-stubs';
 import type { Locator, Page } from 'playwright/test';
 import { pixelToCss, waitForVisible } from '../browser/browser-observation';
 
@@ -10,15 +11,7 @@ const renderTimeout = 120_000;
 test.describe.configure({ timeout: 240_000 });
 
 test.beforeEach(async ({ page }) => {
-  await page.route('https://tiles.openfreemap.org/styles/*', route => route.fulfill({ json: {
-    version: 8, glyphs: 'https://example.test/fonts/{fontstack}/{range}.pbf', sources: {},
-    layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e9efea' } }],
-  } }));
-  await page.route('https://example.test/fonts/**', route => route.fulfill({ path: 'tests/fixtures/noto-sans/0-255.pbf' }));
-  await page.route('https://tiles.mapterhorn.com/tilejson.json', route => route.fulfill({ json: {
-    tilejson: '3.0.0', tiles: ['https://tiles.mapterhorn.com/flat/{z}/{x}/{y}.png'], minzoom: 0, maxzoom: 12, encoding: 'terrarium',
-  } }));
-  await page.route('https://tiles.mapterhorn.com/flat/**', route => route.fulfill({ path: 'tests/fixtures/flat-terrain.png', contentType: 'image/png' }));
+  await stubMapResources(page);
 });
 
 async function observeBody(page: Page, canvas: Locator, timeout: number) {
