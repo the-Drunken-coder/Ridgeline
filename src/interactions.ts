@@ -15,9 +15,9 @@ export type InteractionOptions<P extends Properties> = {
   hover?: boolean;
   /** Show navigation and selectable-feature cursor feedback. */
   visualFeedback?: boolean;
-  /** Shift-click toggles a candidate against the consumer's current selection. */
+  /** Enable Shift-click toggling. See [Multi-selection](../docs/capabilities/multi-selection.md). */
   additiveSelection?: boolean;
-  /** Alt-left drag replaces selection; Alt-Shift-left drag adds. Native Shift box zoom is retained. */
+  /** Enable rectangle selection gestures. See [Multi-selection](../docs/capabilities/multi-selection.md). */
   boxSelection?: boolean;
   /** Own the markup while Ridgeline owns placement and lifetime. */
   renderFeature?: FeatureContentRenderer<P>;

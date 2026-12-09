@@ -31,6 +31,12 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Camera control](docs/capabilities/camera-control.md) Move to a named view or frame a geographic extent with padding.
 - [Map controls](docs/capabilities/map-controls.md) Add navigation, scale, fullscreen, geolocation, center coordinates and a basemap selector.
 
+### Selection & interaction
+
+- [Multi-selection](docs/capabilities/multi-selection.md) Toggle individual features with Shift-click or select a group with an Alt-drag rectangle.
+- [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
+- [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
+
 <!-- capabilities:end -->
 
 ## Core design decisions

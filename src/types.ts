@@ -161,7 +161,7 @@ export type ViewportEvents<P extends Properties> = {
   entitychange: { ids: string[] };
   /** Completed camera move. See [Camera control](../docs/capabilities/camera-control.md). */
   camerachange: CameraOptions;
-  /** Sorted feature IDs and membership changes since the previous report. */
+  /** Reports changes in on-screen membership. See [Visible features](../docs/capabilities/visible-features.md). */
   visiblechange: { ids: string[]; entered: string[]; left: string[] };
   /** Accepted map configuration. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configurationchange: MapConfiguration;
@@ -225,9 +225,9 @@ export interface Viewport<P extends Properties = Properties> {
   refreshStyles(ids?: readonly string[]): void;
   getFeature(id: string): MapFeature<P> | undefined;
   getFeatures(): MapFeature<P>[];
-  /** Intersect displayed representations with a screen rectangle. Models use clipped projected boxes. */
+  /** Find interactive features in a screen rectangle. See [Rectangle query](../docs/capabilities/rectangle-query.md). */
   queryFeatures(bounds: ScreenBounds): FeatureQuery<P>;
-  /** Return sorted IDs of features visible in the viewport. */
+  /** Read on-screen feature IDs. See [Visible features](../docs/capabilities/visible-features.md). */
   getVisibleFeatures(): string[];
   getEntityState(id: string): EntityState | undefined;
   getName(feature: MapFeature<P>): string;
