@@ -131,8 +131,11 @@ export type MapConfiguration = {
   hillshadeOptions: HillshadeOptions;
   exaggeration: number;
   elevation: ElevationProvider;
+  /** Zoom on a feature double-click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   featureDoubleClickZoom: boolean;
+  /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   entityVisibility: EntityVisibility;
+  /** See [3D models](../docs/capabilities/3d-models.md). */
   entityModels: EntityModelSettings;
 };
 export type Interaction<P extends Properties> = {
@@ -144,13 +147,20 @@ export type Interaction<P extends Properties> = {
 };
 export type ViewportEvents<P extends Properties> = {
   interactionchange: { owner: string | null };
+  /** Applied selection IDs. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   selectionchange: { ids: string[] };
+  /** Feature hits at a click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   click: Interaction<P>;
+  /** Feature hits at a double-click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   doubleclick: Interaction<P>;
+  /** Feature hits under the pointer. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   hover: Interaction<P>;
+  /** Feature hits and location of a context gesture. See [Context menus](../docs/capabilities/context-menus.md). */
   contextmenu: Interaction<P>;
+  /** Proposed selection and attachment hits. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
   datachange: { ids: string[]; removed: string[] };
+  /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   entitychange: { ids: string[] };
   camerachange: CameraOptions;
   /** Reports changes in on-screen membership. See [Visible features](../docs/capabilities/visible-features.md). */
@@ -221,18 +231,25 @@ export interface Viewport<P extends Properties = Properties> {
   queryFeatures(bounds: ScreenBounds): FeatureQuery<P>;
   /** Read on-screen feature IDs. See [Visible features](../docs/capabilities/visible-features.md). */
   getVisibleFeatures(): string[];
+  /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   getEntityState(id: string): EntityState | undefined;
   getName(feature: MapFeature<P>): string;
   getStyle(feature: MapFeature<P>): FeatureStyle;
   /** Report a failure in a consumer callback used by an attached UI. */
   reportCallbackError(cause: unknown, operation: string, featureId?: string): void;
   getIcon(id: string): IconDefinition | undefined;
+  /** See [3D models](../docs/capabilities/3d-models.md). */
   registerModel(id: string, definition: ModelDefinition): Promise<void>;
+  /** See [3D models](../docs/capabilities/3d-models.md). */
   unregisterModel(id: string): void;
   registerIcon(id: string, definition: IconDefinition): void;
+  /** Apply selected feature IDs. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   setSelection(ids: readonly string[]): void;
+  /** Read the applied selection. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   getSelection(): string[];
+  /** Preview a feature or clear the highlight. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   preview(id: string | null): void;
+  /** Propose a selection to the application. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   requestSelection(ids: string[], attachments?: Interaction<P>['attachments']): void;
   configure(configuration: Partial<MapConfiguration>): void;
   getConfiguration(): MapConfiguration;
