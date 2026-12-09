@@ -19,7 +19,7 @@ export type MapControlsOptions = {
   positions?: Partial<Record<ControlName, ControlPosition>>;
 };
 
-/** Install standard MapLibre controls and optional coordinate/basemap controls with one lifetime. */
+/** Attach viewport controls. See [Map controls](../docs/capabilities/map-controls.md). */
 export function attachMapControls<P extends Properties>(viewport: Viewport<P>, options: MapControlsOptions = {}) {
   const map = viewport.map;
   const controls: IControl[] = [];

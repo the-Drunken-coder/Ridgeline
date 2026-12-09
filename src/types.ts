@@ -124,12 +124,19 @@ export type HillshadeOptions = {
   accentColor?: string;
 };
 export type MapConfiguration = {
+  /** Basemap style. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   basemap: string | StyleSpecification;
+  /** Map projection. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   projection: 'flat' | 'globe';
+  /** Ground relief. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   terrain: boolean;
+  /** Shaded relief. See [Hillshade](../docs/capabilities/hillshade.md). */
   hillshade: boolean;
+  /** Hillshade lighting. See [Hillshade](../docs/capabilities/hillshade.md). */
   hillshadeOptions: HillshadeOptions;
+  /** Vertical terrain scale. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   exaggeration: number;
+  /** Raster elevation source. See [3D terrain](../docs/capabilities/3d-terrain.md). */
   elevation: ElevationProvider;
   /** Zoom on a feature double-click. See [Clicking & hovering features](../docs/capabilities/clicking-hovering-features.md). */
   featureDoubleClickZoom: boolean;
@@ -146,6 +153,7 @@ export type Interaction<P extends Properties> = {
   attachments: { entityId: string; attachmentId: string }[];
 };
 export type ViewportEvents<P extends Properties> = {
+  /** A tool acquired or released feature interactions. See [Interaction ownership](../docs/capabilities/interaction-ownership.md). */
   interactionchange: { owner: string | null };
   /** Applied selection IDs. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   selectionchange: { ids: string[] };
@@ -159,14 +167,17 @@ export type ViewportEvents<P extends Properties> = {
   contextmenu: Interaction<P>;
   /** Proposed selection and attachment hits. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   selectionrequest: { ids: string[]; attachments: Interaction<P>['attachments'] };
+  /** Accepted and removed feature IDs. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   datachange: { ids: string[]; removed: string[] };
   /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   entitychange: { ids: string[] };
+  /** Completed camera move. See [Camera control](../docs/capabilities/camera-control.md). */
   camerachange: CameraOptions;
   /** Reports changes in on-screen membership. See [Visible features](../docs/capabilities/visible-features.md). */
   visiblechange: { ids: string[]; entered: string[]; left: string[] };
-  /** Accepted configuration, independent of asynchronous basemap loading. */
+  /** Accepted map configuration. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configurationchange: MapConfiguration;
+  /** A structured viewport error. See [Errors & diagnostics](../docs/capabilities/errors-diagnostics.md). */
   diagnostic: RidgelineError;
   /** Final viewport notification. See [Map viewport](../docs/capabilities/map-viewport.md). */
   destroy: undefined;
@@ -210,22 +221,29 @@ export type IconDefinition = {
 export interface Viewport<P extends Properties = Properties> {
   readonly ready: Promise<void>;
   readonly container: HTMLElement;
-  /** Direct renderer access. The rl: prefix is reserved for Ridgeline resources. */
+  /** Access the underlying MapLibre map. See [Direct MapLibre access](../docs/capabilities/direct-maplibre-access.md). */
   readonly map: MapLibreMap;
-  /** Exclusively own feature interactions while leaving camera navigation available. */
+  /** Reserve feature interactions for a tool. See [Interaction ownership](../docs/capabilities/interaction-ownership.md). */
   acquireInteraction(owner: string): () => void;
+  /** Read the current tool owner. See [Interaction ownership](../docs/capabilities/interaction-ownership.md). */
   getInteractionOwner(): string | null;
+  /** Create a named feature group. See [Feature groups](../docs/capabilities/feature-groups.md). */
   addGroup<Q extends P = P>(name: string, options?: FeatureGroupOptions<Q>): FeatureGroup<Q>;
-  /** Return null for the default group and undefined for an unknown feature. */
+  /** Look up a feature’s group. See [Feature groups](../docs/capabilities/feature-groups.md). */
   getGroupName(featureId: string): string | null | undefined;
+  /** Add or replace default-group features. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   upsert(features: readonly MapFeature<P>[]): void;
+  /** Remove default-group features by ID. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   remove(ids: readonly string[]): void;
+  /** Empty the default group. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   clear(): void;
-  /** Retry failed feature updates once, using the latest stored data. */
+  /** Retry pending failed updates. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   retryUpdates(): void;
-  /** Re-evaluate appearance using current stored features, without replacing feature data. */
+  /** Apply current style rules. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   refreshStyles(ids?: readonly string[]): void;
+  /** Read a feature snapshot. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   getFeature(id: string): MapFeature<P> | undefined;
+  /** Read feature snapshots across groups. See [Features & live updates](../docs/capabilities/features-live-updates.md). */
   getFeatures(): MapFeature<P>[];
   /** Find interactive features in a screen rectangle. See [Rectangle query](../docs/capabilities/rectangle-query.md). */
   queryFeatures(bounds: ScreenBounds): FeatureQuery<P>;
@@ -233,15 +251,19 @@ export interface Viewport<P extends Properties = Properties> {
   getVisibleFeatures(): string[];
   /** See [Entities with altitude](../docs/capabilities/entities-with-altitude.md). */
   getEntityState(id: string): EntityState | undefined;
+  /** Resolve a feature’s display name. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   getName(feature: MapFeature<P>): string;
+  /** Resolve a feature’s appearance. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   getStyle(feature: MapFeature<P>): FeatureStyle;
-  /** Report a failure in a consumer callback used by an attached UI. */
+  /** Report an attached UI callback failure. See [Errors & diagnostics](../docs/capabilities/errors-diagnostics.md). */
   reportCallbackError(cause: unknown, operation: string, featureId?: string): void;
+  /** Read a registered icon. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   getIcon(id: string): IconDefinition | undefined;
   /** See [3D models](../docs/capabilities/3d-models.md). */
   registerModel(id: string, definition: ModelDefinition): Promise<void>;
   /** See [3D models](../docs/capabilities/3d-models.md). */
   unregisterModel(id: string): void;
+  /** Register decoded icon artwork. See [Feature styling & icons](../docs/capabilities/feature-styling-icons.md). */
   registerIcon(id: string, definition: IconDefinition): void;
   /** Apply selected feature IDs. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   setSelection(ids: readonly string[]): void;
@@ -251,9 +273,13 @@ export interface Viewport<P extends Properties = Properties> {
   preview(id: string | null): void;
   /** Propose a selection to the application. See [Selection & hover state](../docs/capabilities/selection-hover-state.md). */
   requestSelection(ids: string[], attachments?: Interaction<P>['attachments']): void;
+  /** Update map settings. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   configure(configuration: Partial<MapConfiguration>): void;
+  /** Read accepted map settings. See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
   getConfiguration(): MapConfiguration;
+  /** Move the map camera. See [Camera control](../docs/capabilities/camera-control.md). */
   setCamera(camera: CameraOptions, options?: { duration?: number }): void;
+  /** Frame a geographic extent. See [Camera control](../docs/capabilities/camera-control.md). */
   fitBounds(bounds: LngLatBoundsLike, options?: { duration?: number; padding?: number }): void;
   /** Subscribe to a viewport event. See [Map viewport](../docs/capabilities/map-viewport.md). */
   on<K extends keyof ViewportEvents<P>>(event: K, listener: (value: ViewportEvents<P>[K]) => void): () => void;

@@ -28,7 +28,7 @@ test('every catalog demo mounts and releases the persistent map when leaving', a
   const links = page.getByRole('navigation', { name: 'Catalog entries' });
   const indexedPaths = await links.getByRole('link').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')).sort());
   expect(indexedPaths).toEqual(paths);
-  const status = page.getByRole('region', { name: 'Live demonstration' }).getByRole('status');
+  const status = page.getByRole('region', { name: 'Live demonstration' }).getByRole('status', { name: 'Demo status' });
 
   async function expectCleanSwitch() {
     expect(await map.evaluate((canvas, original) => canvas === original, originalMap), 'Map was replaced').toBe(true);
