@@ -90,6 +90,10 @@ _Avoid_: Demo page, showcase
 The single written home for one **Capability**: what it does, its uses, how to adopt it, its full contract, its limits and its related capabilities. The **Capability catalog** shows it beside the live demonstration, and other documentation links to it instead of repeating it.
 _Avoid_: Capability doc, feature page
 
+**Combination**:
+A **Capability catalog** entry showing two or more **Capabilities** working together. It names the capabilities it uses, and their entries list it.
+_Avoid_: Recipe, Example, Scenario
+
 ## Entities and attached geometry
 
 **Entity**:
