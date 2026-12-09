@@ -33,9 +33,20 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 
 ### Selection & interaction
 
+- [Selection & hover state](docs/capabilities/selection-hover-state.md) Apply selected feature IDs and preview one feature independently.
+- [Clicking & hovering features](docs/capabilities/clicking-hovering-features.md) Find the features under the pointer and control what a double-click does to the camera.
+- [Hover cards](docs/capabilities/hover-cards.md) Show a feature's name and icon or render live application content beside the pointer.
+- [Radial picker](docs/capabilities/radial-picker.md) Choose one of several features that share a pointer hit.
+- [Context menus](docs/capabilities/context-menus.md) Offer application actions at a screen point or pin a menu to a geographic location.
 - [Multi-selection](docs/capabilities/multi-selection.md) Toggle individual features with Shift-click or select a group with an Alt-drag rectangle.
 - [Rectangle query](docs/capabilities/rectangle-query.md) Read the interactive features and attachments that intersect a screen rectangle.
 - [Visible features](docs/capabilities/visible-features.md) Read which feature IDs are on screen and track which ones enter or leave the view.
+
+### Entities & sensors
+
+- [Entities with altitude](docs/capabilities/entities-with-altitude.md) Place a point above local ground or at a sea-level altitude and inspect its resolved height.
+- [3D models](docs/capabilities/3d-models.md) Register a GLB once and display it on point entities with independent pose and appearance.
+- [Ground areas & airborne volumes](docs/capabilities/ground-areas-airborne-volumes.md) Attach a ground circle or polygon, sphere or cylinder to a moving point.
 
 <!-- capabilities:end -->
 
