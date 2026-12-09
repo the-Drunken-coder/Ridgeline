@@ -56,6 +56,11 @@ The viewport’s `entityVisibility.footprints` switch hides both the footprint a
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Follow an aircraft's sensor footprint over terrain](combinations/follow-sensor-footprint.md)
+
 <!-- used-in:end -->
 
 [Entities with altitude](entities-with-altitude.md) · [Ground areas & airborne volumes](ground-areas-airborne-volumes.md)

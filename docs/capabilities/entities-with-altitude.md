@@ -59,6 +59,11 @@ A custom `elevationSampler` supplies raw unexaggerated meters or `null` for unkn
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Follow an aircraft's sensor footprint over terrain](combinations/follow-sensor-footprint.md)
+
 <!-- used-in:end -->
 
 [3D models](3d-models.md) · [Ground areas & airborne volumes](ground-areas-airborne-volumes.md)

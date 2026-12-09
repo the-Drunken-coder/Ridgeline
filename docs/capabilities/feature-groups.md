@@ -59,6 +59,11 @@ Groups accept entities and saved drawings. A saved drawing's style takes precede
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Keep an in-view asset list in step with the map](combinations/in-view-asset-list.md)
+
 <!-- used-in:end -->
 
 [Features & live updates](features-live-updates.md) describes feature snapshots and atomic batches. [Feature styling & icons](feature-styling-icons.md) lists styling options.

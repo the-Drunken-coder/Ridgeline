@@ -1,0 +1,18 @@
+.field-team-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 10px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: .9rem/1.4 system-ui, sans-serif;
+}
+.field-team-panel strong { margin-bottom: 2px; }
+.field-team-panel button { text-align: left; }
+.field-team-panel button[data-hovered="true"], .field-team-panel button:hover { background: #fae7cc; }
+.field-team-panel button[aria-pressed="true"] { color: white; background: var(--green); font-weight: 650; }

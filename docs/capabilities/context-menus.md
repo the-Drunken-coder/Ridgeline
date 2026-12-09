@@ -51,6 +51,11 @@ Calling `close` synchronously inside the callback keeps that operation closed. I
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Act on a unit from the map](combinations/act-on-a-unit.md)
+
 <!-- used-in:end -->
 
 - [Clicking & hovering features](clicking-hovering-features.md)

@@ -61,6 +61,11 @@ Non-interactive groups, the feature under edit and withheld representations are 
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Act on a unit from the map](combinations/act-on-a-unit.md)
+
 <!-- used-in:end -->
 
 - [Selection & hover state](selection-hover-state.md)

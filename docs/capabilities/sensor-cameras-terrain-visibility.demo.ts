@@ -1,19 +1,9 @@
-import type { MapConfiguration } from 'ridgeline-map';
+import { trainingValley } from './support/training-valley';
 import type { CapabilityDemo, OptionValues } from '../../catalog/demo';
 import { entityFeature, featureSnippet, installSnippet, openEntityView } from './entity-demo-support';
 
 const valleyCenter: [number, number] = [0.011, 0.011];
 const dronePosition: [number, number] = [0.011, 0.0086];
-const trainingValley = {
-  basemap: { version: 8, sources: {}, layers: [
-    { id: 'valley-floor', type: 'background', paint: { 'background-color': '#e7e9da' } },
-  ] },
-  terrain: true, hillshade: true, exaggeration: 1,
-  elevation: {
-    tiles: ['/training-valley/relief.png'], encoding: 'terrarium', tileSize: 256,
-    minzoom: 14, maxzoom: 14, bounds: [0, 0, 0.02197265, 0.02197265],
-  },
-} satisfies Partial<MapConfiguration>;
 
 function drone(values: OptionValues) {
   return entityFeature('rescue-drone', 'Rescue training drone', {

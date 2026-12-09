@@ -47,6 +47,11 @@ Visibility includes terrain-occluded features. Icons count by their artwork boun
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Keep an in-view asset list in step with the map](combinations/in-view-asset-list.md)
+
 <!-- used-in:end -->
 
 [Rectangle query](rectangle-query.md) returns interactive features and attachments inside a smaller screen area.

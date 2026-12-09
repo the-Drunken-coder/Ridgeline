@@ -54,6 +54,11 @@ Terrain, hillshade and projection can be switched independently. Terrain exagger
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Follow an aircraft's sensor footprint over terrain](combinations/follow-sensor-footprint.md)
+
 <!-- used-in:end -->
 
 [Hillshade](hillshade.md) · [Camera control](camera-control.md) · [Basemaps & globe projection](basemaps-globe-projection.md)

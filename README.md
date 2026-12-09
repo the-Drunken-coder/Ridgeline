@@ -69,6 +69,12 @@ The tactical map package for Atlas and Atlas-like command-and-control applicatio
 - [Interaction ownership](docs/capabilities/interaction-ownership.md) Give one tool exclusive use of feature interactions while the user can still navigate the map.
 - [Direct MapLibre access](docs/capabilities/direct-maplibre-access.md) Add an application-owned renderer layer and change its paint on the existing map.
 
+### Combinations
+
+- [Act on a unit from the map](docs/capabilities/combinations/act-on-a-unit.md) Center a field team at the current zoom, then check in the selected teams from their map menu.
+- [Follow an aircraft's sensor footprint over terrain](docs/capabilities/combinations/follow-sensor-footprint.md) Watch a survey aircraft circle a fictional rescue-training valley and follow its camera footprint across the slopes.
+- [Keep an in-view asset list in step with the map](docs/capabilities/combinations/in-view-asset-list.md) Pan the map to update a field-team list, or choose a row to fly to that team.
+
 <!-- capabilities:end -->
 
 ## Core design decisions

@@ -57,6 +57,12 @@ An active interaction owner suppresses selection requests. Removing a feature cl
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Act on a unit from the map](combinations/act-on-a-unit.md)
+- [Keep an in-view asset list in step with the map](combinations/in-view-asset-list.md)
+
 <!-- used-in:end -->
 
 - [Clicking & hovering features](clicking-hovering-features.md)

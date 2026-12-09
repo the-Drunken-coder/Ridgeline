@@ -45,6 +45,12 @@ Fitting uses the available map size and padding, so the same bounds can produce 
 ## Related
 
 <!-- used-in:start -->
+
+Used in
+
+- [Act on a unit from the map](combinations/act-on-a-unit.md)
+- [Keep an in-view asset list in step with the map](combinations/in-view-asset-list.md)
+
 <!-- used-in:end -->
 
 [Map viewport](map-viewport.md) · [Map controls](map-controls.md) · [3D terrain](3d-terrain.md)
