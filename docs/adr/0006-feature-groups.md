@@ -9,7 +9,7 @@ A viewport had one feature store with one `style` and one `name` function, so a 
 ## Decisions
 
 - **Viewport-wide feature IDs.** An ID belongs to exactly one group. Adding an ID that another group holds is rejected.
-- **Core concept, not the extension API.** A feature group is a consumer-facing core building block. It is not the pack seam that [ADR-0004](0004-tactical-mapping-toolkit.md) promises. That API is designed separately, when a real pack needs it.
+- **Core concept, not the extension API.** A feature group is a consumer-facing core building block. It is not the pack seam that [ADR-0004](0004-tactical-mapping-toolkit.md) promises. That API is designed separately, when a real pack needs it. (2026-12-09: [ADR-0007](0007-tactical-map-package-for-atlas.md) cancels the pack seam; feature groups are unaffected.)
 - **No ordering between groups.** Features still layer by geometry type (areas, then lines, then points, then labels). Groups do not stack against each other.
 - **A group owns appearance, display name and interactivity.** A non-interactive group is drawn but ignores pointer input. The consumer can still select its features.
 - **Viewport writes touch only the default group; viewport reads see every group.** A module that owns a group never loses its features to another module's `clear()`.

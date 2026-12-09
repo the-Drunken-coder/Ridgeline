@@ -2,7 +2,7 @@
   "name": "ridgeline-map",
   "version": "0.2.0",
   "type": "module",
-  "description": "A small interactive map viewport for TypeScript applications.",
+  "description": "The tactical map package for Atlas and Atlas-like command-and-control applications.",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/the-Drunken-coder/Ridgeline.git" },
   "homepage": "https://github.com/the-Drunken-coder/Ridgeline#readme",
