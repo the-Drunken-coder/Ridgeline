@@ -1,6 +1,6 @@
 # Ridgeline starter
 
-This plain TypeScript/Vite application installs the packed package without source aliases or playground code. Its examples show optional selection/styling and application-owned drawing storage.
+This plain TypeScript/Vite application installs the packed package without source aliases or catalog code. Its examples show optional selection/styling and application-owned drawing storage.
 
 Use Node 24 and pnpm 11. From a fresh Ridgeline checkout:
 
@@ -24,6 +24,6 @@ This storage recipe is for one page, not concurrent editors. It compares the acc
 
 To copy the recipe outside the repository, copy this directory, place the built archive at a path you control, and change `ridgeline-map` in `package.json` to that file path. For example, with the archive beside `package.json`, use `file:./ridgeline-map.tgz`. Run `pnpm install`, `pnpm build` and `pnpm dev` inside the copied directory. Keep the included `pnpm-workspace.yaml`, which permits Vite's esbuild installation.
 
-Applications drive live movement by sending complete current features through `upsert`; clocks, history and replay stay in application code. See the [live update guide](../../docs/viewport-tools.md#consumer-owned-live-updates). After copying the recipe alone, use the guide in the installed package at `node_modules/ridgeline-map/docs/viewport-tools.md`.
+Applications drive live movement by sending complete current features through `upsert`; clocks, history and replay stay in application code. See the [live update guide](../../docs/capabilities/features-live-updates.md). After copying the recipe alone, use the guide in the installed package at `node_modules/ridgeline-map/docs/capabilities/features-live-updates.md`.
 
 Cleanup attempts every independent attachment and reports teardown failures after those attempts. Readiness errors are shown through the viewport error callback; exceptions while resetting the application remain visible.

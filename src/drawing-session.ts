@@ -51,6 +51,7 @@ type DrawingHost<P extends Properties> = Pick<
     listener: (change: ViewportEvents<P>["datachange"]) => void,
   ): () => void;
 };
+/** Available creation tools. See [Drawing & editing](../docs/capabilities/drawing-editing.md). */
 export const DRAWING_TOOLS: readonly DrawingTool[] = [
   "line",
   "polygon",
@@ -59,7 +60,7 @@ export const DRAWING_TOOLS: readonly DrawingTool[] = [
   "arrow",
 ];
 
-/** Draft state and consumer acceptance, independent of controls and the renderer. */
+/** Create a renderer-independent drawing session. See [Headless drawing session](../docs/capabilities/headless-drawing-session.md). */
 export function createDrawingSession<P extends Properties>(
   host: DrawingHost<P>,
   options: DrawingOptions<P>,

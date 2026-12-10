@@ -29,14 +29,16 @@ const pickLayer = 'rl:pick-radius';
 const clickTolerance = 12;
 const layerIds = ['rl:fill', 'rl:line', 'rl:dashed', 'rl:arrowheads', 'rl:points', 'rl:icons', 'rl:map-icons', 'rl:labels'];
 
+/** See [Basemaps & globe projection](../docs/capabilities/basemaps-globe-projection.md). */
 export const DEFAULT_BASEMAP = 'https://tiles.openfreemap.org/styles/liberty';
+/** See [3D terrain](../docs/capabilities/3d-terrain.md). */
 export const DEFAULT_ELEVATION = {
   url: 'https://tiles.mapterhorn.com/tilejson.json',
   encoding: 'terrarium',
   tileSize: 512,
 } satisfies MapConfiguration['elevation'];
 
-/** Creates one viewport. Data may precede ready; destroy tolerates partial setup and repeated calls. */
+/** Creates a map viewport. See the [Map viewport guide](../docs/capabilities/map-viewport.md). */
 export function createViewport<P extends Properties = Properties>(options: ViewportOptions<P>): Viewport<P> {
   const store = new FeatureStore<P>();
   const native = new NativeDisplayBook<P>();

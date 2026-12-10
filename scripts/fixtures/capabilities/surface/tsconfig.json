@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "module": "ESNext", "moduleResolution": "Bundler", "strict": true,
+    "paths": { "fixture-map/entities": ["./src/entities.ts"] }
+  },
+  "include": ["src"]
+}

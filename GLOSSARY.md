@@ -72,18 +72,12 @@ Shading derived from elevation data that makes the shape of the ground visible.
 **Camera**:
 The position and orientation of the map view, including its geographic center, zoom, bearing, and pitch. A sensor camera is a separate concept.
 
-**Playground**:
-A standalone application for developing and testing map experiences through the same public API available to consumers.
-
-**Test scenario**:
-A selectable playground example with sample features and interactions intended to exercise particular viewport capabilities.
-
 **Capability**:
 Something Ridgeline lets a **Consumer** do or show, such as the **Radial picker** or **Terrain visibility**. It is the unit a developer evaluates and adopts, distinct from a **Feature**, which is map data. Every capability is first-party; Ridgeline has no core/pack split.
 _Avoid_: Feature (in the "product feature" sense), Pack, Plugin, Core (as a tier)
 
 **Capability catalog**:
-A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities. It replaces the **Playground** and the control lab.
+A standalone application listing every **Capability** with a live demonstration of each, its uses, limits and interactions with other capabilities.
 _Avoid_: Demo page, showcase
 
 **Capability entry**:

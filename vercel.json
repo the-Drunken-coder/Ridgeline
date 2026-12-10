@@ -1,0 +1,8 @@
+{
+  "buildCommand": "pnpm build:catalog",
+  "outputDirectory": "catalog-dist",
+  "rewrites": [
+    { "source": "/:id([^/.]+)", "destination": "/index.html" },
+    { "source": "/combinations/:id([^/.]+)", "destination": "/index.html" }
+  ]
+}

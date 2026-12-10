@@ -17,7 +17,7 @@ function checked(position: GeographicPosition): [number, number] {
   return [position[0], position[1]];
 }
 
-/** Format a longitude-first pair with explicit hemispheres. precision applies to the last unit. */
+/** Format a longitude-first coordinate pair. See [Coordinate helpers](../docs/capabilities/coordinate-helpers.md). */
 export function formatCoordinate(position: GeographicPosition, options: CoordinateFormatOptions = {}): string {
   const [longitude, latitude] = checked(position);
   const format = options.format ?? 'dd';
@@ -45,7 +45,7 @@ export function formatCoordinate(position: GeographicPosition, options: Coordina
   return `${axis(longitude, 'E', 'W')}, ${axis(latitude, 'N', 'S')}`;
 }
 
-/** Parse two comma-separated DD, DDM or DMS coordinates, longitude first. */
+/** Read a longitude-first coordinate pair. See [Coordinate helpers](../docs/capabilities/coordinate-helpers.md). */
 export function parseCoordinate(input: string): [number, number] {
   if (typeof input !== 'string' || input.length > 256) invalid('Supply a longitude, latitude pair.', 'coordinates.parse');
   const parts = input.trim().split(',');
@@ -71,12 +71,12 @@ export function parseCoordinate(input: string): [number, number] {
   return checked([axis(parts[0]!, true), axis(parts[1]!, false)]);
 }
 
-/** Horizontal spherical distance in meters, using Ridgeline's 6,371,008.8 m Earth radius. */
+/** Calculate horizontal distance in meters. See [Shape geometry & measurement](../docs/capabilities/shape-geometry-measurement.md). */
 export function geographicDistance(from: GeographicPosition, to: GeographicPosition): number {
   return distance(checked(from), checked(to));
 }
 
-/** Initial bearing clockwise from geographic north, normalized to [0, 360). */
+/** Calculate the initial bearing in degrees. See [Shape geometry & measurement](../docs/capabilities/shape-geometry-measurement.md). */
 export function geographicBearing(from: GeographicPosition, to: GeographicPosition): number {
   const origin = checked(from), target = checked(to);
   const longitudeDifference = Math.abs(origin[0] - target[0]);
@@ -88,7 +88,7 @@ export function geographicBearing(from: GeographicPosition, to: GeographicPositi
   return ((bearing(origin, target) % 360) + 360) % 360;
 }
 
-/** Geographic destination in meters and degrees, using the same horizontal spherical model. */
+/** Find a destination from distance and bearing. See [Shape geometry & measurement](../docs/capabilities/shape-geometry-measurement.md). */
 export function geographicDestination(from: GeographicPosition, meters: number, degrees: number): [number, number] {
   const origin = checked(from);
   if (!Number.isFinite(meters) || meters < 0 || !Number.isFinite(degrees))

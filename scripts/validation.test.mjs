@@ -64,8 +64,8 @@ test('local full validation executes all ordinary checks and measurement exactly
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(await fixture.commands(), [
-    'check', 'test', '--dir control-lab typecheck', 'test:controls', 'test:browser', 'test:support', 'test:playground:browser', 'test:controls:browser',
-    'build:playground', 'build:controls', 'test:measurement',
+    'check', 'test', 'test:browser', 'test:support', 'test:catalog:browser',
+    'build:catalog', 'test:measurement',
   ]);
 });
 
@@ -139,23 +139,23 @@ test('actual Playwright shard reports cover every case and preserve failures', a
     retried[0].suites[0].specs[0].tests[0].results.push({ status: 'passed', retry: 1 });
     assert.throws(() => checkShards(expected, retried), /exactly once/);
 
-    await t.test('unsharded consumer reports retain both suites and their results', async () => {
+    await t.test('merged browser reports retain results from different suites', async () => {
       const consumerBlobs = `${directory}/consumer-blobs`;
       await mkdir(consumerBlobs);
-      for (const name of ['control', 'playground']) {
+      for (const name of ['catalog', 'packaged']) {
         const consumer = `${directory}/${name}`;
         await mkdir(consumer);
         await writeFile(`${consumer}/playwright.config.mjs`, `export default { testDir: '.', workers: 1, retries: 0, outputDir: './results' };`);
         await writeFile(`${consumer}/consumer.spec.mjs`, `import { test, expect } from 'playwright/test';
-          test('${name} result', () => expect('${name}').toBe('control'));`);
+          test('${name} result', () => expect('${name}').toBe('catalog'));`);
         const result = await run(name, ['test', '-c', `${consumer}/playwright.config.mjs`, '--reporter=blob'], {
           PLAYWRIGHT_BLOB_OUTPUT_DIR: `${consumer}/blob-report`,
           PLAYWRIGHT_BLOB_OUTPUT_NAME: `report-${name}.zip`,
         });
-        assert.equal(result.status, name === 'control' ? 0 : 1, result.stderr);
+        assert.equal(result.status, name === 'catalog' ? 0 : 1, result.stderr);
         await cp(`${consumer}/blob-report`, consumerBlobs, { recursive: true });
       }
-      assert.deepEqual((await readdir(consumerBlobs)).sort(), ['report-control.zip', 'report-playground.zip']);
+      assert.deepEqual((await readdir(consumerBlobs)).sort(), ['report-catalog.zip', 'report-packaged.zip']);
 
       const mergeArgs = ['merge-reports', '--config', 'scripts/playwright-merge.config.mjs', consumerBlobs];
       const htmlDirectory = `${directory}/consumer-html`;
@@ -174,8 +174,8 @@ test('actual Playwright shard reports cover every case and preserve failures', a
         results: spec.tests.flatMap(test => test.results.map(result => result.status)),
       }));
       assert.deepEqual(results.sort((a, b) => a.title.localeCompare(b.title)), [
-        { title: 'control result', results: ['passed'] },
-        { title: 'playground result', results: ['failed'] },
+        { title: 'catalog result', results: ['passed'] },
+        { title: 'packaged result', results: ['failed'] },
       ]);
       completed = true;
     });
