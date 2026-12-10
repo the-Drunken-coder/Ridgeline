@@ -253,6 +253,7 @@ export const browserCatalog = {
   "Raw DEM placement and coverage remain physical with terrain off and exaggerated": {},
   "Custom DEM shifts agree with the installed renderer on both sides of zero": {},
   "TileJSON Terrarium metadata decodes flat ground in raw and displayed terrain": {},
+  "Consumer elevation fetch handles TileJSON and raw DEM tiles": {},
   "A 50 km camera at latitude 46 settles with bounded raw terrain loading": {},
   "Exaggerated terrain keeps sphere and plain camera volume pickable": {},
   "Visible footprint stays filled when displayed terrain differs slightly from sampled terrain": {},

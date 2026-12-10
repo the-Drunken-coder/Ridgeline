@@ -53,6 +53,7 @@ type SceneOptions<P extends Properties> = {
   configuration: () => MapConfiguration;
   style: (feature: MapFeature<P>) => FeatureStyle;
   sampler?: ElevationSampler;
+  fetchElevation?: typeof fetch;
   diagnostic: (error: RidgelineError) => void;
   changed: (ids: string[]) => void;
   models?: ModelRegistry<ModelGpu>;
@@ -121,6 +122,7 @@ export class EntityScene<P extends Properties> {
     this.elevation = new Elevation({
       provider: options.configuration().elevation,
       sampler: options.sampler,
+      fetchElevation: options.fetchElevation,
       diagnostic: options.diagnostic,
       pixelRatio: options.map.getPixelRatio(),
       changed: keys => {

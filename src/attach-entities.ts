@@ -30,6 +30,7 @@ function createAttachedRuntime<P extends Properties>(hooks: EntityInstallHooks<P
     configuration: hooks.configuration,
     style: hooks.getStyle,
     sampler: hooks.sampler,
+    fetchElevation: hooks.fetchElevation,
     diagnostic: hooks.diagnostic,
     contextLost: () => hooks.onContextLost(),
     contextRestored: () => hooks.onContextRestored(),

@@ -194,6 +194,8 @@ export type ViewportOptions<P extends Properties> = Partial<MapConfiguration> & 
   onError?: (error: RidgelineError) => void;
   initializationTimeoutMs?: number;
   elevationSampler?: ElevationSampler;
+  /** Fetch TileJSON and tiles for the built-in raw elevation sampler. See [3D terrain](../docs/capabilities/3d-terrain.md). */
+  fetchElevation?: typeof fetch;
 };
 export type FeatureGroupOptions<P extends Properties = Properties> = {
   style?: (feature: MapFeature<P>) => FeatureStyle;

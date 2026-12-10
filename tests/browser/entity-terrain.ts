@@ -1,5 +1,5 @@
 import { attachInteractions, RidgelineError } from 'ridgeline-map';
-import type { CameraAttachment, MapFeature } from 'ridgeline-map';
+import type { CameraAttachment, MapFeature, Properties, ViewportOptions } from 'ridgeline-map';
 import { createEntityViewport } from './entity-viewport';
 import { MercatorCoordinate } from 'maplibre-gl';
 import type { CustomLayerInterface, ImageSource } from 'maplibre-gl';
@@ -669,6 +669,30 @@ export const entityTerrainCases = {
         Math.abs(air.map.queryTerrainElevation([0, 0]) ?? NaN) < .1, 'TileJSON flat terrain agreement');
       check(air.getEntityState('tilejson-flat')?.ground === 0, 'TileJSON Terrarium raw height was not zero');
     } finally { air.destroy(); }
+  },
+  "Consumer elevation fetch handles TileJSON and raw DEM tiles": async ({ own, container, until }) => {
+    const dem = document.createElement('canvas'); dem.width = dem.height = 2;
+    const context = dem.getContext('2d')!; context.fillStyle = 'rgb(128,40,0)'; context.fillRect(0, 0, 2, 2);
+    const tile = dem.toDataURL();
+    const url = `data:application/json,${encodeURIComponent(JSON.stringify({
+      tiles: [tile], minzoom: 0, maxzoom: 0, encoding: 'terrarium',
+    }))}`;
+    const requests: { url: string; signal: AbortSignal | null | undefined }[] = [];
+    const fetchElevation: typeof fetch = (input, init) => {
+      requests.push({ url: String(input), signal: init?.signal });
+      return fetch(input, init);
+    };
+    const options: ViewportOptions<Properties> = { container, basemap: style(), elevation: { url }, fetchElevation, logger: () => {} };
+    const viewport = own(createEntityViewport(options));
+    try {
+      await viewport.ready;
+      viewport.upsert([{ ...point('survey-station'), entity: { altitude: { meters: 40, reference: 'ground' } } }]);
+      await until(() => viewport.getEntityState('survey-station')?.altitude === 80, 'height from consumer elevation fetch');
+      check(requests.length === 2 && requests[0]?.url === url && requests[1]?.url === tile,
+        'The consumer fetch must receive the metadata request and the resulting tile request');
+      check(requests.every(request => request.signal && !request.signal.aborted), 'Missing live request signals');
+    } finally { viewport.destroy(); }
+    check(requests.every(request => request.signal?.aborted), 'Viewport destruction did not abort the request signals');
   },
   "A 50 km camera at latitude 46 settles with bounded raw terrain loading": async caseContext => {
     const { own, container, until } = caseContext;

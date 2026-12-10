@@ -43,6 +43,7 @@ export function entityIdForAreaKey(key: string) {
 type ElevationOptions = {
   provider: ElevationProvider;
   sampler?: ElevationSampler;
+  fetchElevation?: typeof fetch;
   changed: (keys: readonly string[]) => void;
   diagnostic: (error: RidgelineError) => void;
   pixelRatio?: number;
@@ -324,6 +325,7 @@ export class Elevation {
         .map(area => area.key)),
       cause => this.report('Raw elevation data is unavailable for entity placement or sensor coverage.', cause),
       this.options.pixelRatio,
+      this.options.fetchElevation,
     );
   }
 
