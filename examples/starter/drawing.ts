@@ -26,6 +26,10 @@ export function mountDrawing(viewport: Viewport, containers: { tools: HTMLElemen
   storage.clear.hidden = restoreFailure === undefined;
   let nextId = 0;
   let acceptedId: string | undefined;
+  function rejectSave(reason: string) {
+    storage.status.textContent = 'Save rejected.';
+    return { accepted: false, reason } as const;
+  }
   const editor = attachDrawing(viewport, {
     createFeature: () => {
       while (saved.has(`drawing-${nextId}`)) nextId++;
@@ -33,19 +37,16 @@ export function mountDrawing(viewport: Viewport, containers: { tools: HTMLElemen
     },
     submit: change => {
       // An incomplete working map must never replace data that failed restoration.
-      if (restoreFailure !== undefined) {
-        storage.status.textContent = 'Save rejected. Unreadable saved data is protected until you clear it.';
-        return { accepted: false, reason: 'Restore failed. Clear the unreadable saved drawings before saving.' };
-      }
+      if (restoreFailure !== undefined)
+        return rejectSave('Restore failed. Clear the unreadable saved drawings before saving.');
       const feature = change.before ?? change.after;
-      if (!feature) return { accepted: false, reason: 'No drawing was supplied.' };
+      if (!feature) return rejectSave('No drawing was supplied.');
       const current = saved.get(feature.id);
       if (JSON.stringify(current) !== JSON.stringify(change.before))
-        return { accepted: false, reason: 'The stored feature changed. Reload before saving.' };
+        return rejectSave('The stored feature changed. Reload before saving.');
       if (storage.reject.checked) {
         storage.reject.checked = false;
-        storage.status.textContent = 'Save rejected. Retry Finish to save the retained draft.';
-        return { accepted: false, reason: 'Example storage rejected this save. Retry Finish.' };
+        return rejectSave('Example storage rejected this save. Retry Finish.');
       }
       const next = new Map(saved);
       // Preserve the drawing foreign member together with ordinary geometry.
@@ -54,8 +55,8 @@ export function mountDrawing(viewport: Viewport, containers: { tools: HTMLElemen
       try {
         localStorage.setItem(storageKey, JSON.stringify([...next.values()]));
       } catch (cause) {
-        storage.status.textContent = 'Storage unavailable. Free browser storage and retry Finish.';
-        return { accepted: false, reason: cause instanceof Error ? cause.message : 'Browser storage failed.' };
+        const detail = cause instanceof Error ? cause.message : 'Browser storage failed.';
+        return rejectSave(`${detail} Free storage and retry Finish.`);
       }
       saved.clear();
       for (const [id, value] of next) saved.set(id, value);

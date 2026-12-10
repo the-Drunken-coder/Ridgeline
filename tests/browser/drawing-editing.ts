@@ -77,7 +77,7 @@ export const drawingEditingCases = {
       editor.start('line'); editor.addPoint([0, 0]); editor.addPoint([.01, 0]);
       if (!window.browserFill || !window.browserKey || !window.browserClick) throw new Error('Playwright input bridge required');
       await window.browserFill('#case25-inspector [data-field="Label"]', 'First label');
-      for (const field of ['Segment', 'Distance (m)', 'Bearing (°)', 'Stroke']) {
+      for (const field of ['Segment', 'Distance (m)', 'Bearing (°)', 'options']) {
         await window.browserKey('Tab');
         check(document.activeElement?.getAttribute('data-field') === field, `Tab skipped the ${field} inspector field`);
       }

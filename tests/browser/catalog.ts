@@ -331,5 +331,6 @@ export const supportCases = Object.entries<BrowserCaseMetadata>(browserCatalog)
 export const starterCases = {
   "save": "Adoption starter saves numeric drawing edits through installed declarations and disposes controls",
   "restore": "Adoption starter retains a rejected draft and restores saved shape metadata after reload",
+  "narrow": "Adoption starter keeps Finish visible and stable on a narrow drawing inspector",
   "protect": "Adoption starter protects failed restoration through saves and Reset until explicit clearing"
 };

@@ -65,7 +65,7 @@ test('Browser metadata retains the original isolation viewport touch and DPR env
   assert.deepEqual(actual, expected);
   assert.equal(browserCases.length, 313);
   assert.equal(supportCases.length, 46);
-  assert.equal(Object.values(starterCases).length, 3);
+  assert.equal(Object.values(starterCases).length, 4);
 });
 
 test('Support grep matches full titles by their ending and excludes other workflows', () => {

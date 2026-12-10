@@ -37,6 +37,8 @@ controls.destroy();
 
 `attachDrawingControls(viewport, editor, options)` mounts into the supplied `tools` and `inspector` elements. The rail reflects the editor's enabled tools. The inspector follows the active draft, or offers to edit a selected ground feature. It exposes the editor's allowed style fields, measurements, permissions, snapping switches and submission actions.
 
+Finish and Cancel stay at the top of the draft inspector, with save feedback below them. The draft shows its label, measurements, and geometry fields. Open **Drawing options** to change appearance, snapping, or units.
+
 The inspector can select the exterior or a hole, add or remove holes, close rings, and edit individual segments. Choosing a directed segment highlights it on the map without changing the geometry or its undo history. Each numeric field commit makes one draft undo step.
 
 `units` defaults to metric. Imperial changes displayed distances, dimensions and areas. Stored lengths remain meters and bearings remain degrees clockwise from north. Invalid polygon area displays as unavailable.
