@@ -683,16 +683,58 @@ export const entityTerrainCases = {
       return fetch(input, init);
     };
     const options: ViewportOptions<Properties> = { container, basemap: style(), elevation: { url }, fetchElevation, logger: () => {} };
+    const station: MapFeature = { ...point('survey-station'), entity: { altitude: { meters: 40, reference: 'ground' } } };
     const viewport = own(createEntityViewport(options));
     try {
       await viewport.ready;
-      viewport.upsert([{ ...point('survey-station'), entity: { altitude: { meters: 40, reference: 'ground' } } }]);
-      await until(() => viewport.getEntityState('survey-station')?.altitude === 80, 'height from consumer elevation fetch');
+      viewport.upsert([station]);
+      await until(() => viewport.getEntityState(station.id)?.altitude === 80, 'height from consumer elevation fetch');
       check(requests.length === 2 && requests[0]?.url === url && requests[1]?.url === tile,
         'The consumer fetch must receive the metadata request and the resulting tile request');
       check(requests.every(request => request.signal && !request.signal.aborted), 'Missing live request signals');
     } finally { viewport.destroy(); }
     check(requests.every(request => request.signal?.aborted), 'Viewport destruction did not abort the request signals');
+
+    const native = own(createEntityViewport({ ...options, fetchElevation: window.fetch }));
+    try {
+      await native.ready;
+      native.upsert([station]);
+      await until(() => native.getEntityState(station.id)?.altitude === 80, 'height from native window.fetch');
+    } finally { native.destroy(); }
+  },
+  "A raw elevation abort listener can replace the provider": async ({ own, container, until }) => {
+    const dem = new OffscreenCanvas(2, 2);
+    const context = dem.getContext('2d')!; context.fillStyle = 'rgb(128,40,0)'; context.fillRect(0, 0, 2, 2);
+    const tile = await dem.convertToBlob();
+    const provider = (name: string) => ({
+      tiles: [`https://elevation.test/${name}/{z}/{x}/{y}.png`], encoding: 'terrarium' as const, maxzoom: 0,
+    });
+    const requests: string[] = [];
+    let releasePrevious = () => {};
+    const held = new Promise<Response>(resolve => { releasePrevious = () => resolve(new Response(tile)); });
+    const viewport = own(createEntityViewport({ container, basemap: style(), terrain: false, hillshade: false,
+      elevation: provider('previous'), logger: () => {},
+      async fetchElevation(input, init) {
+        const name = new URL(String(input)).pathname.split('/')[1]!;
+        requests.push(name);
+        if (name === 'previous') {
+          init?.signal?.addEventListener('abort', () => viewport.configure({ elevation: provider('current') }), { once: true });
+          return held;
+        }
+        return name === 'current' ? new Response(tile) : new Response(null, { status: 503 });
+      },
+    }));
+    try {
+      await viewport.ready;
+      viewport.upsert([{ ...point('survey-station'), entity: { altitude: { meters: 40, reference: 'ground' } } }]);
+      await until(() => requests.length === 1, 'first terrain request');
+      viewport.configure({ elevation: provider('superseded') });
+      releasePrevious();
+      check(viewport.getConfiguration().elevation.tiles?.[0]?.includes('/current/'), 'Abort listener did not set the current provider');
+      await until(() => requests.length >= 2, 'replacement terrain request');
+      check(requests.join() === 'previous,current', `Unexpected terrain providers: ${requests.join()}`);
+      await until(() => viewport.getEntityState('survey-station')?.altitude === 80, 'height from the current provider');
+    } finally { viewport.destroy(); releasePrevious(); }
   },
   "A 50 km camera at latitude 46 settles with bounded raw terrain loading": async caseContext => {
     const { own, container, until } = caseContext;

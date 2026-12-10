@@ -1,5 +1,5 @@
 import { createViewport, attachDrawing, attachDrawingControls } from 'ridgeline-map';
-import { style, check, pointer } from './helpers';
+import { style, check, pointer, browserClick } from './helpers';
 import type { BrowserCaseModule } from './context';
 
 
@@ -45,6 +45,33 @@ export const drawingInspectorCases = {
       for (const id of delayed.keys()) clear(id);
       if (window.browserMouse) await window.browserMouse('up', 0, 0);
       controls.destroy(); editor.destroy(); draw.destroy(); tools.remove(); inspector.remove();
+    }
+  },
+  "Rejected save feedback stays by Finish in a scrolled inspector": async ({ own, container, until }) => {
+    const viewport = own(createViewport({ container, basemap: style(), logger: () => {} }));
+    await viewport.ready;
+    const editor = attachDrawing(viewport, {
+      createFeature: () => ({ id: 'scrolled-draft', properties: {} }),
+      submit: () => ({ accepted: false, reason: 'Storage failed. Retry Finish.' }),
+    });
+    const tools = document.createElement('div'), inspector = document.createElement('div');
+    inspector.style.cssText = 'position:fixed;left:0;top:0;width:280px;height:250px;z-index:10';
+    document.body.append(tools, inspector);
+    const controls = attachDrawingControls(viewport, editor, { tools, inspector });
+    try {
+      editor.start('line'); editor.addPoint([0, 0]); editor.addPoint([.01, 0]);
+      await browserClick('summary[data-field="options"]');
+      const panel = inspector.querySelector<HTMLElement>('[aria-label="Drawing inspector"]')!;
+      panel.querySelector('[data-field="Units"]')!.scrollIntoView({ block: 'end' });
+      check(panel.scrollTop > 100, 'The inspector did not scroll past its feedback area');
+      await browserClick('[data-field="action:Finish"]');
+      await until(() => panel.querySelector('[role="alert"]')?.textContent === 'Storage failed. Retry Finish.', 'save rejection');
+      const viewportBounds = panel.getBoundingClientRect();
+      const message = panel.querySelector('[role="alert"]')!.getBoundingClientRect();
+      check(message.top >= viewportBounds.top && message.bottom <= viewportBounds.bottom,
+        'The rejection message was outside the visible inspector');
+    } finally {
+      controls.destroy(); editor.destroy(); viewport.destroy(); tools.remove(); inspector.remove();
     }
   },
   "Inspector resumes updates after window blur or lost pointer capture": async caseContext => {

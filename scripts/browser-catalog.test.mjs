@@ -63,7 +63,7 @@ test('Browser metadata retains the original isolation viewport touch and DPR env
   const actual = Object.fromEntries(Object.entries(browserCatalog).flatMap(([title, { support, rejectLabelOffsetWarnings, ...environment }]) =>
     Object.keys(environment).length ? [[title, environment]] : []));
   assert.deepEqual(actual, expected);
-  assert.equal(browserCases.length, 313);
+  assert.equal(browserCases.length, 315);
   assert.equal(supportCases.length, 46);
   assert.equal(Object.values(starterCases).length, 4);
 });

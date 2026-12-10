@@ -82,10 +82,8 @@ export function attachDrawingControls<P extends Properties>(
     if (!message) { note.remove(); return; }
     note.textContent = message;
     note.setAttribute("role", pending && !error ? "status" : "alert");
-    if (note.parentElement === panel) return;
-    const actions = panel.querySelector(".rl-drawing-actions");
-    if (actions) actions.after(note);
-    else panel.append(note);
+    const feedbackArea = panel.querySelector(".rl-drawing-actions") ?? panel;
+    if (note.parentElement !== feedbackArea) feedbackArea.append(note);
   }
   function scheduleRender() {
     if (renderTimer !== undefined || pointerPressed) return;
@@ -186,7 +184,6 @@ export function attachDrawingControls<P extends Properties>(
     input.addEventListener("change", () => { onChange(input.checked); render(); });
     const row = field(label, input);
     row.className = "rl-drawing-snap";
-    row.prepend(input);
     return row;
   }
   function row(...children: HTMLElement[]) {
@@ -443,11 +440,12 @@ export function attachDrawingControls<P extends Properties>(
           action("Restart with latest feature", () => editor.restart()),
         );
       const disabled = draftActionAvailability(state);
-      const actions = row(
+      const actions = document.createElement("div");
+      actions.className = "rl-drawing-actions";
+      actions.append(row(
         action("Cancel", () => editor.cancel(), disabled.Cancel),
         action("Finish", () => editor.finish(), disabled.Finish, true),
-      );
-      actions.classList.add("rl-drawing-actions");
+      ));
       heading.after(actions);
       panel.append(
         row(

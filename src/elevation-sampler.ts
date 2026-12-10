@@ -56,7 +56,7 @@ export class RasterElevationSampler {
     private changed: (tileKey?: string) => void,
     private error: (cause: unknown) => void,
     private pixelRatio = globalThis.devicePixelRatio ?? 1,
-    private readonly fetchElevation: typeof fetch = (input, init) => fetch(input, init),
+    private readonly fetchElevation?: typeof fetch,
   ) {}
 
   sample(lng: number, lat: number): number | null {
@@ -289,6 +289,10 @@ export class RasterElevationSampler {
     this.noData.clear();
   }
 
+  private request(url: string) {
+    return (this.fetchElevation ?? globalThis.fetch).call(globalThis, url, { signal: this.controller.signal });
+  }
+
   private async initialize() {
     try {
       let templates = this.provider.tiles;
@@ -298,9 +302,7 @@ export class RasterElevationSampler {
       const configuredScheme = 'scheme' in this.provider ? this.provider.scheme : undefined;
       let scheme: 'xyz' | 'tms' = configuredScheme === 'tms' ? 'tms' : 'xyz';
       if (!templates?.length && this.provider.url) {
-        const response = await this.fetchElevation(this.provider.url, {
-          signal: this.controller.signal,
-        });
+        const response = await this.request(this.provider.url);
         if (!response.ok) throw new Error(`Elevation TileJSON: HTTP ${response.status}`);
         const json: unknown = await response.json();
         if (
@@ -391,7 +393,7 @@ export class RasterElevationSampler {
       .replaceAll('{prefix}', (x % 16).toString(16) + (y % 16).toString(16))
       .replaceAll('{quadkey}', quadkey)
       .replaceAll('{bbox-epsg-3857}', bbox);
-    const response = await this.fetchElevation(url, { signal: this.controller.signal });
+    const response = await this.request(url);
     if (!response.ok) throw new Error(`Elevation tile: HTTP ${response.status}`);
     const bitmap = await createImageBitmap(await response.blob());
     try {

@@ -62,6 +62,12 @@ test(starterCases.narrow, async ({ page }, testInfo) => {
   const inspector = page.getByRole('region', { name: 'Drawing inspector' });
   const finish = inspector.getByRole('button', { name: 'Finish', exact: true });
   await expect(finish).toBeEnabled();
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    await expect(finish).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(finish).toBeInViewport({ ratio: 1 });
   await expect(inspector.getByRole('textbox', { name: 'Label', exact: true })).toBeVisible();
   await expect(inspector.getByRole('spinbutton', { name: 'Radius (m)', exact: true })).toBeVisible();
