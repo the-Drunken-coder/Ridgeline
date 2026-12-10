@@ -34,7 +34,8 @@ export function mountSurvey(viewport: Viewport, signal: AbortSignal) {
       entity: {
         altitude: { meters: 185, reference: 'ground' }, heading: (90 + step * 3) % 360,
         attachments: [{ id: 'survey-camera', type: 'camera', bearing: 0, elevation: -90,
-          fovX: 65, fovY: 50, range: 350, color: '#007c80', fillOpacity: 0.65,
+          fovX: 65, fovY: 50, range: 350, terrainVisibility: true,
+          color: '#007c80', fillOpacity: 0.65, blockedColor: '#ba541a', blockedOpacity: 0.7,
           outline: true, wireframe: true, volumeOpacity: 0.08 }],
       },
     }]);

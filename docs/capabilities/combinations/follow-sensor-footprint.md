@@ -6,11 +6,11 @@ uses: [entities-with-altitude, sensor-cameras-terrain-visibility, 3d-terrain]
 
 ## What it does
 
-An aircraft icon follows a scripted circuit above a fictional rescue-training valley. Its downward-facing camera projects a teal rectangle onto the ground. Pause **Run survey pass** to inspect the footprint or rotate the map to see the space between the aircraft and the ground.
+An aircraft icon follows a scripted circuit above a fictional rescue-training valley. Its downward-facing camera uses terrain visibility, so the footprint follows the real slopes: teal marks ground the camera sees and orange marks ground a ridge hides from it. Pause **Run survey pass** to inspect the footprint or rotate the map to see the space between the aircraft and the ground.
 
 ## Uses
 
-Show a rescue-training class how a survey image fits onto a relief map as the aircraft changes position.
+Show a rescue-training class how a survey image fits onto a relief map as the aircraft changes position. Terrain visibility keeps the footprint and the camera's viewing volume on the same ground; the plain footprint assumes level ground beneath the aircraft.
 
 ## Adopt
 
@@ -36,8 +36,9 @@ function showSample(coordinates: [number, number], heading: number) {
     geometry: { type: 'Point', coordinates },
     entity: { altitude: { meters: 185, reference: 'ground' }, heading,
       attachments: [{ id: 'survey-camera', type: 'camera', bearing: 0,
-        elevation: -90, fovX: 65, fovY: 50, range: 350, color: '#007c80',
-        fillOpacity: 0.65, outline: true, wireframe: true, volumeOpacity: 0.08 }] },
+        elevation: -90, fovX: 65, fovY: 50, range: 350, terrainVisibility: true,
+        color: '#007c80', fillOpacity: 0.65, blockedColor: '#ba541a', blockedOpacity: 0.7,
+        outline: true, wireframe: true, volumeOpacity: 0.08 }] },
   }]);
 }
 showSample([0.011, 0.014], 90);
@@ -48,7 +49,7 @@ showSample([0.011, 0.014], 90);
 
 - Set the elevation source, terrain and exaggeration with [3D terrain](../3d-terrain.md#options-and-contract).
 - Give each sample a ground-relative altitude with [Entities with altitude](../entities-with-altitude.md#options-and-contract).
-- Set the lens angles, downward pitch, range, fill and wireframe on [the camera attachment](../sensor-cameras-terrain-visibility.md#options-and-contract).
+- Set the lens angles, downward pitch, range, `terrainVisibility`, fill and wireframe on [the camera attachment](../sensor-cameras-terrain-visibility.md#options-and-contract).
 - **Run survey pass** starts or pauses the demo's sample timer.
 
 ## Limits and constraints
