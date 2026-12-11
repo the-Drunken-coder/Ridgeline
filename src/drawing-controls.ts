@@ -58,20 +58,31 @@ export function attachDrawingControls<P extends Properties>(
     releaseTimer: ReturnType<typeof setTimeout> | undefined;
   const abort = new AbortController();
   let selectedRing = 0, selectedSegment = 0, selectedDraft: string | undefined;
-  function draftActionAvailability(state: ReturnType<typeof editor.getState>) {
-    return {
+  let controlRevision = 0;
+  function readControls() {
+    const revision = ++controlRevision;
+    let state = editor.getState(), canDelete = false;
+    if (disposed || revision !== controlRevision) return;
+    if (state.draft?.before) {
+      // A permission callback can publish new feedback or replace the draft.
+      canDelete = editor.canDelete();
+      if (disposed || revision !== controlRevision) return;
+      state = editor.getState();
+      if (disposed || revision !== controlRevision) return;
+    }
+    return { state, disabled: {
       Undo: !state.canUndo,
       Redo: !state.canRedo,
       Finish: !["editing", "rejected"].includes(state.phase) || Boolean(state.validation),
       Cancel: state.phase === "pending",
-      "Delete drawing": !editor.canDelete(),
-    };
+      "Delete drawing": !canDelete,
+    } };
   }
   function refreshDraftActions() {
-    const state = editor.getState();
-    if (!state.draft) return;
-    refreshDraftMessage(state);
-    for (const [label, disabled] of Object.entries(draftActionAvailability(state))) {
+    const controls = readControls();
+    if (!controls?.state.draft) return;
+    refreshDraftMessage(controls.state);
+    for (const [label, disabled] of Object.entries(controls.disabled)) {
       const button = panel.querySelector<HTMLButtonElement>(`button[data-field="action:${label}"]`);
       if (button) button.disabled = disabled;
     }
@@ -209,8 +220,10 @@ export function attachDrawingControls<P extends Properties>(
   }
   function render() {
     if (disposed) return;
-    const state = editor.getState(),
-      draft = state.draft;
+    const controls = readControls();
+    if (!controls) return;
+    const { state, disabled } = controls;
+    const draft = state.draft;
     const scrollTop = panel.scrollTop;
     let activeSegment: DrawingSegment | undefined;
     const focused =
@@ -439,7 +452,6 @@ export function attachDrawingControls<P extends Properties>(
         panel.append(
           action("Restart with latest feature", () => editor.restart()),
         );
-      const disabled = draftActionAvailability(state);
       const actions = document.createElement("div");
       actions.className = "rl-drawing-actions";
       actions.append(row(
