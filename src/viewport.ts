@@ -1013,6 +1013,7 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
         configuration: () => configuration,
         getStyle,
         sampler: options.elevationSampler,
+        fetchElevation: options.fetchElevation,
         diagnostic,
         isDestroyed: () => destroyed,
         beginNativeFrame: () => { frameMarkers = undefined; },

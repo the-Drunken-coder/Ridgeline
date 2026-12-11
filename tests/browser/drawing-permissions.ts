@@ -463,9 +463,15 @@ export const drawingPermissionsCases = {
       editor.edit(original.id);
       check(editor.getState().message?.includes('could not be checked') && inspector.textContent?.includes('could not be checked'),
         'Delete permission exception did not reach controls');
+      check(inspector.querySelectorAll('[data-field="action:Undo"]').length === 1 &&
+        inspector.querySelectorAll('[data-field="action:Delete drawing"]').length === 1,
+        'A permission callback left duplicate inspector actions');
+      const deleteButton = () => inspector.querySelector<HTMLButtonElement>('[data-field="action:Delete drawing"]');
+      check(deleteButton()?.disabled === true, 'A failed delete permission check left Delete enabled');
       failed = false; editor.refreshPermissions();
       check(editor.getState().phase === 'editing' && !inspector.textContent?.includes('could not be checked'),
         'One permission refresh did not clear controls failure feedback');
+      check(deleteButton()?.disabled === false, 'One permission refresh did not re-enable Delete');
       onCheck = () => { editor.getState(); editor.getPreview(); editor.refreshPermissions(); };
       editor.refreshPermissions();
       check(editor.getState().phase === 'editing' && maxDepth === 1 && diagnostics.length === 1,

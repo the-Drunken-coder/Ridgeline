@@ -194,6 +194,7 @@ export const browserCatalog = {
   "Reliability entity sampling failure clears completed plain and terrain coverage and retries current data": {},
   "Raw terrain and the installed renderer agree on nonzero TMS tile templates": {},
   "An earlier pointer release cannot replace controls during a later native press": {},
+  "Rejected save feedback stays by Finish in a scrolled inspector": {},
   "Inspector resumes updates after window blur or lost pointer capture": {},
   "Entity attachment preserves feedback and detached promise handling": {},
   "Entity teardown retires pending registrations after a cleanup failure": {},
@@ -253,6 +254,8 @@ export const browserCatalog = {
   "Raw DEM placement and coverage remain physical with terrain off and exaggerated": {},
   "Custom DEM shifts agree with the installed renderer on both sides of zero": {},
   "TileJSON Terrarium metadata decodes flat ground in raw and displayed terrain": {},
+  "Consumer elevation fetch handles TileJSON and raw DEM tiles": {},
+  "A raw elevation abort listener can replace the provider": {},
   "A 50 km camera at latitude 46 settles with bounded raw terrain loading": {},
   "Exaggerated terrain keeps sphere and plain camera volume pickable": {},
   "Visible footprint stays filled when displayed terrain differs slightly from sampled terrain": {},
@@ -330,5 +333,6 @@ export const supportCases = Object.entries<BrowserCaseMetadata>(browserCatalog)
 export const starterCases = {
   "save": "Adoption starter saves numeric drawing edits through installed declarations and disposes controls",
   "restore": "Adoption starter retains a rejected draft and restores saved shape metadata after reload",
+  "narrow": "Adoption starter keeps Finish visible and stable on a narrow drawing inspector",
   "protect": "Adoption starter protects failed restoration through saves and Reset until explicit clearing"
 };

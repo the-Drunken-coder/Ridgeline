@@ -922,6 +922,7 @@ export const workflowDrawingCases = {
     try {
       await viewport.ready; editor.start('line');
       check(window.browserClick && window.browserKey, 'Native checkbox keyboard bridge unavailable');
+      await window.browserClick('summary[data-field="options"]');
       await window.browserClick('.rl-drawing-snap:has-text("Snapping") input');
       await window.browserKey('Space');
       check(document.activeElement instanceof HTMLInputElement && document.activeElement.closest('.rl-drawing-snap'), 'Snapping rerender lost focus');

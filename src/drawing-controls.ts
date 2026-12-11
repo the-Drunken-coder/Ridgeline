@@ -36,6 +36,16 @@ export function attachDrawingControls<P extends Properties>(
   rail.setAttribute("aria-label", "Drawing tools");
   panel.className = "rl-drawing-inspector";
   panel.setAttribute("aria-label", "Drawing inspector");
+  const disclosure = document.createElement("details"),
+    summary = document.createElement("summary"),
+    settings = document.createElement("div"),
+    note = document.createElement("p");
+  disclosure.className = "rl-drawing-options";
+  summary.textContent = "Drawing options";
+  summary.dataset.field = "options";
+  settings.className = "rl-drawing-settings";
+  disclosure.append(summary, settings);
+  note.className = "rl-drawing-note";
   options.tools.append(rail);
   options.inspector.append(panel);
   let units = options.units ?? "metric",
@@ -48,33 +58,43 @@ export function attachDrawingControls<P extends Properties>(
     releaseTimer: ReturnType<typeof setTimeout> | undefined;
   const abort = new AbortController();
   let selectedRing = 0, selectedSegment = 0, selectedDraft: string | undefined;
-  function draftActionAvailability(state: ReturnType<typeof editor.getState>) {
-    return {
+  let controlRevision = 0;
+  function readControls() {
+    const revision = ++controlRevision;
+    let state = editor.getState(), canDelete = false;
+    if (disposed || revision !== controlRevision) return;
+    if (state.draft?.before) {
+      // A permission callback can publish new feedback or replace the draft.
+      canDelete = editor.canDelete();
+      if (disposed || revision !== controlRevision) return;
+      state = editor.getState();
+      if (disposed || revision !== controlRevision) return;
+    }
+    return { state, disabled: {
       Undo: !state.canUndo,
       Redo: !state.canRedo,
       Finish: !["editing", "rejected"].includes(state.phase) || Boolean(state.validation),
       Cancel: state.phase === "pending",
-      "Delete drawing": !editor.canDelete(),
-    };
+      "Delete drawing": !canDelete,
+    } };
   }
   function refreshDraftActions() {
-    const state = editor.getState();
-    if (!state.draft) return;
-    refreshDraftMessage(state);
-    for (const [label, disabled] of Object.entries(draftActionAvailability(state))) {
+    const controls = readControls();
+    if (!controls?.state.draft) return;
+    refreshDraftMessage(controls.state);
+    for (const [label, disabled] of Object.entries(controls.disabled)) {
       const button = panel.querySelector<HTMLButtonElement>(`button[data-field="action:${label}"]`);
       if (button) button.disabled = disabled;
     }
   }
   function refreshDraftMessage(state: ReturnType<typeof editor.getState>) {
-    const message = state.phase === "pending" ? "Waiting for application approval." : state.message ?? state.validation;
-    const current = panel.querySelector<HTMLParagraphElement>(".rl-drawing-note");
-    if (!message) { current?.remove(); return; }
-    const note = current ?? document.createElement("p");
-    note.className = "rl-drawing-note";
+    const pending = state.phase === "pending";
+    const message = error ?? (pending ? "Waiting for application approval." : state.message ?? state.validation);
+    if (!message) { note.remove(); return; }
     note.textContent = message;
-    note.setAttribute("role", state.phase === "pending" ? "status" : "alert");
-    if (!current) panel.append(note);
+    note.setAttribute("role", pending && !error ? "status" : "alert");
+    const feedbackArea = panel.querySelector(".rl-drawing-actions") ?? panel;
+    if (note.parentElement !== feedbackArea) feedbackArea.append(note);
   }
   function scheduleRender() {
     if (renderTimer !== undefined || pointerPressed) return;
@@ -166,6 +186,17 @@ export function attachDrawingControls<P extends Properties>(
     input.addEventListener("change", () => fieldChanged(() => onChange(input.value)));
     return field(label, input);
   }
+  function checkbox(label: string, checked: boolean, onChange: (checked: boolean) => void, disabled: boolean) {
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = checked;
+    input.disabled = disabled;
+    input.dataset.field = label;
+    input.addEventListener("change", () => { onChange(input.checked); render(); });
+    const row = field(label, input);
+    row.className = "rl-drawing-snap";
+    return row;
+  }
   function row(...children: HTMLElement[]) {
     const element = document.createElement("div");
     element.className = "rl-drawing-row";
@@ -189,8 +220,11 @@ export function attachDrawingControls<P extends Properties>(
   }
   function render() {
     if (disposed) return;
-    const state = editor.getState(),
-      draft = state.draft;
+    const controls = readControls();
+    if (!controls) return;
+    const { state, disabled } = controls;
+    const draft = state.draft;
+    const scrollTop = panel.scrollTop;
     let activeSegment: DrawingSegment | undefined;
     const focused =
       document.activeElement instanceof HTMLElement &&
@@ -228,6 +262,7 @@ export function attachDrawingControls<P extends Properties>(
       },
     );
     if (!draft) {
+      disclosure.open = false;
       const selected = viewport.getSelection()[0],
         feature = selected ? viewport.getFeature(selected) : undefined;
       const hint = document.createElement("p");
@@ -291,6 +326,7 @@ export function attachDrawingControls<P extends Properties>(
         selectedDraft = draft.feature.id;
         selectedRing = 0;
         selectedSegment = 0;
+        disclosure.open = false;
       }
       if (shape.kind === "polygon") {
         const rings = ["Boundary", ...(shape.holes ?? []).map((_, i) => `Hole ${i + 1}`)];
@@ -365,7 +401,7 @@ export function attachDrawingControls<P extends Properties>(
         panel.append(
           action("Reverse direction", () => editor.reverse(), locked),
         );
-      panel.append(
+      settings.replaceChildren(
         row(
           text(
             "Stroke",
@@ -381,8 +417,6 @@ export function attachDrawingControls<P extends Properties>(
             "number",
           ),
         ),
-      );
-      panel.append(
         row(
           text(
             "Fill",
@@ -398,8 +432,6 @@ export function attachDrawingControls<P extends Properties>(
             "number",
           ),
         ),
-      );
-      panel.append(
         select(
           "Line",
           style.dashed ? "Dashed" : "Solid",
@@ -407,27 +439,11 @@ export function attachDrawingControls<P extends Properties>(
           (value) => editor.setStyle({ dashed: value === "Dashed" }),
           !editable("dashed"),
         ),
+        checkbox("Snapping", editor.getSnapping(), checked => editor.setSnapping(checked), locked),
+        checkbox("Include edges", editor.getEdgeSnapping(), checked => editor.setEdgeSnapping(checked), locked || !editor.getSnapping()),
+        unitPicker,
       );
-      const snap = document.createElement("input");
-      snap.type = "checkbox";
-      snap.dataset.field = "Snapping";
-      snap.checked = editor.getSnapping();
-      snap.disabled = locked;
-      snap.addEventListener("change", () => { editor.setSnapping(snap.checked); render(); });
-      const snapLabel = field("Snapping", snap);
-      snapLabel.className = "rl-drawing-snap";
-      panel.append(snapLabel);
-      const edgeSnap = document.createElement("input");
-      edgeSnap.type = "checkbox";
-      edgeSnap.dataset.field = "Include edges";
-      edgeSnap.checked = editor.getEdgeSnapping();
-      edgeSnap.disabled = locked || !editor.getSnapping();
-      edgeSnap.addEventListener("change", () => { editor.setEdgeSnapping(edgeSnap.checked); render(); });
-      const edgeLabel = field("Include edges", edgeSnap);
-      edgeLabel.className = "rl-drawing-snap";
-      panel.append(edgeLabel);
-      panel.append(unitPicker);
-      refreshDraftMessage(state);
+      panel.append(disclosure);
       if (
         state.phase === "conflict" &&
         draft.before &&
@@ -436,22 +452,17 @@ export function attachDrawingControls<P extends Properties>(
         panel.append(
           action("Restart with latest feature", () => editor.restart()),
         );
-      const disabled = draftActionAvailability(state);
+      const actions = document.createElement("div");
+      actions.className = "rl-drawing-actions";
+      actions.append(row(
+        action("Cancel", () => editor.cancel(), disabled.Cancel),
+        action("Finish", () => editor.finish(), disabled.Finish, true),
+      ));
+      heading.after(actions);
       panel.append(
         row(
           action("Undo", () => editor.undo(), disabled.Undo),
           action("Redo", () => editor.redo(), disabled.Redo),
-        ),
-      );
-      panel.append(
-        row(
-          action("Cancel", () => editor.cancel(), disabled.Cancel),
-          action(
-            state.phase === "pending" ? "Pending" : "Finish",
-            () => editor.finish(),
-            disabled.Finish,
-            true,
-          ),
         ),
       );
       if (draft.before)
@@ -472,22 +483,18 @@ export function attachDrawingControls<P extends Properties>(
       panel.append(help);
     }
     editor.setActiveSegment(activeSegment);
-    if (error) {
-      const note = document.createElement("p");
-      note.setAttribute("role", "alert");
-      note.textContent = error;
-      panel.append(note);
-    }
+    refreshDraftMessage(state);
     if (focused) {
       const candidates = [
         ...rail.querySelectorAll<HTMLElement>("[data-field]:not(:disabled)"),
         ...panel.querySelectorAll<HTMLElement>("[data-field]:not(:disabled)"),
-      ];
+      ].filter(element => disclosure.open || !settings.contains(element));
       const target = candidates.find((element) => element.dataset.field === focused)
         ?? panel.querySelector<HTMLElement>("button[data-field]:not(:disabled)")
         ?? candidates[0];
       target?.focus({ preventScroll: true });
     }
+    if (panel.scrollTop !== scrollTop) panel.scrollTop = scrollTop;
   }
   const offPreview = editor.onPreview(() => {
     const output = panel.querySelector("output");

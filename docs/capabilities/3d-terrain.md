@@ -42,8 +42,11 @@ await viewport.ready;
 | `MapConfiguration.exaggeration` | Multiplies displayed terrain height. The default is 1. Zero flattens it. Supply a finite, nonnegative number. |
 | `DEFAULT_ELEVATION` | The default provider uses Mapterhorn TileJSON with Terrarium encoding and 512-pixel tiles. |
 | `MapConfiguration.elevation` | Accepts a MapLibre raster DEM source configuration with the source type omitted. Supply a TileJSON `url` or a `tiles` array with the matching height encoding. Terrain and hillshade use the same provider through separate renderer sources. |
+| `ViewportOptions.fetchElevation` | Optional `fetch`-compatible function for the built-in raw elevation sampler. It receives TileJSON and tile URLs with a request `AbortSignal`. By default the sampler uses global `fetch`. |
 
 For raw elevation reads, explicit provider settings override TileJSON encoding, zoom limits and XYZ/TMS scheme. Tile URLs support `{z}`, `{x}`, `{y}`, `{ratio}`, `{prefix}`, `{quadkey}` and `{bbox-epsg-3857}`. With custom encoding, height is `red * redFactor + green * greenFactor + blue * blueFactor - baseShift`. A positive base shift lowers the decoded height. Wide sampling areas can use coarser available DEM zoom levels to bound tile loading.
+
+Supply `fetchElevation` to authorize raw elevation requests and forward the request signal. MapLibre still handles requests for rendered terrain and hillshade through its own request settings. A consumer-supplied `elevationSampler` owns its own requests.
 
 ## Limits and constraints
 

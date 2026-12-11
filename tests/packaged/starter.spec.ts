@@ -49,6 +49,58 @@ test(starterCases.save, async ({ page }, testInfo) => {
 });
 
 
+test(starterCases.narrow, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/starter/index.html?offline');
+  await expect(page.locator('#status')).toHaveText('Ready');
+  await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('drawing');
+  await page.getByRole('button', { name: 'Circle', exact: true }).click();
+  const canvas = page.locator('#map canvas').first();
+  await canvas.click({ position: { x: 140, y: 150 } });
+  await canvas.click({ position: { x: 240, y: 170 } });
+
+  const inspector = page.getByRole('region', { name: 'Drawing inspector' });
+  const finish = inspector.getByRole('button', { name: 'Finish', exact: true });
+  await expect(finish).toBeEnabled();
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    await expect(finish).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  await expect(inspector.getByRole('textbox', { name: 'Label', exact: true })).toBeVisible();
+  await expect(inspector.getByRole('spinbutton', { name: 'Radius (m)', exact: true })).toBeVisible();
+  await expect(inspector.getByLabel('Stroke', { exact: true })).toBeHidden();
+  await testInfo.attach('Narrow circle inspector', { body: await page.screenshot(), contentType: 'image/png' });
+
+  const disclosure = inspector.getByText('Drawing options', { exact: true });
+  await disclosure.focus();
+  await page.keyboard.press('Enter');
+  const stroke = inspector.getByLabel('Stroke', { exact: true });
+  await expect(stroke).toBeVisible();
+  await stroke.fill('#004466');
+  await page.keyboard.press('Tab');
+  await expect(inspector.getByLabel('Width (px)', { exact: true })).toBeFocused();
+  await disclosure.click();
+  await expect(stroke).toBeHidden();
+
+  await page.getByLabel('Reject next save', { exact: true }).check();
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  const position = await finish.boundingBox();
+  await finish.click();
+  await expect(inspector.getByRole('alert')).toContainText('Retry Finish');
+  await expect(finish).toBeEnabled();
+  await expect.poll(() => finish.boundingBox()).toEqual(position);
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  await finish.click();
+  await expect(page.locator('#storage-status')).toHaveText('Saved 1 drawing(s).');
+  const saved = await page.evaluate(() => localStorage.getItem('ridgeline-starter-drawings-v1'));
+  expect(JSON.parse(saved ?? '[]')).toMatchObject([
+    { drawing: { shape: { kind: 'circle' }, style: { color: '#004466' } } },
+  ]);
+});
+
 test(starterCases.restore, async ({ page }) => {
   await page.goto('/starter/index.html?offline');
   await expect(page.locator('#status')).toHaveText('Ready');

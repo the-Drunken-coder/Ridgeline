@@ -10,6 +10,7 @@ export type EntityInstallHooks<P extends Properties = Properties> = {
   configuration(): MapConfiguration;
   getStyle(feature: MapFeature<P>): FeatureStyle;
   sampler?: ElevationSampler;
+  fetchElevation?: typeof fetch;
   diagnostic(error: RidgelineError): void;
   isDestroyed(): boolean;
   beginNativeFrame(): void;

@@ -43,6 +43,7 @@ export function entityIdForAreaKey(key: string) {
 type ElevationOptions = {
   provider: ElevationProvider;
   sampler?: ElevationSampler;
+  fetchElevation?: typeof fetch;
   changed: (keys: readonly string[]) => void;
   diagnostic: (error: RidgelineError) => void;
   pixelRatio?: number;
@@ -298,11 +299,13 @@ export class Elevation {
   reset(provider: ElevationProvider): void {
     if (this.destroyed) return;
     this.operation++;
-    if (this.raster) {
+    const previous = this.raster;
+    if (previous) {
       for (const area of this.areas.values()) { area.unavailable = false; area.groundProgress = undefined; }
-      this.raster.destroy();
-      this.raster = this.createRaster(provider);
-      this.notify([...this.areas.keys()]);
+      // Abort listeners can configure the viewport again before destroy returns.
+      const replacement = this.raster = this.createRaster(provider);
+      previous.destroy();
+      if (!this.destroyed && this.raster === replacement) this.notify([...this.areas.keys()]);
     } else this.restart();
   }
 
@@ -324,6 +327,7 @@ export class Elevation {
         .map(area => area.key)),
       cause => this.report('Raw elevation data is unavailable for entity placement or sensor coverage.', cause),
       this.options.pixelRatio,
+      this.options.fetchElevation,
     );
   }
 
