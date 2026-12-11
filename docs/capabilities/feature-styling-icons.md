@@ -54,13 +54,13 @@ Set `style(feature)` and `name(feature)` on viewport creation for the default gr
 
 | Appearance | Fields and defaults |
 | --- | --- |
-| Stroke, fill and point | `color` defaults to `#216e5b`, `fillColor` inherits it. `radius` is 6 CSS px, `lineWidth` is 3 CSS px and `fillOpacity` is 0.2. Sizes are nonnegative, opacity is 0–1. |
+| Stroke, fill and point | Points and lines default to teal (`#005c52`) with a 7 CSS px point radius and 4 CSS px line width. Polygons default to blue (`#235894`) with a 2 CSS px outline. `fillColor` inherits `color` and `fillOpacity` defaults to 0.14. Sizes are nonnegative, opacity is 0–1. |
 | Dashes | Lines are solid by default. `dashed: true` uses `[3, 2]`. Explicit `dashArray` takes precedence and alternates dash/gap lengths in line-width units. Supply 1–32 finite nonnegative lengths, at least one positive. |
 | Icon | `icon` names registered artwork. `iconSize` defaults to 1 and multiplies the pixel-ratio-adjusted image size. It must be positive. `iconRotation` is clockwise degrees, default 0. `iconRotationAlignment` defaults to `viewport` and also accepts `map`. `iconAnchor` defaults to `center`. |
 | Point target | `circleVisible` defaults to true. Set false to hide the circle and stroke in every state. Optional `pickRadius` is a finite nonnegative pointer radius in CSS pixels around the projected point. |
-| Label text | Supply `label` and optional `labelStyle`. Font defaults to `['Noto Sans Regular']`, size to 12 positive CSS px, color to `#203b32`. `haloColor` defaults to white and `haloWidth` to 1.5 CSS px. Width must be nonnegative. |
-| Label placement | `anchor` defaults to `top`, `offset` to `[0, 1.8]` in text-size units. An explicit non-top anchor defaults to `[0, 0]`. Icons and labels accept center, cardinal edges and corners such as `top-left`. |
-| Selection and hover | Each accepts `color`, `radius`, `lineWidth`, `fillColor`, `fillOpacity`, `labelColor`, `iconOpacity` and `modelBrightness`. Selection overrides hover per field. Omitted fields keep built-in feedback. `enabled: false` keeps base appearance. |
+| Label text | Supply `label` and optional `labelStyle`. Font defaults to `['Noto Sans Regular']`, size to 14 positive CSS px, color to `#152f27`. `haloColor` defaults to white and `haloWidth` to 2 CSS px. Width must be nonnegative. |
+| Label placement | `anchor` defaults to `top`, `offset` to `[0, 1.35]` in text-size units. An explicit non-top anchor defaults to `[0, 0]`. Icons and labels accept center, cardinal edges and corners such as `top-left`. |
+| Selection and hover | Each accepts `color`, `radius`, `lineWidth`, `fillColor`, `fillOpacity`, `labelColor`, `iconOpacity` and `modelBrightness`. Selection overrides hover per field. Selected points use orange (`#b9521c`) and a 10 CSS px radius where neither a state nor a base value is supplied. Explicit base color and radius remain in effect unless overridden by a state. `enabled: false` keeps base appearance. |
 
 ## Limits and constraints
 

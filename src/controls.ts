@@ -19,6 +19,14 @@ export type MapControlsOptions = {
   positions?: Partial<Record<ControlName, ControlPosition>>;
 };
 
+class MapNavigation extends NavigationControl {
+  override onAdd(map: Viewport['map']) {
+    const node = super.onAdd(map);
+    node.classList.add('rl-map-buttons');
+    return node;
+  }
+}
+
 class MapScale extends ScaleControl {
   override onAdd(map: Viewport['map']) {
     const scale = super.onAdd(map);
@@ -75,7 +83,7 @@ export function attachMapControls<P extends Properties>(viewport: Viewport<P>, o
     addingControl = undefined;
   }
   try {
-    if (options.navigation !== false) add(new NavigationControl(typeof options.navigation === 'object' ? options.navigation : {}), 'navigation');
+    if (options.navigation !== false) add(new MapNavigation(typeof options.navigation === 'object' ? options.navigation : {}), 'navigation');
     if (options.scale !== false) add(new MapScale(typeof options.scale === 'object' ? options.scale : {}), 'scale');
     if (options.fullscreen !== false) add(ownedFullscreen(viewport, typeof options.fullscreen === 'object' ? options.fullscreen : {}), 'fullscreen');
     if (options.geolocate) add(new GeolocateControl(typeof options.geolocate === 'object' ? options.geolocate : {}), 'geolocate');

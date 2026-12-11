@@ -151,7 +151,7 @@ test('native expressions and JavaScript appearance agree across per-field feedba
   assert.equal(selected.circleStrokeColor, '#ffffff');
   const hovered = resolveNativeAppearance({}, false, true);
   assert.equal(hovered.lineColor, '#db6a20');
-  assert.equal(hovered.circleColor, '#216e5b');
+  assert.equal(hovered.circleColor, '#005c52');
   assert.equal(hovered.circleRadius, 12);
   assert.equal(hovered.circleStrokeColor, '#db6a20');
 });
@@ -167,4 +167,19 @@ test('native picking visibility preserves independent representations, CSS alpha
   assert.deepEqual(nativeVisibility({ selected: { enabled: false }, hover: { iconOpacity: 0, fillOpacity: 0 } }, true, true), { icon: true, fill: true });
   assert.deepEqual(nativeVisibility({ selected: { iconOpacity: 0, fillOpacity: 0 }, hover: { iconOpacity: 1, fillOpacity: 1 } }, true, true), { icon: false, fill: false });
   assert.deepEqual(nativeVisibility({ fillOpacity: 0, selected: { enabled: false } }, true, false), { icon: true, fill: false });
+});
+
+test('default selected points stand out without replacing consumer colors or sizes', () => {
+  const plain = resolveNativeAppearance({}, false, false);
+  assert.equal(plain.circleRadius, 7);
+  assert.equal(plain.lineWidth, 4);
+  const selected = resolveNativeAppearance({}, true, false);
+  assert.equal(selected.circleColor, '#b9521c');
+  assert.equal(selected.circleRadius, 10);
+  const custom = resolveNativeAppearance({ color: '#112233', radius: 0 }, true, false);
+  assert.equal(custom.circleColor, '#112233');
+  assert.equal(custom.circleRadius, 0);
+  const hovered = resolveNativeAppearance({ hover: { color: '#445566', radius: 8 } }, true, true);
+  assert.equal(hovered.circleColor, '#445566');
+  assert.equal(hovered.circleRadius, 8);
 });

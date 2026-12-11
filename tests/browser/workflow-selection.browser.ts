@@ -511,7 +511,7 @@ export const selectionWorkflowCases = {
         viewport.refreshStyles();
         await context.until(() => viewport.map.querySourceFeatures('rl:features').some(feature => {
           const properties = feature.properties;
-          return properties._rl_feature_id === 'fill' && properties._rl_fill === (fillStyle.fillColor ?? fillStyle.color ?? '#216e5b')
+          return properties._rl_feature_id === 'fill' && properties._rl_fill === (fillStyle.fillColor ?? fillStyle.color ?? '#235894')
             && properties._rl_selected_fillColor === fillStyle.selected?.fillColor && properties._rl_hover_fillColor === fillStyle.hover?.fillColor
             && properties._rl_selected_color === fillStyle.selected?.color && properties._rl_selected_fillOpacity === fillStyle.selected?.fillOpacity
             && properties._rl_selected_enabled === (fillStyle.selected?.enabled ?? true) && properties._rl_hover_enabled === (fillStyle.hover?.enabled ?? true);
@@ -966,6 +966,8 @@ export const selectionWorkflowCases = {
       await viewport.ready;await idle(viewport);const canvas=viewport.map.getCanvas();canvas.focus();
       await click(viewport,0);await context.until(()=>Boolean(context.container.querySelector('.rl-picker')),'picker focus precondition');
       check(document.activeElement?.classList.contains('rl-sector'),'Picker did not acquire keyboard focus');
+      check(!context.container.querySelector('[aria-label="Next candidates"], [aria-label="Previous candidates"]'),
+        'A single page of choices should not show paging buttons');
       const position=viewport.map.project([0,0]);await rectangle(viewport,{x:position.x-210,y:position.y-30},{x:position.x+210,y:position.y+30});
       check(requests===1&&!context.container.querySelector('.rl-picker'),'Rectangle did not complete picker dismissal');
       const before=viewport.map.getCenter().toArray();await bridge.key('ArrowRight');
