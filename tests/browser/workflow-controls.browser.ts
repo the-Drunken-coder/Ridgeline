@@ -90,7 +90,9 @@ function rendererLifecycleCase(phase: "ready" | "lost" | "restoring" | "restored
 export const workflowControlCases = {
   "Workflow controls expose coordinates preserve native ownership and release on teardown": async (context: Context) => {
     const viewport = context.own(createViewport({ container: context.container,
-      basemap: { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#ffffff' } }] },
+      basemap: { version: 8, sources: { credit: { type: 'geojson', data: { type: 'FeatureCollection', features: [] },
+        attribution: 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap' } },
+        layers: [{ id: 'credit', type: 'circle', source: 'credit' }] },
       camera: { center: [179, 60], zoom: 4 }, logger: () => {} }));
 
     await viewport.ready;
@@ -105,6 +107,18 @@ export const workflowControlCases = {
       if (!window.browserClick) throw new Error('Native click bridge unavailable');
       await window.browserClick('.maplibregl-ctrl-top-right .maplibregl-ctrl-zoom-in');
       await context.until(() => viewport.map.getZoom() > 4.9, 'native navigation zoom');
+      const originalWidth = context.container.style.width;
+      try {
+        context.container.style.width = '360px';
+        viewport.map.resize();
+        const scale = context.container.querySelector('.maplibregl-ctrl-scale')?.getBoundingClientRect();
+        const credit = context.container.querySelector('.maplibregl-ctrl-attrib[open]')?.getBoundingClientRect();
+        check(scale && credit && scale.width > 0 && credit.width > 0 && scale.right <= credit.left,
+          'Expanded map attribution obscures the distance scale');
+      } finally {
+        context.container.style.width = originalWidth;
+        viewport.map.resize();
+      }
       controls.destroy(); controls.destroy();
       check(!context.container.querySelector('.rl-coordinates'), 'Coordinate control remains after destroy');
       check(viewport.map.hasControl(consumerControl), 'Attachment removed the consumer control');
