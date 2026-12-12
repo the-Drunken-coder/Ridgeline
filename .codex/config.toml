@@ -1,5 +1,4 @@
-# Use Matt Pocock’s skills in this repository.
-[plugins."mattpocock-skills-community@mattpocock-skills-community"]
+[plugins."craftstack@craftstack-local"]
 enabled = true
 
 [plugins."t3-pstack@t3-pstack"]
