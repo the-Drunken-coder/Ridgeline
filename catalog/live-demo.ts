@@ -83,13 +83,21 @@ export function mountDemo(viewport: Viewport, demo: CapabilityDemo, signal: Abor
     const caption = document.createElement('span');
     caption.textContent = option.label;
     const control = createControl(option);
+    label.append(caption, control);
+    if (option.kind === 'range') {
+      const value = document.createElement('span');
+      value.className = 'range-value';
+      value.setAttribute('aria-hidden', 'true');
+      value.textContent = control.value;
+      control.addEventListener('input', () => { value.textContent = control.value; }, { signal });
+      label.append(value);
+    }
     control.addEventListener('input', () => {
       values[option.id] = control instanceof HTMLSelectElement ? control.value :
         control.type === 'checkbox' ? control.checked : control.valueAsNumber;
       for (const change of changes) change(values);
       updateSnippet();
     }, { signal });
-    label.append(caption, control);
     options.append(label);
   }
   updateSnippet();

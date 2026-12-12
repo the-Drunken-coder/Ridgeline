@@ -40,6 +40,7 @@ export function setupNavigation(openEntry: (path: string) => void) {
       index.append(section);
     }
     if (!found.length) index.textContent = 'No matching entries.';
+    index.scrollTop = 0;
     markCurrent();
   }
 
@@ -95,5 +96,14 @@ export function setupNavigation(openEntry: (path: string) => void) {
     openEntry(anchor.pathname + anchor.hash);
   });
   drawIndex();
-  return markCurrent;
+  return () => {
+    markCurrent();
+    const current = index.querySelector<HTMLElement>('[aria-current]');
+    if (!current) return;
+    // Reveal the entry without scrolling the page away from the demo.
+    const top = current.offsetTop;
+    const bottom = top + current.offsetHeight;
+    if (top < index.scrollTop) index.scrollTop = top;
+    else if (bottom > index.scrollTop + index.clientHeight) index.scrollTop = bottom - index.clientHeight;
+  };
 }

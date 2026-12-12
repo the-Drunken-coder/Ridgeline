@@ -3,7 +3,7 @@ import type { ModelMeasurement } from './model-measurement';
 import { MercatorCoordinate, Point } from 'maplibre-gl';
 import { ModelFeedbackLayer } from './model-feedback-layer';
 import { modelFeedback } from './model-presentation';
-import { resolveHighlight } from './feature-style';
+import { nativeDefaults, resolveHighlight, resolveNativeAppearance } from './feature-style';
 import type { ModelPresentation } from './model-presentation';
 import { ModelLayer } from './model-layer';
 import type { ModelFrame } from './model-layer';
@@ -647,13 +647,12 @@ export class EntityScene<P extends Properties> {
       ground.push(...geometry.ground);
       for (const primitive of geometry.airborne) {
         if (primitive.mode !== 'points' || !primitive.marker) { airborne.push(primitive); continue; }
-        const { selected, hovered, appearance } = resolveHighlight(style, this.selected.has(primitive.entityId), this.previewed === primitive.entityId);
-        const radius = appearance.radius ?? (hovered ? Math.max(12, style.radius ?? 6) : style.radius ?? 6);
-        const color = primitive.marker === 'stroke' ? selected ? '#ffa633' : hovered ? '#db6a20' : '#ffffff'
-          : appearance.color ?? style.color ?? '#216e5b';
-        const size = radius * 2 + (primitive.marker === 'stroke' ? selected ? 8 : 4 : 0);
+        const point = resolveNativeAppearance(style, this.selected.has(primitive.entityId), this.previewed === primitive.entityId);
+        const radius = point.circleRadius;
+        const color = primitive.marker === 'stroke' ? point.circleStrokeColor : point.circleColor;
+        const size = radius * 2 + (primitive.marker === 'stroke' ? point.circleStrokeWidth * 2 : 0);
         airborne.push({ ...primitive, size, innerRadius: primitive.marker === 'stroke' ? radius * 2 / size : 0,
-          color: parseColor(color, Color.parse(color)?.a ?? 1, { initialCss: '#216e5b' }) });
+          color: parseColor(color, Color.parse(color)?.a ?? 1, { initialCss: nativeDefaults.color }) });
       }
     }
     const camera = this.coverage.allGeometry();

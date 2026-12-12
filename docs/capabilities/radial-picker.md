@@ -33,7 +33,7 @@ const off = viewport.on('selectionrequest', ({ ids }) => viewport.setSelection(i
 
 `InteractionOptions.picker` defaults to true. Two or more hits open the picker. A single hit requests its ID directly. With the picker disabled, an overlapping click requests the top candidate. Matching attachment hits accompany the request.
 
-The picker shows up to eight candidates per page with previous and next controls. Arrow keys cycle among enabled candidates on that page. Enter activates the focused choice. Escape or Close dismisses the picker. Hovering or focusing a button previews its feature independently of selection.
+The picker shows up to eight candidates per page. Previous and next controls appear only when there is more than one page. Arrow keys cycle among enabled candidates on that page. Enter activates the focused choice. Escape or Close dismisses the picker. Hovering or focusing a button previews its feature independently of selection.
 
 ## Limits and constraints
 

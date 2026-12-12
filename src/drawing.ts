@@ -360,10 +360,10 @@ export function attachDrawing<P extends Properties>(
       if (segment && options.visualFeedback !== false) {
         const vertices = unroll([segment.start, segment.end]);
         features.push({ type: "Feature", geometry: { type: "LineString", coordinates: vertices },
-          properties: { activeSegment: true, [DRAFT_PAINT_KEYS.color]: "#19805c", [DRAFT_PAINT_KEYS.width]: Math.max(style.lineWidth + 3, 6) } });
+          properties: { activeSegment: true, [DRAFT_PAINT_KEYS.color]: "#005c52", [DRAFT_PAINT_KEYS.width]: Math.max(style.lineWidth + 3, 6) } });
         segmentArrow = { ...draft.feature, drawing: { version: 1,
           shape: { kind: "arrow", vertices: [segment.start, segment.end] },
-          style: { ...style, color: "#19805c" } } };
+          style: { ...style, color: "#005c52" } } };
       }
       if (shape.kind === "arrow")
         arrow = { ...draft.feature, drawing: { version: 1, shape, style } };

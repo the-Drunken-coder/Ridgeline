@@ -8,10 +8,10 @@ test('feedback uses the displayed model altitude while labels clear the stronges
   const airborne = modelPresentationGeometry(frame);
   assert.deepEqual(airborne.center, [100, 80]);
   assert.equal(airborne.radius, 16);
-  assert.deepEqual(airborne.labelOffset, [0, 26 / 12]);
+  assert.deepEqual(airborne.labelOffset, [0, 26 / 14]);
   const raisedBody = modelPresentationGeometry({ ...frame, labelAnchor: { x: 100, y: 120, depth: 0 } });
   assert.deepEqual(raisedBody.center, [100, 80], 'The ring cannot move to the ground marker');
-  assert.deepEqual(raisedBody.labelOffset, [0, 1.8]);
+  assert.deepEqual(raisedBody.labelOffset, [0, 1.35]);
   assert.equal(modelFeedback(true, true), 'selected');
   assert.equal(modelFeedback(false, true), 'hover');
   assert.equal(modelFeedback(false, false), undefined);
@@ -20,6 +20,6 @@ test('feedback uses the displayed model altitude while labels clear the stronges
 test('directional labels reserve custom ring stroke width without a feedback-state relayout', () => {
   const frame = { id: 'aircraft', hasLabel: true, anchor: { x: 100, y: 80, depth: 0 }, labelAnchor: { x: 100, y: 80, depth: 0 },
     box: { minX: 94, minY: 72, maxX: 106, maxY: 88 }, feedbackWidth: 80 };
-  assert.deepEqual(modelPresentationGeometry(frame).labelOffset, [0, 5]);
-  assert.deepEqual(modelPresentationGeometry({ ...frame, feedbackWidth: undefined, labelClearance: 44 }).labelOffset, [0, 5]);
+  assert.deepEqual(modelPresentationGeometry(frame).labelOffset, [0, 60 / 14]);
+  assert.deepEqual(modelPresentationGeometry({ ...frame, feedbackWidth: undefined, labelClearance: 44 }).labelOffset, [0, 60 / 14]);
 });

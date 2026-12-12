@@ -245,6 +245,10 @@ export function createViewport<P extends Properties = Properties>(options: Viewp
   function rendered(feature: MapFeature<P>): { source: MapFeature; record: NativeRecord<P> } {
     const generation = sceneGeneration;
     const style = getStyle(feature);
+    if (feature.geometry.type === 'Polygon') {
+      style.color ??= nativeDefaults.areaColor;
+      style.lineWidth ??= nativeDefaults.areaLineWidth;
+    }
     // Publication owns replacement/removal checks for this ID. Unrelated data
     // or selection changes do not invalidate its successfully prepared style.
     if (destroyed || generation !== sceneGeneration) throw new Error('Feature presentation was superseded during styling.');

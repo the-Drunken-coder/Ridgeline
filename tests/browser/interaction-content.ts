@@ -80,13 +80,12 @@ export const interactionContentCases = {
     await viewport.ready;
     const canvas = viewport.map.getCanvas();
     attachInteractions(viewport, { contextMenu: () => ({ items: Array.from({ length: 12 }, (_, index) => ({
-      label: `Action ${index + 1}`, onSelect: () => {},
+      label: `Action ${index + 1}`, disabled: index < 6, onSelect: () => {},
     })) }) });
     await rightClickMenu(canvas, 200, 100);
-    check(document.activeElement?.textContent === 'Action 1', 'Menu did not focus the first action');
     const bounds = container.getBoundingClientRect();
-    for (const [key, label] of [['End', 'Action 12'], ['Home', 'Action 1']] as const) {
-      await browserKey(key);
+    for (const [key, label] of [['', 'Action 7'], ['End', 'Action 12'], ['Home', 'Action 7']] as const) {
+      if (key) await browserKey(key);
       const focused = document.activeElement;
       if (!focused || focused.textContent !== label) throw new Error(`${key} did not focus ${label}`);
       const rect = focused.getBoundingClientRect();

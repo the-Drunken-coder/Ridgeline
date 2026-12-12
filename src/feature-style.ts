@@ -4,17 +4,18 @@ import { modelAppearance } from './model-settings';
 import type { FeatureHighlight, FeatureStyle, LabelStyle, SymbolAnchor } from './types';
 
 export const nativeDefaults = {
-  color: '#216e5b', radius: 6, lineWidth: 3, fillOpacity: .2,
+  color: '#005c52', radius: 7, lineWidth: 4, fillOpacity: .14,
+  areaColor: '#235894', areaLineWidth: 2, selectedPointColor: '#b9521c', selectedRadius: 10,
   selectedFillOpacity: .45, selectedLineWidth: 5, hoverRadius: 12, hoverColor: '#db6a20',
   circleStrokeColor: '#ffffff', circleStrokeWidth: 2, selectedCircleStrokeWidth: 4,
   dashArray: [3, 2], iconSize: 1, iconRotation: 0, iconAnchor: 'center', iconRotationAlignment: 'viewport',
-  labelFont: ['Noto Sans Regular'], labelSize: 12, labelAnchor: 'top', labelColor: '#203b32', labelHaloColor: '#ffffff', labelHaloWidth: 1.5,
+  labelFont: ['Noto Sans Regular'], labelSize: 14, labelAnchor: 'top', labelColor: '#152f27', labelHaloColor: '#ffffff', labelHaloWidth: 2,
 };
 
 const anchors: readonly SymbolAnchor[] = ['center', 'left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
 export function defaultLabelOffset(style?: LabelStyle): readonly [number, number] {
-  return style?.offset ?? (style?.anchor && style.anchor !== 'top' ? [0, 0] : [0, 1.8]);
+  return style?.offset ?? (style?.anchor && style.anchor !== 'top' ? [0, 0] : [0, 1.35]);
 }
 function number(value: number | undefined, name: string, minimum = 0, maximum = Infinity, strict = false) {
   if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || (strict ? value <= minimum : value < minimum) || value > maximum))
@@ -87,10 +88,21 @@ export function featureStyle(style: FeatureStyle): FeatureStyle {
     selected: highlight(style.selected), hover: highlight(style.hover), ...(style.dashArray ? { dashArray: [...style.dashArray] } : {}) };
 }
 
+function selectedWidth(style?: FeatureStyle) {
+  return style?.lineWidth === undefined ? 7 : Math.max(nativeDefaults.selectedLineWidth, style.lineWidth);
+}
+
+function selectedStroke(style?: FeatureStyle) {
+  return style?.color && !style.selected?.color ? nativeDefaults.selectedPointColor : nativeDefaults.circleStrokeColor;
+}
+
 export function styleProperties(style: FeatureStyle) {
   const labels = style.labelStyle;
   const properties: Record<string, string | number | boolean | readonly number[] | readonly string[]> = {
     _rl_color: style.color ?? nativeDefaults.color, _rl_fill: style.fillColor ?? style.color ?? nativeDefaults.color, _rl_radius: style.radius ?? nativeDefaults.radius,
+    _rl_selected_stroke: selectedStroke(style), _rl_selected_width: selectedWidth(style),
+    _rl_selected_point_color: style.color ?? nativeDefaults.selectedPointColor,
+    _rl_selected_point_radius: style.radius ?? nativeDefaults.selectedRadius,
     _rl_circle_visible: style.circleVisible ?? true, ...(style.pickRadius === undefined ? {} : { _rl_pick_radius: style.pickRadius }),
     _rl_width: style.lineWidth ?? nativeDefaults.lineWidth, _rl_opacity: style.fillOpacity ?? nativeDefaults.fillOpacity,
     _rl_dashed: Boolean(style.dashArray || style.dashed), _rl_dash: JSON.stringify(style.dashArray ?? nativeDefaults.dashArray),
@@ -140,13 +152,14 @@ export const nativeExpressions = {
   fillColor: highlightExpression('fillColor', ['get', '_rl_fill']),
   fillOpacity: highlightExpression('fillOpacity', ['get', '_rl_opacity'], nativeDefaults.selectedFillOpacity),
   lineColor: highlightExpression('color', ['get', '_rl_color'], undefined, nativeDefaults.hoverColor),
-  lineWidth: highlightExpression('lineWidth', ['get', '_rl_width'], ['max', nativeDefaults.selectedLineWidth, ['get', '_rl_width']]),
-  circleRadius: highlightExpression('radius', ['get', '_rl_radius'], undefined, ['max', nativeDefaults.hoverRadius, ['get', '_rl_radius']]),
-  circleColor: highlightExpression('color', ['get', '_rl_color']),
+  lineWidth: highlightExpression('lineWidth', ['get', '_rl_width'], ['get', '_rl_selected_width']),
+  circleRadius: highlightExpression('radius', ['get', '_rl_radius'], ['get', '_rl_selected_point_radius'], ['max', nativeDefaults.hoverRadius, ['get', '_rl_radius']]),
+  circleColor: highlightExpression('color', ['get', '_rl_color'], ['get', '_rl_selected_point_color']),
   circleStrokeWidth: ['case', ['all', ['boolean', ['feature-state', 'selected'], false], ['!=', ['get', '_rl_selected_enabled'], false]],
     nativeDefaults.selectedCircleStrokeWidth, nativeDefaults.circleStrokeWidth],
   circleStrokeColor: ['case', ['all', ['boolean', ['feature-state', 'selected'], false], ['==', ['get', '_rl_selected_enabled'], false]], nativeDefaults.circleStrokeColor,
-    ['all', ['boolean', ['feature-state', 'hover'], false], ['!=', ['get', '_rl_hover_enabled'], false]], nativeDefaults.hoverColor, nativeDefaults.circleStrokeColor],
+    ['all', ['boolean', ['feature-state', 'hover'], false], ['!=', ['get', '_rl_hover_enabled'], false]], nativeDefaults.hoverColor,
+    ['boolean', ['feature-state', 'selected'], false], ['get', '_rl_selected_stroke'], nativeDefaults.circleStrokeColor],
   iconOpacity: highlightExpression('iconOpacity', 1),
   labelColor: highlightExpression('labelColor', ['get', '_rl_label_color']),
 } satisfies Record<string, ExpressionSpecification>;
@@ -159,11 +172,12 @@ export function resolveNativeAppearance(style: FeatureStyle | undefined, selecte
     fillColor: appearance.fillColor ?? style?.fillColor ?? color,
     fillOpacity: appearance.fillOpacity ?? (feedback.selected ? nativeDefaults.selectedFillOpacity : style?.fillOpacity ?? nativeDefaults.fillOpacity),
     lineColor: appearance.color ?? (feedback.hovered ? nativeDefaults.hoverColor : color),
-    lineWidth: appearance.lineWidth ?? (feedback.selected ? Math.max(nativeDefaults.selectedLineWidth, width) : width),
-    circleRadius: appearance.radius ?? (feedback.hovered ? Math.max(nativeDefaults.hoverRadius, radius) : radius),
-    circleColor: appearance.color ?? color,
+    lineWidth: appearance.lineWidth ?? (feedback.selected ? selectedWidth(style) : width),
+    circleRadius: appearance.radius ?? (feedback.selected ? style?.radius ?? nativeDefaults.selectedRadius
+      : feedback.hovered ? Math.max(nativeDefaults.hoverRadius, radius) : radius),
+    circleColor: appearance.color ?? style?.color ?? (feedback.selected ? nativeDefaults.selectedPointColor : nativeDefaults.color),
     circleStrokeWidth: feedback.selected ? nativeDefaults.selectedCircleStrokeWidth : nativeDefaults.circleStrokeWidth,
-    circleStrokeColor: feedback.hovered ? nativeDefaults.hoverColor : nativeDefaults.circleStrokeColor,
+    circleStrokeColor: feedback.hovered ? nativeDefaults.hoverColor : feedback.selected ? selectedStroke(style) : nativeDefaults.circleStrokeColor,
     iconOpacity: appearance.iconOpacity ?? 1,
     labelColor: appearance.labelColor ?? style?.labelStyle?.color ?? nativeDefaults.labelColor,
   };

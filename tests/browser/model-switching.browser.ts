@@ -13,7 +13,8 @@ function create(context: Context, sampler: ElevationSampler = { sample: () => 0 
   const viewport = context.own(createEntityViewport({ container: context.container, basemap: { version: 8, sources: {}, layers: [
     { id: 'background', type: 'background', paint: { 'background-color': '#ffffff' } }] },
     camera: { center: [0, 0], zoom: 14, pitch: 0, bearing: 0 }, features: [feature()], elevationSampler: sampler,
-    style: () => ({ color: '#0000ff', radius: icon ? 0 : 8, icon: icon ? 'blue-model-icon' : undefined }), logger: () => {}, onError: error => errors.push(error) }));
+    // Keep antialiased blends with the orange selection ring outside the magenta model range.
+    style: () => ({ color: '#0080ff', radius: icon ? 0 : 8, icon: icon ? 'blue-model-icon' : undefined }), logger: () => {}, onError: error => errors.push(error) }));
   return viewport;
 }
 function distance(viewport: Viewport) { return viewport.map._camera.transform.getCameraAltitude(); }

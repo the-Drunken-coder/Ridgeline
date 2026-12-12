@@ -55,6 +55,7 @@ export function ownedFullscreen<P extends Properties>(viewport: Viewport<P>, opt
   return {
     onAdd() {
       const node = native.onAdd(map);
+      node.classList.add('rl-map-buttons');
       node.addEventListener('click', event => {
         if (!(event.target instanceof Element)) return;
         const button = event.target.closest('button');
