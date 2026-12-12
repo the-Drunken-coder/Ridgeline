@@ -24,6 +24,14 @@ const names = {
   point: "Point",
 };
 
+const toolPaths = {
+  line: "M3 17 10 7l5 6 6-9 M2 16h2v2H2z M20 3h2v2h-2z",
+  polygon: "M4 7 14 3l7 9-6 9-12-4Z",
+  rectangle: "M3 5h18v14H3z",
+  circle: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 12h9",
+  arrow: "M4 20 20 4M8 4h12v12",
+};
+
 /** Mount a tool rail and inspector for an attached editor. See [Drawing toolbar & inspector](../docs/capabilities/drawing-toolbar-inspector.md). */
 export function attachDrawingControls<P extends Properties>(
   viewport: Viewport<P>,
@@ -245,6 +253,13 @@ export function attachDrawingControls<P extends Properties>(
         Boolean(draft),
       );
       button.setAttribute("aria-pressed", String(draft?.shape.kind === tool));
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(icon.namespaceURI, "path");
+      path.setAttribute("d", toolPaths[tool]);
+      icon.append(path);
+      button.prepend(icon);
       rail.append(button);
     }
     const heading = document.createElement("h2");

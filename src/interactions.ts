@@ -220,12 +220,18 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       if (disposed || active !== picker) return;
       const hub = document.createElement('div'); hub.className = 'rl-picker-hub';
       const count = document.createElement('strong'); count.textContent = `${candidates.length} features`;
-      const range = document.createElement('span'); range.textContent = `${page * 8 + 1}–${Math.min((page + 1) * 8, candidates.length)} of ${candidates.length}`;
-      const nav = document.createElement('div'); nav.className = 'rl-picker-pages';
-      const previous = button('‹', () => { page--; drawPicker(true); }); previous.setAttribute('aria-label', 'Previous candidates'); previous.disabled = page === 0;
-      const next = button('›', () => { page++; drawPicker(true); }); next.setAttribute('aria-label', 'Next candidates'); next.disabled = (page + 1) * 8 >= candidates.length;
       const dismiss = button('Close', () => close(true)); dismiss.className = 'rl-picker-close';
-      nav.append(previous, next); hub.append(count, range, nav, dismiss); picker.append(hub);
+      hub.append(count);
+      if (candidates.length > 8) {
+        const range = document.createElement('span'); range.textContent = `${page * 8 + 1}–${Math.min((page + 1) * 8, candidates.length)} of ${candidates.length}`;
+        const nav = document.createElement('div'); nav.className = 'rl-picker-pages';
+        const previous = button('‹', () => { page--; drawPicker(true); }); previous.setAttribute('aria-label', 'Previous candidates'); previous.disabled = page === 0;
+        const next = button('›', () => { page++; drawPicker(true); }); next.setAttribute('aria-label', 'Next candidates'); next.disabled = (page + 1) * 8 >= candidates.length;
+        nav.append(previous, next);
+        hub.append(range, nav);
+      }
+      hub.append(dismiss);
+      picker.append(hub);
       position(picker, anchor, true);
       if (focus) {
         const enabled = buttons.filter(item => !item.disabled);

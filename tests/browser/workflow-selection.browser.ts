@@ -474,9 +474,12 @@ export const selectionWorkflowCases = {
         await idle(viewport);
         for (const [id, lng] of [['fill', -.003], ['icon', .003]] as const) {
           const anchor = viewport.map.project([lng, 0]);
-          // The icon has an independently visible point underneath. Test its
-          // outer image region beyond both the dot and click tolerance.
-          const p = id === 'icon' ? { x: anchor.x + 25, y: anchor.y } : anchor;
+          // Sample inside the 40 px half-icon but outside the selected dot and its click tolerance.
+          const p = id === 'icon' ? { x: anchor.x + 32, y: anchor.y } : anchor;
+          if (id === 'icon') {
+            const hits = viewport.map.queryRenderedFeatures([[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]], { layers: ['rl:points'] });
+            check(!hits.length, 'The icon sample must exclude the independently visible point');
+          }
           const color = await pixel(viewport, p);
           check(hidden ? color[0]! > 240 && color[1]! > 240 : id === 'icon' ? color[2]! > 180 && color[0]! < 70 : color[1]! > 180 && color[0]! < 70, 'Required visible/hidden representation was not painted');
           const queried = viewport.queryFeatures([{ x: p.x - 5, y: p.y - 5 }, { x: p.x + 5, y: p.y + 5 }]).features.map(feature => feature.id);
@@ -511,7 +514,7 @@ export const selectionWorkflowCases = {
         viewport.refreshStyles();
         await context.until(() => viewport.map.querySourceFeatures('rl:features').some(feature => {
           const properties = feature.properties;
-          return properties._rl_feature_id === 'fill' && properties._rl_fill === (fillStyle.fillColor ?? fillStyle.color ?? '#216e5b')
+          return properties._rl_feature_id === 'fill' && properties._rl_fill === (fillStyle.fillColor ?? fillStyle.color ?? '#235894')
             && properties._rl_selected_fillColor === fillStyle.selected?.fillColor && properties._rl_hover_fillColor === fillStyle.hover?.fillColor
             && properties._rl_selected_color === fillStyle.selected?.color && properties._rl_selected_fillOpacity === fillStyle.selected?.fillOpacity
             && properties._rl_selected_enabled === (fillStyle.selected?.enabled ?? true) && properties._rl_hover_enabled === (fillStyle.hover?.enabled ?? true);
@@ -966,6 +969,8 @@ export const selectionWorkflowCases = {
       await viewport.ready;await idle(viewport);const canvas=viewport.map.getCanvas();canvas.focus();
       await click(viewport,0);await context.until(()=>Boolean(context.container.querySelector('.rl-picker')),'picker focus precondition');
       check(document.activeElement?.classList.contains('rl-sector'),'Picker did not acquire keyboard focus');
+      check(!context.container.querySelector('[aria-label="Next candidates"], [aria-label="Previous candidates"]'),
+        'A single page of choices should not show paging buttons');
       const position=viewport.map.project([0,0]);await rectangle(viewport,{x:position.x-210,y:position.y-30},{x:position.x+210,y:position.y+30});
       check(requests===1&&!context.container.querySelector('.rl-picker'),'Rectangle did not complete picker dismissal');
       const before=viewport.map.getCenter().toArray();await bridge.key('ArrowRight');

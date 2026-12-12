@@ -1,3 +1,4 @@
+import { nativeDefaults } from './feature-style';
 import type { EntityAttachment, EntityState, FeatureStyle, MapConfiguration, MapFeature } from './types';
 import type { EntityGeometry } from './entity-primitives';
 import { groundZone, localFrame } from './entity-geometry';
@@ -44,10 +45,10 @@ export function computeEntity(input: EntityComputationInput, height: HeightAt, u
   const zoneHeight: HeightAt = (zoneLng, zoneLat) => height(zoneLng, zoneLat);
   zoneHeight.maximum = height.maximum;
   zoneHeight.failedAt = unavailable;
-  const entityColor = parseColor(style.color ?? '#216e5b', 1, { initialCss: '#216e5b' });
+  const entityColor = parseColor(style.color ?? nativeDefaults.color, 1, { initialCss: nativeDefaults.color });
   if (placement === 'airborne' && altitude !== undefined) {
     const origin: GeoPoint = [lng, lat, altitude],
-      radius = style.radius ?? 6;
+      radius = style.radius ?? nativeDefaults.radius;
     if (style.circleVisible !== false) geometry.airborne.push(
       { entityId: feature.id, vertices: [origin], mode: 'points', color: [1, 1, 1, 1], size: radius * 2 + 5, marker: 'stroke' },
       { entityId: feature.id, vertices: [origin], mode: 'points', color: entityColor, size: radius * 2, marker: 'fill' },
@@ -65,7 +66,7 @@ export function computeEntity(input: EntityComputationInput, height: HeightAt, u
       const rgba = parseColor(
         attachment.color ?? '#8060ae',
         0.22,
-        { initialCss: '#216e5b' },
+        { initialCss: nativeDefaults.color },
       );
       if (visibility.zones) {
         if (attachment.type === 'circle' || attachment.type === 'polygon') {
