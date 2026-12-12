@@ -145,6 +145,9 @@ test('native expressions and JavaScript appearance agree across per-field feedba
       assert.equal(actual, expected, `${key}, style ${index}, selected ${selected}, hover ${hover}`);
     }
   }
+  assert.equal(resolveNativeAppearance({}, true, false).lineWidth, 7);
+  assert.equal(resolveNativeAppearance({ color: '#123456' }, true, false).circleStrokeColor, '#b9521c');
+  assert.equal(resolveNativeAppearance({ color: '#123456', selected: { color: '#000000' } }, true, false).circleStrokeColor, '#ffffff');
   const selected = resolveNativeAppearance({ lineWidth: 30 }, true, false);
   assert.equal(selected.lineWidth, 30);
   assert.equal(selected.fillOpacity, .45);

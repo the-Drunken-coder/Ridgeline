@@ -376,6 +376,11 @@ export function attachInteractions<P extends Properties>(viewport: Viewport<P>, 
       activeDisposers.push(() => render.unsubscribe(), () => size.disconnect());
     } else position(element, event.point);
     (menu.initialFocus ?? element.querySelector('button'))?.focus({ preventScroll: true });
+    if (menu.initialFocus) {
+      // Reveal the first enabled action without scrolling the host page.
+      const bottom = menu.initialFocus.offsetTop + menu.initialFocus.offsetHeight;
+      if (bottom > element.clientHeight) element.scrollTop = bottom - element.clientHeight;
+    }
   }));
   subscriptions.push(viewport.on('datachange', event => {
     sceneRevision++;

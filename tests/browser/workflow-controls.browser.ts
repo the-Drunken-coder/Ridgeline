@@ -98,7 +98,7 @@ export const workflowControlCases = {
     await viewport.ready;
     const consumerControl = new NavigationControl({ showCompass: false });
     viewport.map.addControl(consumerControl, 'top-left');
-    const controls = attachMapControls(viewport, { fullscreen: false, coordinates: { format: 'dms', precision: 2 } });
+    const controls = attachMapControls(viewport, { coordinates: { format: 'dms', precision: 2 } });
     try {
       const readout = context.container.querySelector<HTMLOutputElement>('.rl-coordinates');
       check(readout?.value === formatCoordinate([179, 60], { format: 'dms', precision: 2 }), 'Initial coordinate output differs');
@@ -108,15 +108,24 @@ export const workflowControlCases = {
       await window.browserClick('.maplibregl-ctrl-top-right .maplibregl-ctrl-zoom-in');
       await context.until(() => viewport.map.getZoom() > 4.9, 'native navigation zoom');
       const originalWidth = context.container.style.width;
+      const originalHeight = context.container.style.height;
       try {
         context.container.style.width = '360px';
+        context.container.style.height = '240px';
         viewport.map.resize();
+        const fullscreen = context.container.querySelector('.maplibregl-ctrl-fullscreen');
+        if (!fullscreen || !readout) throw new Error('Missing map controls');
+        const rect = fullscreen.getBoundingClientRect();
+        check(rect.bottom <= readout.getBoundingClientRect().top &&
+          fullscreen.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
+          'Coordinate output blocks fullscreen on a short map');
         const scale = context.container.querySelector('.maplibregl-ctrl-scale')?.getBoundingClientRect();
         const credit = context.container.querySelector('.maplibregl-ctrl-attrib[open]')?.getBoundingClientRect();
         check(scale && credit && scale.width > 0 && credit.width > 0 && scale.right <= credit.left,
           'Expanded map attribution obscures the distance scale');
       } finally {
         context.container.style.width = originalWidth;
+        context.container.style.height = originalHeight;
         viewport.map.resize();
       }
       controls.destroy(); controls.destroy();
